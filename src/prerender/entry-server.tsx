@@ -12,6 +12,17 @@ import PricingPage from '../features/landing/PricingPage'
 import DemoPage from '../features/landing/DemoPage'
 import LandingPartnersPage from '../features/partners/LandingPartnersPage'
 import PartnerApplyPage from '../features/partners/PartnerApplyPage'
+import SeoLandingPage from '../features/landing/SeoLandingPage'
+import { SEO_PAGES } from '../features/landing/config/seoPages'
+import GeoLandingPage from '../features/landing/GeoLandingPage'
+import { GEO_PAGES } from '../features/landing/config/geoPages'
+import CalculatorPage from '../features/calculators/CalculatorPage'
+import CalculatorsHubPage from '../features/calculators/CalculatorsHubPage'
+import { CALCULATORS, CALCULATORS_HUB } from '../features/calculators/config'
+import BlogHubPage from '../features/blog/BlogHubPage'
+import BlogCategoryPage from '../features/blog/CategoryPage'
+import ArticlePage from '../features/blog/ArticlePage'
+import { ARTICLES, nonEmptyCategories } from '../features/blog/content'
 
 /**
  * path → { route pattern, component }. The pattern matters for pages that read
@@ -32,7 +43,103 @@ const PAGES: Record<string, { pattern: string; Component: ComponentType }> = {
   '/solutions/livestock':  { pattern: '/solutions/:slug',  Component: SolutionPage },
   '/solutions/crops':      { pattern: '/solutions/:slug',  Component: SolutionPage },
   '/solutions/machinery':  { pattern: '/solutions/:slug',  Component: SolutionPage },
+  // SEO vertical landing pages — slug bound so the static render resolves content.
+  ...Object.fromEntries(
+    SEO_PAGES.map((p) => [
+      `/${p.slug}`,
+      { pattern: `/${p.slug}`, Component: () => <SeoLandingPage slug={p.slug} /> },
+    ]),
+  ),
+  // Country landing pages — slug bound likewise.
+  ...Object.fromEntries(
+    GEO_PAGES.map((p) => [
+      `/${p.slug}`,
+      { pattern: `/${p.slug}`, Component: () => <GeoLandingPage slug={p.slug} /> },
+    ]),
+  ),
+  // Calculators hub + one page per tool.
+  '/farm-calculators': { pattern: '/farm-calculators', Component: CalculatorsHubPage },
+  ...Object.fromEntries(
+    CALCULATORS.map((c) => [
+      `/${c.slug}`,
+      { pattern: `/${c.slug}`, Component: () => <CalculatorPage slug={c.slug} /> },
+    ]),
+  ),
+  // Knowledge centre: hub, non-empty category pages, and articles.
+  '/blog': { pattern: '/blog', Component: BlogHubPage },
+  ...Object.fromEntries(
+    nonEmptyCategories().map((c) => [
+      `/blog/category/${c.slug}`,
+      { pattern: `/blog/category/${c.slug}`, Component: () => <BlogCategoryPage slug={c.slug} /> },
+    ]),
+  ),
+  ...Object.fromEntries(
+    ARTICLES.map((a) => [
+      `/blog/${a.slug}`,
+      { pattern: `/blog/${a.slug}`, Component: () => <ArticlePage slug={a.slug} /> },
+    ]),
+  ),
 }
+
+/**
+ * Prerender manifest for the SEO vertical pages, consumed by
+ * scripts/prerender.mjs so each page is written to its own static HTML with
+ * the correct title, description, and canonical. Derived from SEO_PAGES so
+ * there is one source of truth.
+ */
+export const SEO_PRERENDER_ROUTES = SEO_PAGES.map((p) => ({
+  path: `/${p.slug}`,
+  out: `dist/${p.slug}/index.html`,
+  title: p.metaTitle,
+  description: p.metaDescription,
+}))
+
+/** Prerender manifest for the country landing pages. Same contract as above. */
+export const GEO_PRERENDER_ROUTES = GEO_PAGES.map((p) => ({
+  path: `/${p.slug}`,
+  out: `dist/${p.slug}/index.html`,
+  title: p.metaTitle,
+  description: p.metaDescription,
+}))
+
+/** Prerender manifest for the calculators hub + each calculator. */
+export const CALC_PRERENDER_ROUTES = [
+  {
+    path: `/${CALCULATORS_HUB.slug}`,
+    out: `dist/${CALCULATORS_HUB.slug}/index.html`,
+    title: CALCULATORS_HUB.metaTitle,
+    description: CALCULATORS_HUB.metaDescription,
+  },
+  ...CALCULATORS.map((c) => ({
+    path: `/${c.slug}`,
+    out: `dist/${c.slug}/index.html`,
+    title: c.metaTitle,
+    description: c.metaDescription,
+  })),
+]
+
+/** Prerender manifest for the knowledge centre: hub + category pages + articles. */
+export const BLOG_PRERENDER_ROUTES = [
+  {
+    path: '/blog',
+    out: 'dist/blog/index.html',
+    title: 'Farming Guides & Knowledge Centre | AgriManagerX',
+    description:
+      'Practical guides for poultry, fish, livestock, and crop farmers — feed, health, record keeping, profitability, and farm technology.',
+  },
+  ...nonEmptyCategories().map((c) => ({
+    path: `/blog/category/${c.slug}`,
+    out: `dist/blog/category/${c.slug}/index.html`,
+    title: `${c.name} Guides & Articles | AgriManagerX`,
+    description: c.description,
+  })),
+  ...ARTICLES.map((a) => ({
+    path: `/blog/${a.slug}`,
+    out: `dist/blog/${a.slug}/index.html`,
+    title: a.metaTitle,
+    description: a.metaDescription,
+  })),
+]
 
 /**
  * Renders a public marketing route to a static HTML string, for splicing into

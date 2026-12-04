@@ -7,4 +7,5 @@ export const env = {
   appVersion:    (import.meta.env.VITE_APP_VERSION ?? '0.1.0') as string,
   sentryDsn:     (import.meta.env.VITE_SENTRY_DSN || undefined) as string | undefined,
   plausibleDomain: (import.meta.env.VITE_PLAUSIBLE_DOMAIN || undefined) as string | undefined,
+  ga4MeasurementId: (import.meta.env.VITE_GA4_MEASUREMENT_ID || undefined) as string | undefined,
 }

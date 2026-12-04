@@ -23,12 +23,12 @@ export function HeroSection() {
             </div>
 
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl text-gray-900 leading-tight mb-6">
-              Run your entire farm <span className="text-primary-600">from one place.</span>
+              Farm Management Software <span className="text-primary-600">built for growing farms in Africa.</span>
             </h1>
 
             <p className="text-lg sm:text-xl text-gray-600 font-body leading-relaxed mb-8">
-              AgriManagerX is the free farm management app for livestock, crops, and inventory —
-              one simple platform your whole team can use, even offline.
+              AgriManagerX is the free, offline-first farm management app for poultry, livestock, fish, and crops —
+              one simple platform your whole team can use, even without internet.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3">

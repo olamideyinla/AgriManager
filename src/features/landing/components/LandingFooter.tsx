@@ -1,9 +1,63 @@
 import { Link } from 'react-router-dom'
 import { whatsAppLink } from '../config/contact'
+import { SEO_PAGES } from '../config/seoPages'
+import { GEO_PAGES } from '../config/geoPages'
+import { CALCULATORS } from '../../calculators/config'
+import { nonEmptyCategories } from '../../blog/content'
 
 export function LandingFooter() {
   return (
     <footer className="bg-gray-900 text-gray-400">
+      {/* Link hub — sitewide internal links to every vertical and country page */}
+      <div className="border-b border-gray-800">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid gap-8 md:grid-cols-2">
+          <div>
+            <h4 className="text-white font-semibold text-sm mb-4 font-body">Farm management software by type</h4>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {SEO_PAGES.map((p) => (
+                <Link key={p.slug} to={`/${p.slug}`} className="hover:text-white transition-colors">
+                  {p.keyword}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h4 className="text-white font-semibold text-sm mb-4 font-body">Farm management software by country</h4>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {GEO_PAGES.map((p) => (
+                <Link key={p.slug} to={`/${p.slug}`} className="hover:text-white transition-colors">
+                  {p.flag} {p.country}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h4 className="text-white font-semibold text-sm mb-4 font-body">
+              <Link to="/farm-calculators" className="hover:text-white transition-colors">Free farm calculators</Link>
+            </h4>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {CALCULATORS.map((c) => (
+                <Link key={c.slug} to={`/${c.slug}`} className="hover:text-white transition-colors">
+                  {c.keyword}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h4 className="text-white font-semibold text-sm mb-4 font-body">
+              <Link to="/blog" className="hover:text-white transition-colors">Farming guides</Link>
+            </h4>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {nonEmptyCategories().map((c) => (
+                <Link key={c.slug} to={`/blog/category/${c.slug}`} className="hover:text-white transition-colors">
+                  {c.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-8 mb-10">
           {/* Brand */}
