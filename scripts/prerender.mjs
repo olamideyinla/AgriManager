@@ -25,7 +25,7 @@
  * failures are logged and swallowed.
  */
 import { build } from 'vite'
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'fs'
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'fs'
 import { pathToFileURL } from 'url'
 import path from 'path'
 
@@ -157,10 +157,14 @@ async function main() {
   const shellPath = path.resolve(root, 'dist/index.html')
   const shell = readFileSync(shellPath, 'utf-8')
 
-  // Clean SPA shell for app/auth routes — MUST exist before anything can fail,
-  // because vercel.json rewrites unmatched routes to /app.html.
-  writeFileSync(path.resolve(root, 'dist/app.html'), shell)
-  console.log('[prerender] app shell → dist/app.html (clean, no prerendered markup)')
+  // dist/app.html is now produced by Vite from its own HTML entry (app.html →
+  // src/app/mount.tsx), so it already references the APP bundle. Do NOT overwrite
+  // it with the marketing shell — vercel.json rewrites unmatched (app/auth)
+  // routes to /app.html, and those must boot the app bundle, not marketing.
+  if (!existsSync(path.resolve(root, 'dist/app.html'))) {
+    writeFileSync(path.resolve(root, 'dist/app.html'), shell)
+    console.warn('[prerender] dist/app.html was missing — wrote marketing shell as a fallback')
+  }
 
   await build({
     configFile: path.resolve(root, 'vite.ssr.config.ts'),

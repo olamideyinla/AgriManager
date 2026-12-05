@@ -18,7 +18,6 @@
 
 import { useState, useRef } from 'react'
 import { Send, CheckCircle, AlertCircle, ShieldCheck } from 'lucide-react'
-import { supabase } from '../../../core/config/supabase'
 import { useScrollReveal } from '../../../shared/hooks/useScrollReveal'
 import { trackEvent } from '../../../shared/utils/analytics'
 import { whatsAppLink } from '../config/contact'
@@ -107,6 +106,9 @@ export function ContactSection({
 
     setStatus('submitting')
     try {
+      // Load the Supabase client on demand so the SDK stays out of the marketing
+      // bundle's initial load (it's only needed when someone actually submits).
+      const { supabase } = await import('../../../core/config/supabase')
       // Tag demo requests in the message body — no schema change needed
       const message = source === 'demo'
         ? `[Demo request] ${values.message.trim()}`

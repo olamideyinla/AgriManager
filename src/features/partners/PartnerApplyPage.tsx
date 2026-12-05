@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ChevronLeft, ChevronRight, Loader2, CheckCircle, Users, Briefcase, Eye, EyeOff } from 'lucide-react'
-import { partnerSupabase } from '../../core/config/supabase-partner'
 import { usePageMeta } from '../../shared/hooks/usePageMeta'
 
 // ── Schemas ────────────────────────────────────────────────────────────────────
@@ -158,6 +157,8 @@ export default function PartnerApplyPage() {
     if (!step1Data || !step2Data) return
     setServerError(null)
     try {
+      // On-demand so the Supabase SDK stays out of the marketing bundle's initial load.
+      const { partnerSupabase } = await import('../../core/config/supabase-partner')
       const { data: authData, error: authErr } = await partnerSupabase.auth.signUp({
         email:    step1Data.email,
         password: data.password,
