@@ -1,14 +1,63 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type HtmlTagDescriptor } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 
+/**
+ * Injects analytics <script> tags into index.html at build/serve time, driven
+ * by env. Previously index.html carried only a placeholder comment and NOTHING
+ * ever replaced it, so Plausible never loaded and every trackEvent() was a
+ * silent no-op. This plugin fixes that and adds optional GA4.
+ */
+function analyticsPlugin(env: Record<string, string>): Plugin {
+  return {
+    name: 'inject-analytics',
+    transformIndexHtml() {
+      const tags: HtmlTagDescriptor[] = []
+      const plausibleDomain = env.VITE_PLAUSIBLE_DOMAIN
+      const ga4Id = env.VITE_GA4_MEASUREMENT_ID
+
+      if (plausibleDomain) {
+        tags.push({
+          tag: 'script',
+          attrs: { defer: true, 'data-domain': plausibleDomain, src: 'https://plausible.io/js/script.js' },
+          injectTo: 'head',
+        })
+        // Queue stub so events fired before the script loads aren't lost.
+        tags.push({
+          tag: 'script',
+          children:
+            'window.plausible=window.plausible||function(){(window.plausible.q=window.plausible.q||[]).push(arguments)}',
+          injectTo: 'head',
+        })
+      }
+
+      if (ga4Id) {
+        tags.push({
+          tag: 'script',
+          attrs: { async: true, src: `https://www.googletagmanager.com/gtag/js?id=${ga4Id}` },
+          injectTo: 'head',
+        })
+        tags.push({
+          tag: 'script',
+          children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga4Id}');`,
+          injectTo: 'head',
+        })
+      }
+
+      return tags
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const isAnalyze = mode === 'analyze'
+  const env = loadEnv(mode, process.cwd(), '')
 
   return {
     plugins: [
       react(),
+      analyticsPlugin(env),
       VitePWA({
         strategies: 'injectManifest',
         srcDir: 'src',

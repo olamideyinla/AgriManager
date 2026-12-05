@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../stores/auth-store'
 import { supabase } from '../../../core/config/supabase'
 import { getCurrencyConfig } from '../../../core/config/currencies'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
+import { trackEvent } from '../../../shared/utils/analytics'
 
 // ── Schemas ───────────────────────────────────────────────────────────────────
 
@@ -157,8 +158,14 @@ export default function SignUpPage() {
       password: data.password,
     })
 
-    // If no error but not authenticated — email confirmation required
+    // Registration conversion event — fire once the account is created, whether
+    // or not email confirmation is pending. Routed to Plausible + GA4.
     const state = useAuthStore.getState()
+    if (!state.error) {
+      trackEvent('sign_up', { plan: plan || 'free' })
+    }
+
+    // If no error but not authenticated — email confirmation required
     if (!state.error && !state.isAuthenticated) {
       navigate('/auth/signin')
       return

@@ -4,6 +4,10 @@ import { MobileShell } from '../shared/layouts/MobileShell'
 import { ScrollToTop } from '../shared/components/ScrollToTop'
 import { ProtectedRoute, GuestRoute, AdminRoute } from '../shared/components/ProtectedRoute'
 import { PartnerRoute } from '../shared/components/PartnerRoute'
+import { SEO_PAGES } from '../features/landing/config/seoPages'
+import { GEO_PAGES } from '../features/landing/config/geoPages'
+import { CALCULATORS } from '../features/calculators/config'
+import { ARTICLES, nonEmptyCategories } from '../features/blog/content'
 
 // Admin pages
 const AdminContactsPage           = lazy(() => import('../features/admin/AdminContactsPage'))
@@ -33,6 +37,13 @@ const SolutionPage = lazy(() => import('../features/landing/SolutionPage'))
 const AboutPage    = lazy(() => import('../features/landing/AboutPage'))
 const PricingPage  = lazy(() => import('../features/landing/PricingPage'))
 const DemoPage     = lazy(() => import('../features/landing/DemoPage'))
+const SeoLandingPage = lazy(() => import('../features/landing/SeoLandingPage'))
+const GeoLandingPage = lazy(() => import('../features/landing/GeoLandingPage'))
+const CalculatorPage = lazy(() => import('../features/calculators/CalculatorPage'))
+const CalculatorsHubPage = lazy(() => import('../features/calculators/CalculatorsHubPage'))
+const BlogHubPage = lazy(() => import('../features/blog/BlogHubPage'))
+const BlogCategoryPage = lazy(() => import('../features/blog/CategoryPage'))
+const ArticlePage = lazy(() => import('../features/blog/ArticlePage'))
 
 // Auth pages (guest only)
 const WelcomePage = lazy(() => import('../features/auth/pages/WelcomePage'))
@@ -224,6 +235,31 @@ export function AppRoutes() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/demo" element={<DemoPage />} />
+
+          {/* SEO vertical landing pages — exact-match keyword slugs, data-driven */}
+          {SEO_PAGES.map((p) => (
+            <Route key={p.slug} path={`/${p.slug}`} element={<SeoLandingPage slug={p.slug} />} />
+          ))}
+
+          {/* Geographic landing pages — one per target country, data-driven */}
+          {GEO_PAGES.map((p) => (
+            <Route key={p.slug} path={`/${p.slug}`} element={<GeoLandingPage slug={p.slug} />} />
+          ))}
+
+          {/* Free calculators — hub + one page per tool, data-driven */}
+          <Route path="/farm-calculators" element={<CalculatorsHubPage />} />
+          {CALCULATORS.map((c) => (
+            <Route key={c.slug} path={`/${c.slug}`} element={<CalculatorPage slug={c.slug} />} />
+          ))}
+
+          {/* Knowledge centre — hub, category pages, and articles (data-driven) */}
+          <Route path="/blog" element={<BlogHubPage />} />
+          {nonEmptyCategories().map((c) => (
+            <Route key={c.slug} path={`/blog/category/${c.slug}`} element={<BlogCategoryPage slug={c.slug} />} />
+          ))}
+          {ARTICLES.map((a) => (
+            <Route key={a.slug} path={`/blog/${a.slug}`} element={<ArticlePage slug={a.slug} />} />
+          ))}
 
           {/* Partner public pages — no auth required */}
           <Route path="/partners"        element={<LandingPartnersPage />} />

@@ -14,6 +14,40 @@ Allow: /demo
 Allow: /partners
 Allow: /partners/apply
 
+# SEO vertical landing pages (product software pages)
+Allow: /poultry-farm-management-software
+Allow: /layer-farm-management-software
+Allow: /broiler-farm-management-software
+Allow: /fish-farm-management-software
+Allow: /livestock-management-software
+Allow: /pig-farm-management-software
+Allow: /crop-farm-management-software
+Allow: /farm-accounting-software
+Allow: /farm-inventory-management-software
+Allow: /farm-production-reporting-software
+
+# Geographic landing pages (by country)
+Allow: /farm-management-software-nigeria
+Allow: /farm-management-software-ghana
+Allow: /farm-management-software-kenya
+Allow: /farm-management-software-uganda
+Allow: /farm-management-software-tanzania
+Allow: /farm-management-software-south-africa
+
+# Free calculators (public tools, no login)
+Allow: /farm-calculators
+Allow: /feed-conversion-ratio-calculator
+Allow: /broiler-production-calculator
+Allow: /egg-production-calculator
+Allow: /cost-per-crate-of-eggs-calculator
+Allow: /poultry-farm-profitability-calculator
+Allow: /fish-farming-profitability-calculator
+Allow: /livestock-mortality-rate-calculator
+Allow: /farm-operating-cost-calculator
+
+# Knowledge centre (blog hub, category pages, and articles)
+Allow: /blog
+
 # Public auth entry points — legitimate landing targets for branded searches
 Allow: /auth/signin
 Allow: /auth/signup

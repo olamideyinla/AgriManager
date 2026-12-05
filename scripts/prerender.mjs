@@ -40,7 +40,7 @@ const ROUTES = [
   {
     path: '/',
     out: 'dist/index.html',
-    title: 'AgriManagerX — Free Farm Management App for Poultry & Crops',
+    title: 'Free Farm Management Software for Poultry & Crops | AgriManagerX',
     description:
       'Track eggs, feed, mortality, and profit from your phone — even offline. Manage poultry, fish, cattle, crops, inventory, payroll, and invoicing. Free to start.',
   },
@@ -169,15 +169,34 @@ async function main() {
   })
 
   const entryUrl = pathToFileURL(path.resolve(root, 'dist-ssr/entry-server.mjs')).href
-  const { renderPage } = await import(entryUrl)
+  const {
+    renderPage,
+    SEO_PRERENDER_ROUTES,
+    GEO_PRERENDER_ROUTES,
+    CALC_PRERENDER_ROUTES,
+    BLOG_PRERENDER_ROUTES,
+  } = await import(entryUrl)
 
-  for (const route of ROUTES) {
+  // SEO vertical + country + calculator + knowledge-centre pages are defined in
+  // config/*.ts and surfaced here via entry-server, so adding a page there
+  // prerenders it with no edits to this script.
+  const allRoutes = [
+    ...ROUTES,
+    ...(SEO_PRERENDER_ROUTES ?? []),
+    ...(GEO_PRERENDER_ROUTES ?? []),
+    ...(CALC_PRERENDER_ROUTES ?? []),
+    ...(BLOG_PRERENDER_ROUTES ?? []),
+  ]
+
+  const prerendered = []
+  for (const route of allRoutes) {
     try {
       const markup = renderPage(route.path)
       const page = renderRouteHtml(shell, route, markup)
       const outPath = path.resolve(root, route.out)
       mkdirSync(path.dirname(outPath), { recursive: true })
       writeFileSync(outPath, page)
+      prerendered.push(route.path)
       console.log(`[prerender] ${route.path} → ${route.out} (${(markup.length / 1024).toFixed(1)} KB of markup)`)
     } catch (err) {
       console.warn(`[prerender] FAILED ${route.path} — route will fall back to the clean SPA shell`)
@@ -185,7 +204,102 @@ async function main() {
     }
   }
 
+  writeSitemap(prerendered)
+
+  const prerenderedSet = new Set(prerendered)
+  writeLlmsTxt(allRoutes.filter((r) => prerenderedSet.has(r.path)))
+
   rmSync(path.resolve(root, 'dist-ssr'), { recursive: true, force: true })
+}
+
+/**
+ * Generates dist/llms.txt — a curated map of the public site for AI search
+ * systems (ChatGPT, Perplexity, Gemini). Built from the same route manifest as
+ * the sitemap so it never drifts. Not a ranking guarantee; a discoverability aid.
+ */
+function writeLlmsTxt(routes) {
+  const cleanTitle = (t) => t.replace(/\s*[|—]\s*AgriManagerX.*$/, '').trim()
+  const line = (r) => {
+    const label = cleanTitle(r.title)
+    const desc = r.description ? `: ${r.description}` : ''
+    return `- [${label}](${SITE_ORIGIN}${r.path})${desc}`
+  }
+  const has = (pred) => routes.filter(pred)
+
+  const core = has((r) => ['/', '/features', '/pricing', '/demo', '/about', '/contact'].includes(r.path))
+  const byType = has((r) => r.path.endsWith('-software') && !r.path.startsWith('/farm-management-software-'))
+  const byCountry = has((r) => r.path.startsWith('/farm-management-software-'))
+  const calculators = has((r) => r.path.endsWith('-calculator') || r.path === '/farm-calculators')
+  const guides = has((r) => r.path.startsWith('/blog') && !r.path.startsWith('/blog/category/'))
+
+  const section = (heading, items) =>
+    items.length ? `## ${heading}\n\n${items.map(line).join('\n')}\n` : ''
+
+  const body = `# AgriManagerX
+
+> Offline-first farm management software for poultry, livestock, fish, and crop farms — built for small and mid-size operations across Africa, Asia, and Latin America.
+
+AgriManagerX helps farmers run production, finances, inventory, payroll, and invoicing from a single mobile-first app that works without internet and syncs when back online. It supports layers, broilers, cattle (dairy and beef), pigs, fish, crops, and other enterprises, turning daily records into live feed conversion, cost per unit, and profit per enterprise. There is a free plan (up to 3 enterprises, full daily tracking, financial dashboard, offline) and paid Pro and X plans billed in local currency.
+
+${section('Core pages', core)}
+${section('Farm management software by type', byType)}
+${section('Farm management software by country', byCountry)}
+${section('Free calculators (no sign-up)', calculators)}
+${section('Guides & knowledge centre', guides)}
+## More
+
+- [All guides](${SITE_ORIGIN}/blog)
+- [Privacy policy](${SITE_ORIGIN}/privacy)
+- [Terms of service](${SITE_ORIGIN}/terms)
+`
+
+  writeFileSync(path.resolve(root, 'dist/llms.txt'), body)
+  console.log('[prerender] llms.txt written')
+}
+
+/**
+ * Regenerates dist/sitemap.xml from exactly the routes that were prerendered,
+ * plus the public auth entry points. Replaces the hand-maintained
+ * public/sitemap.xml so the sitemap can never drift from the real page set.
+ */
+function writeSitemap(prerenderedPaths) {
+  const today = new Date().toISOString().slice(0, 10)
+
+  // Extra public URLs that aren't prerendered marketing pages but are allowed
+  // in robots.txt as legitimate branded-search landing targets.
+  const extraPaths = ['/auth/signin', '/auth/signup']
+
+  const priorityFor = (p) => {
+    if (p === '/') return '1.0'
+    if (p === '/pricing') return '0.9'
+    if (p.startsWith('/farm-management-software-')) return '0.8' // country pages
+    if (p.endsWith('-software')) return '0.8' // SEO vertical pages
+    if (p.endsWith('-calculator') || p === '/farm-calculators') return '0.7' // free tools
+    if (p === '/blog' || p.startsWith('/blog/category/')) return '0.6' // knowledge-centre hubs
+    if (p.startsWith('/blog/')) return '0.7' // articles
+    if (p === '/features' || p === '/demo') return '0.8'
+    if (p.startsWith('/solutions/')) return '0.7'
+    if (p.startsWith('/auth/')) return '0.4'
+    if (p === '/privacy' || p === '/terms') return '0.3'
+    return '0.6'
+  }
+  const changefreqFor = (p) => {
+    if (p === '/' || p === '/pricing') return 'weekly'
+    if (p === '/privacy' || p === '/terms' || p.startsWith('/auth/')) return 'yearly'
+    return 'monthly'
+  }
+
+  const paths = [...prerenderedPaths, ...extraPaths]
+  const urls = paths
+    .map(
+      (p) =>
+        `  <url>\n    <loc>${SITE_ORIGIN}${p}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${changefreqFor(p)}</changefreq>\n    <priority>${priorityFor(p)}</priority>\n  </url>`,
+    )
+    .join('\n')
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+  writeFileSync(path.resolve(root, 'dist/sitemap.xml'), xml)
+  console.log(`[prerender] sitemap.xml → ${paths.length} URLs`)
 }
 
 main().catch((err) => {
