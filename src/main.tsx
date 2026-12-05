@@ -1,33 +1,35 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import * as Sentry from '@sentry/react'
 import './styles/index.css'
 import App from './App'
 import { env } from './core/config/env'
 
 // ── Sentry error tracking ─────────────────────────────────────────────────────
-// Only initialised when a DSN is provided (production/staging only)
+// Loaded ONLY when a DSN is set (production/staging). Dynamic import keeps the
+// ~large @sentry/react bundle out of the initial critical path entirely —
+// crucial for the prerendered marketing pages, where it was shipping unused
+// (production has no DSN) and inflating main-thread work / "unused JavaScript".
 
 if (env.sentryDsn) {
-  Sentry.init({
-    dsn: env.sentryDsn,
-    environment: env.environment,
-    release: `agri-manager@${env.appVersion}`,
-    integrations: [
-      Sentry.browserTracingIntegration(),
-    ],
-    // Sample 10% of traces in production to control costs
-    tracesSampleRate: env.isProduction ? 0.1 : 0,
-    // Capture 100% of sessions that encounter errors
-    replaysOnErrorSampleRate: 1.0,
-    // Strip auth headers before sending events
-    beforeSend(event) {
-      if (event.request?.headers) {
-        delete event.request.headers['Authorization']
-      }
-      return event
-    },
+  import('@sentry/react').then((Sentry) => {
+    Sentry.init({
+      dsn: env.sentryDsn,
+      environment: env.environment,
+      release: `agri-manager@${env.appVersion}`,
+      integrations: [Sentry.browserTracingIntegration()],
+      // Sample 10% of traces in production to control costs
+      tracesSampleRate: env.isProduction ? 0.1 : 0,
+      // Capture 100% of sessions that encounter errors
+      replaysOnErrorSampleRate: 1.0,
+      // Strip auth headers before sending events
+      beforeSend(event) {
+        if (event.request?.headers) {
+          delete event.request.headers['Authorization']
+        }
+        return event
+      },
+    })
   })
 }
 

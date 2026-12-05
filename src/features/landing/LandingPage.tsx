@@ -5,6 +5,7 @@ import { TrustBar } from './components/TrustBar'
 import { QuickBenefits } from './components/QuickBenefits'
 import { ProblemSolution } from './components/ProblemSolution'
 import { FeaturesSection } from './components/FeaturesSection'
+import { SolutionsByType } from './components/SolutionsByType'
 import { HowItWorks } from './components/HowItWorks'
 import { OutcomesSection } from './components/OutcomesSection'
 import { Testimonials } from './components/Testimonials'
@@ -26,6 +27,7 @@ export default function LandingPage() {
           <QuickBenefits />
           <ProblemSolution />
           <FeaturesSection />
+          <SolutionsByType />
           <HowItWorks />
           <OutcomesSection />
           <Testimonials />
