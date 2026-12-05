@@ -137,9 +137,15 @@ export function cacheCountry(code: string): void {
   }
 }
 
-// ── Sync init ─────────────────────────────────────────────────────────────────
+// ── Sync detection ────────────────────────────────────────────────────────────
+// Runs AFTER hydration (in an effect), never during the initial render. The
+// prerendered HTML is built in Node with no browser APIs, so it always resolves
+// to DEFAULT/USD; if the client detected locale/timezone/cache synchronously in
+// useState, a non-USD visitor would mismatch that server HTML and break hydration.
+// So the first client render is always DEFAULT (matching the server), and this
+// runs a tick later to localise.
 
-function buildInitialState(): GeoState {
+function detectSync(): GeoState | null {
   // 0. Debug override (?debug_currency=XX, dev only)
   if (import.meta.env.DEV) {
     try {
@@ -171,20 +177,30 @@ function buildInitialState(): GeoState {
     return { countryCode: fromTz, currency: getCurrencyConfig(fromTz), isDetecting: false, detectionMethod: 'timezone' }
   }
 
-  // 4. Need async IP detection — show default until resolved
-  return { countryCode: 'DEFAULT', currency: CURRENCY_MAP.DEFAULT, isDetecting: true, detectionMethod: 'default' }
+  return null
+}
+
+const DEFAULT_STATE: GeoState = {
+  countryCode: 'DEFAULT',
+  currency: CURRENCY_MAP.DEFAULT,
+  isDetecting: true,
+  detectionMethod: 'default',
 }
 
 // ── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useGeolocatedCurrency() {
-  const [state, setState] = useState<GeoState>(buildInitialState)
+  // Deterministic initial state so server and client first render agree (hydration-safe).
+  const [state, setState] = useState<GeoState>(DEFAULT_STATE)
 
-  // If sync detection was insufficient, try the IP API once after mount
+  // Detect once, post-hydration: fast sync methods first, then async IP if needed.
   useEffect(() => {
-    if (!state.isDetecting) return
+    const sync = detectSync()
+    if (sync) {
+      setState(sync)
+      return
+    }
     let cancelled = false
-
     detectFromIP().then(code => {
       if (cancelled) return
       if (code) {
@@ -196,7 +212,7 @@ export function useGeolocatedCurrency() {
     })
 
     return () => { cancelled = true }
-  }, [state.isDetecting])
+  }, [])
 
   const setCountry = useCallback((code: string) => {
     cacheCountry(code)
