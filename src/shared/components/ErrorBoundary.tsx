@@ -1,6 +1,6 @@
 import React from 'react'
 import { AlertTriangle } from 'lucide-react'
-import * as Sentry from '@sentry/react'
+import { env } from '../../core/config/env'
 
 interface Props {
   children: React.ReactNode
@@ -46,9 +46,15 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('[ErrorBoundary]', error, info)
-    Sentry.captureException(error, {
-      extra: { componentStack: info.componentStack },
-    })
+    // Load Sentry on demand (only when an error occurs and a DSN is set), so the
+    // SDK stays out of the initial bundle on the prerendered marketing pages.
+    if (env.sentryDsn) {
+      import('@sentry/react').then((Sentry) => {
+        Sentry.captureException(error, {
+          extra: { componentStack: info.componentStack },
+        })
+      })
+    }
   }
 
   render() {

@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
+import { SEO_PAGES } from '../config/seoPages'
 
-const solutionLinks = [
-  { to: '/solutions/livestock', label: 'Livestock Operations' },
-  { to: '/solutions/crops', label: 'Crop & Field Management' },
-  { to: '/solutions/machinery', label: 'Farm Machinery & Assets' },
-]
+// Point the Solutions menu at the vertical "…-software" pages (the SEO money
+// pages) so the sitewide nav funnels authority into them.
+const solutionLinks = SEO_PAGES.map((p) => ({ to: `/${p.slug}`, label: p.keyword }))
 
 export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
   const navigate = useNavigate()
@@ -64,7 +63,7 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
               <ChevronDown size={14} className={`transition-transform ${solutionsOpen ? 'rotate-180' : ''}`} />
             </button>
             {solutionsOpen && (
-              <div className="absolute top-full left-0 mt-2 w-60 bg-white rounded-xl shadow-lg border border-gray-100 py-2">
+              <div className="absolute top-full left-0 mt-2 w-72 max-h-[70vh] overflow-auto bg-white rounded-xl shadow-lg border border-gray-100 py-2">
                 {solutionLinks.map((s) => (
                   <Link
                     key={s.to}
@@ -75,12 +74,20 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
                     {s.label}
                   </Link>
                 ))}
+                <Link
+                  to="/features"
+                  onClick={() => setSolutionsOpen(false)}
+                  className="block px-4 py-2.5 mt-1 border-t border-gray-100 text-sm font-semibold text-primary-700 hover:bg-primary-50 transition-colors"
+                >
+                  See all features →
+                </Link>
               </div>
             )}
           </div>
 
+          <Link to="/farm-calculators" className={linkCls}>Calculators</Link>
+          <Link to="/blog" className={linkCls}>Guides</Link>
           <Link to="/pricing" className={linkCls}>Pricing</Link>
-          <Link to="/about" className={linkCls}>About</Link>
           <Link to="/demo" className={linkCls}>Demo</Link>
           <button
             onClick={() => navigate('/auth/welcome')}
@@ -130,6 +137,8 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
               ))}
             </div>
           </div>
+          <Link to="/farm-calculators" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Calculators</Link>
+          <Link to="/blog" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Guides</Link>
           <Link to="/pricing" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Pricing</Link>
           <Link to="/about" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">About</Link>
           <Link to="/demo" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Book a Demo</Link>
