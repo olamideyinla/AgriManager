@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { ScrollToTop } from '../shared/components/ScrollToTop'
 import { CurrencyProvider } from '../features/landing/context/CurrencyContext'
@@ -9,81 +9,72 @@ import { GEO_PAGES } from '../features/landing/config/geoPages'
 import { CALCULATORS } from '../features/calculators/config'
 import { ARTICLES, nonEmptyCategories } from '../features/blog/content'
 
-// Public marketing pages only — deliberately NO auth store, Dexie, sync, or
-// React Query, so this bundle stays lean on the prerendered pages.
-const LandingPage       = lazy(() => import('../features/landing/LandingPage'))
-const PrivacyPage       = lazy(() => import('../features/landing/PrivacyPage'))
-const TermsPage         = lazy(() => import('../features/landing/TermsPage'))
-const ContactPage       = lazy(() => import('../features/landing/ContactPage'))
-const FeaturesPage      = lazy(() => import('../features/landing/FeaturesPage'))
-const SolutionPage      = lazy(() => import('../features/landing/SolutionPage'))
-const AboutPage         = lazy(() => import('../features/landing/AboutPage'))
-const PricingPage       = lazy(() => import('../features/landing/PricingPage'))
-const DemoPage          = lazy(() => import('../features/landing/DemoPage'))
-const SeoLandingPage    = lazy(() => import('../features/landing/SeoLandingPage'))
-const GeoLandingPage    = lazy(() => import('../features/landing/GeoLandingPage'))
-const CalculatorPage    = lazy(() => import('../features/calculators/CalculatorPage'))
-const CalculatorsHubPage = lazy(() => import('../features/calculators/CalculatorsHubPage'))
-const BlogHubPage       = lazy(() => import('../features/blog/BlogHubPage'))
-const BlogCategoryPage  = lazy(() => import('../features/blog/CategoryPage'))
-const ArticlePage       = lazy(() => import('../features/blog/ArticlePage'))
-const LandingPartnersPage = lazy(() => import('../features/partners/LandingPartnersPage'))
-const PartnerApplyPage  = lazy(() => import('../features/partners/PartnerApplyPage'))
-
-function Loading() {
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-primary-50">
-      <div className="text-center text-primary-700">
-        <div className="text-4xl mb-2">🌾</div>
-        <p className="text-sm opacity-80">Loading…</p>
-      </div>
-    </div>
-  )
-}
+// Pages are imported EAGERLY (not React.lazy). The marketing bundle is already
+// small, and static imports are what make clean hydration possible: with lazy +
+// Suspense the client would hydrate a loading spinner while the server sent the
+// full page, which is a guaranteed hydration mismatch. Eager pages render the same
+// tree the prerender produced, so hydrateRoot adopts the DOM instead of repainting
+// it — collapsing the hero-H1 LCP toward FCP.
+import LandingPage from '../features/landing/LandingPage'
+import PrivacyPage from '../features/landing/PrivacyPage'
+import TermsPage from '../features/landing/TermsPage'
+import ContactPage from '../features/landing/ContactPage'
+import FeaturesPage from '../features/landing/FeaturesPage'
+import SolutionPage from '../features/landing/SolutionPage'
+import AboutPage from '../features/landing/AboutPage'
+import PricingPage from '../features/landing/PricingPage'
+import DemoPage from '../features/landing/DemoPage'
+import SeoLandingPage from '../features/landing/SeoLandingPage'
+import GeoLandingPage from '../features/landing/GeoLandingPage'
+import CalculatorPage from '../features/calculators/CalculatorPage'
+import CalculatorsHubPage from '../features/calculators/CalculatorsHubPage'
+import BlogHubPage from '../features/blog/BlogHubPage'
+import BlogCategoryPage from '../features/blog/CategoryPage'
+import ArticlePage from '../features/blog/ArticlePage'
+import LandingPartnersPage from '../features/partners/LandingPartnersPage'
+import PartnerApplyPage from '../features/partners/PartnerApplyPage'
 
 export default function MarketingApp() {
   return (
     <CurrencyProvider>
       <BrowserRouter>
         <ScrollToTop />
-        <Suspense fallback={<Loading />}>
-          <Routes>
-            <Route path="/" element={<RedirectIfAuthed><LandingPage /></RedirectIfAuthed>} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/features" element={<FeaturesPage />} />
-            <Route path="/solutions/:slug" element={<SolutionPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/pricing" element={<PricingPage />} />
-            <Route path="/demo" element={<DemoPage />} />
-            <Route path="/partners" element={<LandingPartnersPage />} />
-            <Route path="/partners/apply" element={<PartnerApplyPage />} />
+        <Routes>
+          <Route path="/" element={<RedirectIfAuthed><LandingPage /></RedirectIfAuthed>} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/solutions/:slug" element={<SolutionPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/demo" element={<DemoPage />} />
+          <Route path="/partners" element={<LandingPartnersPage />} />
+          <Route path="/partners/apply" element={<PartnerApplyPage />} />
 
-            {SEO_PAGES.map((p) => (
-              <Route key={p.slug} path={`/${p.slug}`} element={<SeoLandingPage slug={p.slug} />} />
-            ))}
-            {GEO_PAGES.map((p) => (
-              <Route key={p.slug} path={`/${p.slug}`} element={<GeoLandingPage slug={p.slug} />} />
-            ))}
+          {SEO_PAGES.map((p) => (
+            <Route key={p.slug} path={`/${p.slug}`} element={<SeoLandingPage slug={p.slug} />} />
+          ))}
+          {GEO_PAGES.map((p) => (
+            <Route key={p.slug} path={`/${p.slug}`} element={<GeoLandingPage slug={p.slug} />} />
+          ))}
 
-            <Route path="/farm-calculators" element={<CalculatorsHubPage />} />
-            {CALCULATORS.map((c) => (
-              <Route key={c.slug} path={`/${c.slug}`} element={<CalculatorPage slug={c.slug} />} />
-            ))}
+          <Route path="/farm-calculators" element={<CalculatorsHubPage />} />
+          {CALCULATORS.map((c) => (
+            <Route key={c.slug} path={`/${c.slug}`} element={<CalculatorPage slug={c.slug} />} />
+          ))}
 
-            <Route path="/blog" element={<BlogHubPage />} />
-            {nonEmptyCategories().map((c) => (
-              <Route key={c.slug} path={`/blog/category/${c.slug}`} element={<BlogCategoryPage slug={c.slug} />} />
-            ))}
-            {ARTICLES.map((a) => (
-              <Route key={a.slug} path={`/blog/${a.slug}`} element={<ArticlePage slug={a.slug} />} />
-            ))}
+          <Route path="/blog" element={<BlogHubPage />} />
+          {nonEmptyCategories().map((c) => (
+            <Route key={c.slug} path={`/blog/category/${c.slug}`} element={<BlogCategoryPage slug={c.slug} />} />
+          ))}
+          {ARTICLES.map((a) => (
+            <Route key={a.slug} path={`/blog/${a.slug}`} element={<ArticlePage slug={a.slug} />} />
+          ))}
 
-            {/* Anything the marketing bundle doesn't own → hand off to the app shell. */}
-            <Route path="*" element={<HandoffToApp />} />
-          </Routes>
-        </Suspense>
+          {/* Anything the marketing bundle doesn't own → hand off to the app shell. */}
+          <Route path="*" element={<HandoffToApp />} />
+        </Routes>
       </BrowserRouter>
     </CurrencyProvider>
   )
@@ -94,9 +85,7 @@ export default function MarketingApp() {
  * - A real app/auth path reached via client-side navigation (e.g. a CTA calling
  *   navigate('/auth/signup')) → full-page load so the app bundle takes over.
  * - An unrecognised *marketing-pattern* path (e.g. a mistyped "/foo-software")
- *   → client-side redirect home, mirroring the app router's own fallback. This
- *   branch is essential: reloading such a path would just re-enter the marketing
- *   bundle and loop.
+ *   → client-side redirect home, mirroring the app router's own fallback.
  */
 function HandoffToApp() {
   const { pathname, search } = window.location

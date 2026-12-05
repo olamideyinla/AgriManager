@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToString } from 'react-dom/server'
 import { StaticRouter, Routes, Route } from 'react-router-dom'
 import LandingPage from '../features/landing/LandingPage'
 import PrivacyPage from '../features/landing/PrivacyPage'
@@ -142,19 +142,23 @@ export const BLOG_PRERENDER_ROUTES = [
 ]
 
 /**
- * Renders a public marketing route to a static HTML string, for splicing into
- * the SPA shell at build time so crawlers see real content on first response.
- * Effects never run under renderToStaticMarkup, so any hook that does browser
- * feature-detection (geolocation, IntersectionObserver, etc.) in an effect is
- * simply skipped — those pages fall back to their default/loading render,
- * which is fine here since only text content matters for this pass.
+ * Renders a public marketing route to an HTML string for splicing into the SPA
+ * shell at build time, so crawlers see real content AND the client can hydrate it.
+ *
+ * Uses renderToString (not renderToStaticMarkup) so the markup carries the
+ * structure React needs to hydrate (`hydrateRoot` in src/marketing/mount.tsx)
+ * rather than discard and repaint it. The rendered DOM must match what
+ * MarketingApp renders for this path on the client — hence eager (non-lazy)
+ * pages and no Suspense boundary there. Effects still don't run here, so
+ * geolocation/IntersectionObserver fall back to defaults, matching the client's
+ * first render before those effects fire post-hydration.
  */
 export function renderPage(path: string): string {
   const entry = PAGES[path]
   if (!entry) throw new Error(`No prerender mapping for path "${path}"`)
   const { pattern, Component } = entry
 
-  return renderToStaticMarkup(
+  return renderToString(
     <StaticRouter location={path}>
       <Routes>
         <Route path={pattern} element={<Component />} />
