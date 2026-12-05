@@ -21,7 +21,7 @@
 2. ✅ **How to Start a Poultry Farm in Nigeria** — `/blog/how-to-start-poultry-farm-nigeria`
    Keyword: *how to start a poultry farm in Nigeria*. Intent: BOFU. Links: Nigeria page, poultry page, calculators.
 
-3. ⬜ **Layers vs Broilers: Which Is More Profitable?**
+3. ✅ **Layers vs Broilers: Which Is More Profitable?** — `/blog/layers-vs-broilers-which-is-more-profitable`
    Keyword: *layers vs broilers profit*. Intent: MOFU. Outline: cycle length & cash flow; capital tied up; risk profile; margin drivers; how to decide. Links: layer page, broiler page, poultry profitability calculator. Funnel: MOFU.
 
 4. ⬜ **Poultry Vaccination Schedule: A Practical Guide**
@@ -30,14 +30,14 @@
 5. ⬜ **Reducing Mortality in Broiler Production**
    Keyword: *reduce broiler mortality*. Intent: MOFU. Outline: first-week mortality; brooding; biosecurity; water & heat stress; tracking cause. Links: mortality calculator, broiler page. Funnel: MOFU.
 
-6. ⬜ **How to Price a Crate of Eggs for Profit**
+6. ✅ **How to Price a Crate of Eggs for Profit** — `/blog/how-to-price-a-crate-of-eggs`
    Keyword: *egg pricing / cost per crate*. Intent: BOFU. Outline: knowing cost per crate; margin; market factors; worked example. Links: cost-per-crate calculator, egg production calculator, layer page. Funnel: BOFU.
 
 ---
 
 ## Livestock Farming
 
-7. ⬜ **Pig Farming for Beginners: Breeding vs Grow-Finish**
+7. ✅ **Pig Farming for Beginners: Breeding vs Grow-Finish** — `/blog/pig-farming-for-beginners`
    Keyword: *pig farming for beginners*. Intent: TOFU→MOFU. Outline: the two models; housing; feed; biosecurity (ASF); records. Links: pig page, Uganda page, mortality calculator. Funnel: MOFU.
 
 8. ⬜ **How to Measure Sow Productivity (Litters/Year, Pigs Weaned)**
@@ -91,7 +91,7 @@
 20. ⬜ **Farm Bookkeeping Basics (Without an Accountant)**
     Keyword: *farm bookkeeping*. Intent: MOFU. Outline: recording sales/expenses; tagging to enterprise; cash flow. Links: accounting page, record-keeping article. Funnel: MOFU.
 
-21. ⬜ **Profit and Loss by Enterprise: Why Farm-Wide Totals Lie**
+21. ✅ **Profit and Loss by Enterprise: Why Farm-Wide Totals Lie** — `/blog/profit-and-loss-by-enterprise`
     Keyword: *farm profit and loss*. Intent: MOFU→BOFU. Outline: the hidden-loss problem; per-enterprise P&L; example. Links: accounting page, reporting page. Funnel: BOFU.
 
 22. ✅ **Getting a Farm Loan: What Records Lenders Actually Want** — `/blog/farm-loan-records-lenders-want`
@@ -120,7 +120,7 @@
 
 ## Agricultural Technology
 
-28. ⬜ **Why Offline-First Matters for Farm Software**
+28. ✅ **Why Offline-First Matters for Farm Software** — `/blog/why-offline-first-matters-farm-software`
     Keyword: *offline farm app*. Intent: MOFU→BOFU. Outline: rural connectivity & power; how offline-first works; what you can do without signal. Links: features page, Nigeria/South Africa pages. Funnel: BOFU.
 
 29. ✅ **Choosing Farm Management Software: A Practical Buyer's Checklist** — `/blog/choosing-farm-management-software-checklist`
@@ -136,7 +136,7 @@
 31. ⬜ **How to Benchmark Your Farm Against Best Practice**
     Keyword: *farm benchmarking*. Intent: MOFU. Outline: which KPIs; your own trend vs industry; batch comparison. Links: reporting page, FCR calculator. Funnel: MOFU.
 
-32. ⬜ **Break-Even Analysis for a Livestock Enterprise**
+32. ✅ **Break-Even Analysis for a Livestock Enterprise** — `/blog/break-even-analysis-livestock-enterprise`
     Keyword: *farm break-even analysis*. Intent: BOFU. Outline: fixed vs variable cost; break-even price/volume; worked example. Links: profitability & operating cost calculators, reporting page. Funnel: BOFU.
 
 ---
