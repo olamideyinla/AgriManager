@@ -87,6 +87,13 @@ export default defineConfig(({ mode }) => {
       // Target modern browsers — matches our PWA audience
       target: 'es2020',
 
+      // Don't inject <link rel="modulepreload"> hints. With our manualChunks
+      // vendor grouping, rolldown-vite otherwise unions app-only vendor chunks
+      // (Supabase, charts, export, Query) into the MARKETING shell's preloads,
+      // so the prerendered pages fetched ~1 MB of JS they never execute. With
+      // this off, each bundle fetches only the chunks it actually imports.
+      modulePreload: false,
+
       // Hidden source maps: generated but URL stripped from bundle (safe for Sentry upload)
       sourcemap: mode === 'production' || mode === 'staging' ? 'hidden' : true,
 
@@ -94,56 +101,28 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 600,
 
       rollupOptions: {
+        // Two HTML entries so the marketing and app bundles have fully separate
+        // module-preload graphs — the marketing shell never preloads app-only
+        // vendors (Supabase/Dexie/charts/export/Query).
+        input: {
+          index: 'index.html',
+          app: 'app.html',
+        },
         output: {
           // Deterministic asset names with content hashing for long-term caching
           chunkFileNames: 'assets/[name]-[hash].js',
           entryFileNames: 'assets/[name]-[hash].js',
           assetFileNames: 'assets/[name]-[hash].[ext]',
 
-          // Split vendor dependencies into stable chunks so users don't re-download
-          // unchanged vendor code on every app update
-          manualChunks(id) {
-            if (!id.includes('node_modules')) return undefined
-
-            // React ecosystem — very stable, cache aggressively
-            if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/react-router'))
-              return 'vendor-react'
-
-            // Charts — recharts + d3 sub-packages are large, isolate them
-            if (id.includes('/recharts/') || id.includes('/d3-') || id.includes('/victory'))
-              return 'vendor-charts'
-
-            // Database layer — changes rarely
-            if (id.includes('/dexie'))
-              return 'vendor-db'
-
-            // Supabase client — auth + realtime, isolate for easy updates
-            if (id.includes('/@supabase/'))
-              return 'vendor-supabase'
-
-            // TanStack — query + virtual, usually updated together
-            if (id.includes('/@tanstack/'))
-              return 'vendor-query'
-
-            // PDF/export — heavy, only loaded on report pages
-            if (id.includes('/jspdf') || id.includes('/jszip') || id.includes('/papaparse'))
-              return 'vendor-export'
-
-            // Form validation — loaded with every form
-            if (id.includes('/react-hook-form') || id.includes('/@hookform/') || id.includes('/zod'))
-              return 'vendor-forms'
-
-            // Icons — tree-shaken per import, keep separate so icon updates don't bust other chunks
-            if (id.includes('/lucide-react'))
-              return 'vendor-icons'
-
-            // Sentry — monitoring, keep isolated so it doesn't affect app chunk hashes
-            if (id.includes('/@sentry/'))
-              return 'vendor-sentry'
-
-            // Everything else goes to a misc vendor chunk
-            return 'vendor-misc'
-          },
+          // Chunking is left to rolldown's automatic per-entry / per-dynamic-import
+          // splitting. The previous manualChunks forced every dependency into fixed
+          // vendor buckets, which ENTANGLED the marketing and app graphs: a shared
+          // transitive dependency landing in, say, vendor-charts made the marketing
+          // bundle statically import the whole chart chunk. Automatic splitting is
+          // entry- and dynamic-import-aware, so app-only libraries (Supabase, Dexie,
+          // recharts, jsPDF, React Query) stay out of the prerendered marketing pages.
+          // (Trade-off: slightly less stable long-term vendor caching for the app;
+          // acceptable, and revisitable with targeted splitting once the split is proven.)
         },
       },
     },
