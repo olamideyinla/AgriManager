@@ -46,7 +46,7 @@
 9. ⬜ **Cattle Record Keeping: Health, Breeding and Weight**
    Keyword: *cattle record keeping*. Intent: MOFU. Outline: what to track per animal; breeding intervals; weight vs target; loan readiness. Links: livestock page, Kenya page. Funnel: MOFU.
 
-10. ⬜ **Calculating Cost Per Litre of Milk on a Small Dairy**
+10. ✅ **How to Calculate Cost Per Litre of Milk on a Small Dairy** — `/blog/cost-per-litre-of-milk-dairy`
     Keyword: *cost per litre of milk*. Intent: BOFU. Outline: feed as margin; per-cow tracking; worked example; improving it. Links: livestock page, operating cost calculator, Kenya page. Funnel: BOFU.
 
 11. ⬜ **Biosecurity Basics for Small Livestock Farms**
@@ -72,7 +72,7 @@
 
 ## Crop Farming
 
-16. ⬜ **How to Calculate Cost Per Hectare for Any Crop**
+16. ✅ **How to Calculate Cost Per Hectare for Any Crop** — `/blog/cost-per-hectare-crop-farming`
     Keyword: *cost per hectare*. Intent: BOFU. Outline: input categories; per-field costing; worked example. Links: crop page, operating cost calculator. Funnel: BOFU.
 
 17. ⬜ **Which of Your Fields Actually Make Money?**
@@ -94,7 +94,7 @@
 21. ⬜ **Profit and Loss by Enterprise: Why Farm-Wide Totals Lie**
     Keyword: *farm profit and loss*. Intent: MOFU→BOFU. Outline: the hidden-loss problem; per-enterprise P&L; example. Links: accounting page, reporting page. Funnel: BOFU.
 
-22. ⬜ **Getting a Farm Loan: What Records Lenders Want**
+22. ✅ **Getting a Farm Loan: What Records Lenders Actually Want** — `/blog/farm-loan-records-lenders-want`
     Keyword: *farm loan records / loan readiness*. Intent: BOFU. Outline: what lenders look for; building a credible history; loan-readiness report. Links: accounting page, reporting page, Nigeria/Kenya pages. Funnel: BOFU.
 
 23. ⬜ **Managing Accounts Receivable on a Farm**
@@ -123,7 +123,7 @@
 28. ⬜ **Why Offline-First Matters for Farm Software**
     Keyword: *offline farm app*. Intent: MOFU→BOFU. Outline: rural connectivity & power; how offline-first works; what you can do without signal. Links: features page, Nigeria/South Africa pages. Funnel: BOFU.
 
-29. ⬜ **Choosing Farm Management Software: A Buyer's Checklist**
+29. ✅ **Choosing Farm Management Software: A Practical Buyer's Checklist** — `/blog/choosing-farm-management-software-checklist`
     Keyword: *farm management software* (comparison). Intent: BOFU. Outline: must-haves; enterprise fit; offline; price in local currency; free tier. Links: features page, pricing, all vertical pages. Funnel: BOFU.
 
 ---
