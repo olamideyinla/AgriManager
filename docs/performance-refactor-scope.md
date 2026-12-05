@@ -162,6 +162,44 @@ Isolated on a feature branch. If regressions appear, revert the PR — the split
 additive (new `main-marketing.tsx`, renamed app entry, build config); nothing in the
 app's runtime logic changes, so reverting restores the single-entry behaviour exactly.
 
+## 9.5 Step 0 findings (bundle analysis, 2026-12-05)
+
+Measured from the built `dist/index.html` (homepage) modulepreload + entry graph:
+
+**The homepage eagerly loads 2,262 KB of JS across 20 chunks** — essentially the
+whole application. Top chunks:
+
+| Chunk | Size | Needed by marketing? |
+|---|---|---|
+| vendor-export (jsPDF/JSZip/papaparse) | 533 KB | ❌ |
+| vendor-misc | 475 KB | partial |
+| vendor-charts (Recharts/d3) | 428 KB | ❌ |
+| vendor-react | 273 KB | ✅ |
+| index (app entry) | 196 KB | replaced by marketing entry |
+| vendor-supabase | 155 KB | ❌ (only on form submit) |
+| vendor-db (Dexie) | 93 KB | ❌ |
+| vendor-query | 41 KB | ❌ |
+| vendor-icons | 30 KB | ✅ |
+| auth-store / sync-engine / db / supabase / ui-store | ~25 KB | ❌ |
+
+**Key observations**
+- The chart/export importers are all **lazy app routes** (`reports`, `invoicing`,
+  `decision-support`, `payroll`, `machinery`, etc.) and core export services — none
+  execute on the homepage. So ~961 KB (charts + export) is **downloaded-but-unused**
+  on marketing pages. This is the bulk of Lighthouse's "reduce unused JavaScript".
+- What marketing genuinely needs: `vendor-react` + `vendor-icons` + router + the
+  page chunk + `currencies` + a small entry ≈ **~350–400 KB**. Everything else
+  (export, charts, Supabase, Dexie, sync, Query, most of vendor-misc) is removable
+  from the marketing path.
+- **Projected:** the split cuts marketing eager JS from ~2,262 KB to ~350–400 KB
+  (≈ **‑80%**), which should move TBT from 5.4 s toward the < 300 ms target.
+
+**Bonus finding (separate from the split):** charts + export are preloaded on *every*
+entry graph, not just marketing — worth confirming the app's own first load isn't
+also shipping them eagerly, and lazy-loading the export/chart core services behind
+their routes. Track as a follow-up; the marketing split already removes them from the
+marketing side.
+
 ## 9. Out of scope (separate follow-ups)
 - The 3 minor a11y issues (contrast, heading order, accessible name).
 - Font-loading optimisation (not currently a flagged opportunity).
