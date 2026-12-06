@@ -27,7 +27,7 @@
 4. ⬜ **Poultry Vaccination Schedule: A Practical Guide**
    Keyword: *poultry vaccination schedule*. Intent: informational/TOFU. Outline: why scheduling matters; common diseases by region; a sample schedule; record-keeping; reminders. Links: poultry page, record-keeping article. Funnel: TOFU→MOFU.
 
-5. ⬜ **Reducing Mortality in Broiler Production**
+5. ✅ **Reducing Mortality in Broiler Production** — `/blog/reducing-mortality-in-broiler-production`
    Keyword: *reduce broiler mortality*. Intent: MOFU. Outline: first-week mortality; brooding; biosecurity; water & heat stress; tracking cause. Links: mortality calculator, broiler page. Funnel: MOFU.
 
 6. ✅ **How to Price a Crate of Eggs for Profit** — `/blog/how-to-price-a-crate-of-eggs`
@@ -59,7 +59,7 @@
 12. ✅ **Is Catfish Farming Profitable? How to Run the Numbers** — `/blog/is-catfish-farming-profitable`
     Keyword: *is catfish farming profitable*. Intent: BOFU. Links: fish calculator, fish page, FCR calculator.
 
-13. ⬜ **Catfish vs Tilapia: Which Should You Farm?**
+13. ✅ **Catfish vs Tilapia: Which Should You Farm?** — `/blog/catfish-vs-tilapia-farming`
     Keyword: *catfish vs tilapia farming*. Intent: MOFU. Outline: growth rate; feed; market; water needs; margin. Links: fish page, fish calculator. Funnel: MOFU.
 
 14. ⬜ **How to Improve Feed Conversion in Fish Farming**
@@ -75,7 +75,7 @@
 16. ✅ **How to Calculate Cost Per Hectare for Any Crop** — `/blog/cost-per-hectare-crop-farming`
     Keyword: *cost per hectare*. Intent: BOFU. Outline: input categories; per-field costing; worked example. Links: crop page, operating cost calculator. Funnel: BOFU.
 
-17. ⬜ **Which of Your Fields Actually Make Money?**
+17. ✅ **Which of Your Fields Actually Make Money?** — `/blog/which-fields-make-money`
     Keyword: *field profitability / farm field records*. Intent: MOFU. Outline: per-field P&L; comparing fields; planning next season. Links: crop page, reporting page. Funnel: MOFU.
 
 18. ⬜ **Managing Farm Inputs: Fertiliser and Chemical Records**
@@ -88,7 +88,7 @@
 
 ## Farm Accounting
 
-20. ⬜ **Farm Bookkeeping Basics (Without an Accountant)**
+20. ✅ **Farm Bookkeeping Basics (Without an Accountant)** — `/blog/farm-bookkeeping-basics`
     Keyword: *farm bookkeeping*. Intent: MOFU. Outline: recording sales/expenses; tagging to enterprise; cash flow. Links: accounting page, record-keeping article. Funnel: MOFU.
 
 21. ✅ **Profit and Loss by Enterprise: Why Farm-Wide Totals Lie** — `/blog/profit-and-loss-by-enterprise`
@@ -107,7 +107,7 @@
 24. ✅ **Farm Record Keeping: What to Track and Why** — `/blog/farm-record-keeping-guide`
     Keyword: *farm record keeping*. Intent: MOFU. Links: reporting page, accounting page.
 
-25. ⬜ **Paper vs App: Modernising Your Farm Records**
+25. ✅ **Paper vs App: Modernising Your Farm Records** — `/blog/paper-vs-app-farm-records`
     Keyword: *farm record keeping app*. Intent: MOFU→BOFU. Outline: limits of paper/spreadsheets; what to look for in an app; offline-first. Links: ag-tech article, reporting page. Funnel: BOFU.
 
 26. ⬜ **Managing Farm Workers and Daily Tasks**
@@ -133,7 +133,7 @@
 30. ✅ **7 Practical Ways to Reduce Feed Costs on Your Farm** — `/blog/how-to-reduce-feed-costs-on-your-farm`
     Keyword: *reduce feed costs*. Intent: MOFU. Links: inventory page, operating cost & FCR calculators.
 
-31. ⬜ **How to Benchmark Your Farm Against Best Practice**
+31. ✅ **How to Benchmark Your Farm Against Best Practice** — `/blog/how-to-benchmark-your-farm`
     Keyword: *farm benchmarking*. Intent: MOFU. Outline: which KPIs; your own trend vs industry; batch comparison. Links: reporting page, FCR calculator. Funnel: MOFU.
 
 32. ✅ **Break-Even Analysis for a Livestock Enterprise** — `/blog/break-even-analysis-livestock-enterprise`
