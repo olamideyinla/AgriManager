@@ -24,7 +24,7 @@
 3. ✅ **Layers vs Broilers: Which Is More Profitable?** — `/blog/layers-vs-broilers-which-is-more-profitable`
    Keyword: *layers vs broilers profit*. Intent: MOFU. Outline: cycle length & cash flow; capital tied up; risk profile; margin drivers; how to decide. Links: layer page, broiler page, poultry profitability calculator. Funnel: MOFU.
 
-4. ⬜ **Poultry Vaccination Schedule: A Practical Guide**
+4. ✅ **Poultry Vaccination Schedules: A Practical Guide** — `/blog/poultry-vaccination-schedule-guide`
    Keyword: *poultry vaccination schedule*. Intent: informational/TOFU. Outline: why scheduling matters; common diseases by region; a sample schedule; record-keeping; reminders. Links: poultry page, record-keeping article. Funnel: TOFU→MOFU.
 
 5. ✅ **Reducing Mortality in Broiler Production** — `/blog/reducing-mortality-in-broiler-production`
@@ -40,16 +40,16 @@
 7. ✅ **Pig Farming for Beginners: Breeding vs Grow-Finish** — `/blog/pig-farming-for-beginners`
    Keyword: *pig farming for beginners*. Intent: TOFU→MOFU. Outline: the two models; housing; feed; biosecurity (ASF); records. Links: pig page, Uganda page, mortality calculator. Funnel: MOFU.
 
-8. ⬜ **How to Measure Sow Productivity (Litters/Year, Pigs Weaned)**
+8. ✅ **How to Measure Sow Productivity** — `/blog/how-to-measure-sow-productivity`
    Keyword: *sow productivity*. Intent: MOFU. Outline: key metrics; how to record them; culling decisions. Links: pig page, record-keeping article. Funnel: MOFU.
 
-9. ⬜ **Cattle Record Keeping: Health, Breeding and Weight**
+9. ✅ **Cattle Record Keeping: Health, Breeding, and Weight** — `/blog/cattle-record-keeping-guide`
    Keyword: *cattle record keeping*. Intent: MOFU. Outline: what to track per animal; breeding intervals; weight vs target; loan readiness. Links: livestock page, Kenya page. Funnel: MOFU.
 
 10. ✅ **How to Calculate Cost Per Litre of Milk on a Small Dairy** — `/blog/cost-per-litre-of-milk-dairy`
     Keyword: *cost per litre of milk*. Intent: BOFU. Outline: feed as margin; per-cow tracking; worked example; improving it. Links: livestock page, operating cost calculator, Kenya page. Funnel: BOFU.
 
-11. ⬜ **Biosecurity Basics for Small Livestock Farms**
+11. ✅ **Biosecurity Basics for Small Livestock Farms** — `/blog/farm-biosecurity-basics`
     Keyword: *farm biosecurity*. Intent: TOFU. Outline: why it matters; cheap wins; isolation; records. Links: livestock page, pig page. Funnel: TOFU.
 
 ---
@@ -62,10 +62,10 @@
 13. ✅ **Catfish vs Tilapia: Which Should You Farm?** — `/blog/catfish-vs-tilapia-farming`
     Keyword: *catfish vs tilapia farming*. Intent: MOFU. Outline: growth rate; feed; market; water needs; margin. Links: fish page, fish calculator. Funnel: MOFU.
 
-14. ⬜ **How to Improve Feed Conversion in Fish Farming**
+14. ✅ **How to Improve Feed Conversion in Fish Farming** — `/blog/improve-feed-conversion-fish-farming`
     Keyword: *fish feed conversion ratio*. Intent: MOFU. Outline: feeding rate/table; water quality; grading; tracking per pond. Links: FCR calculator, fish page. Funnel: MOFU.
 
-15. ⬜ **Stocking Density for Catfish Ponds: Getting It Right**
+15. ✅ **Stocking Density for Catfish Ponds: Getting It Right** — `/blog/catfish-stocking-density-guide`
     Keyword: *catfish stocking density*. Intent: informational. Outline: trade-offs; water/aeration; survival; monitoring. Links: fish page, mortality calculator. Funnel: TOFU→MOFU.
 
 ---
@@ -78,10 +78,10 @@
 17. ✅ **Which of Your Fields Actually Make Money?** — `/blog/which-fields-make-money`
     Keyword: *field profitability / farm field records*. Intent: MOFU. Outline: per-field P&L; comparing fields; planning next season. Links: crop page, reporting page. Funnel: MOFU.
 
-18. ⬜ **Managing Farm Inputs: Fertiliser and Chemical Records**
+18. ✅ **Managing Farm Inputs: Fertiliser and Chemical Records** — `/blog/managing-farm-inputs-records`
     Keyword: *farm input management*. Intent: MOFU. Outline: tying inputs to fields; avoiding shortages; cost control. Links: inventory page, crop page. Funnel: MOFU.
 
-19. ⬜ **Season Planning for Smallholder Crop Farms**
+19. ✅ **Season Planning for Smallholder Crop Farms** — `/blog/crop-season-planning-guide`
     Keyword: *crop season planning*. Intent: TOFU. Outline: mapping fields; scheduling activities; reminders. Links: crop page. Funnel: TOFU.
 
 ---
@@ -97,7 +97,7 @@
 22. ✅ **Getting a Farm Loan: What Records Lenders Actually Want** — `/blog/farm-loan-records-lenders-want`
     Keyword: *farm loan records / loan readiness*. Intent: BOFU. Outline: what lenders look for; building a credible history; loan-readiness report. Links: accounting page, reporting page, Nigeria/Kenya pages. Funnel: BOFU.
 
-23. ⬜ **Managing Accounts Receivable on a Farm**
+23. ✅ **Managing Accounts Receivable on a Farm** — `/blog/managing-accounts-receivable-farm`
     Keyword: *farm accounts receivable*. Intent: MOFU. Outline: tracking what buyers owe; due dates; cash flow. Links: accounting page. Funnel: MOFU.
 
 ---
@@ -110,10 +110,10 @@
 25. ✅ **Paper vs App: Modernising Your Farm Records** — `/blog/paper-vs-app-farm-records`
     Keyword: *farm record keeping app*. Intent: MOFU→BOFU. Outline: limits of paper/spreadsheets; what to look for in an app; offline-first. Links: ag-tech article, reporting page. Funnel: BOFU.
 
-26. ⬜ **Managing Farm Workers and Daily Tasks**
+26. ✅ **Managing Farm Workers and Daily Tasks** — `/blog/managing-farm-workers-tasks`
     Keyword: *farm labour management*. Intent: MOFU. Outline: assigning tasks; worker entry; accountability; payroll. Links: reporting page, accounting page. Funnel: MOFU.
 
-27. ⬜ **Setting Up Alerts So Nothing Gets Missed**
+27. ✅ **Setting Up Alerts So Nothing Gets Missed** — `/blog/farm-management-alerts-guide`
     Keyword: *farm management alerts*. Intent: MOFU. Outline: vaccination/stock/mortality alerts; who gets them. Links: poultry page, inventory page. Funnel: MOFU.
 
 ---
