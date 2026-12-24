@@ -208,10 +208,11 @@ async function main() {
     }
   }
 
-  writeSitemap(prerendered)
-
   const prerenderedSet = new Set(prerendered)
-  writeLlmsTxt(allRoutes.filter((r) => prerenderedSet.has(r.path)))
+  const prerenderedRoutes = allRoutes.filter((r) => prerenderedSet.has(r.path))
+
+  writeSitemap(prerenderedRoutes)
+  writeLlmsTxt(prerenderedRoutes)
 
   rmSync(path.resolve(root, 'dist-ssr'), { recursive: true, force: true })
 }
@@ -262,18 +263,26 @@ ${section('Guides & knowledge centre', guides)}
 }
 
 /**
- * Regenerates dist/sitemap.xml from exactly the routes that were prerendered,
- * plus the public auth entry points. Replaces the hand-maintained
- * public/sitemap.xml so the sitemap can never drift from the real page set.
+ * Regenerates dist/sitemap.xml from exactly the routes that were prerendered.
+ * Replaces the hand-maintained public/sitemap.xml so the sitemap can never
+ * drift from the real page set.
+ *
+ * Each URL carries a real <lastmod>: blog routes bring their own (article
+ * dateUpdated; hub/category pages use their newest article) via
+ * BLOG_PRERENDER_ROUTES, and evergreen marketing pages fall back to a single
+ * stable date. Only the auth entry points are excluded — they are served by
+ * app.html (noindex,nofollow), so advertising them as indexable would
+ * contradict that signal; they remain crawlable via robots.txt.
+ *
+ * @param {{ path: string, lastmod?: string }[]} routes
  */
-function writeSitemap(prerenderedPaths) {
-  const today = new Date().toISOString().slice(0, 10)
-
-  // The sitemap must advertise ONLY canonical, indexable URLs. The auth entry
-  // points (/auth/signin, /auth/signup) are served by app.html, which is
-  // noindex,nofollow — listing them here contradicts that signal, so they are
-  // deliberately excluded. They remain crawlable via robots.txt.
-  const extraPaths = []
+function writeSitemap(routes) {
+  // Stable last-modified for evergreen marketing pages (home, features,
+  // verticals, country, calculators, legal). Kept deliberately constant — bump
+  // only when that evergreen copy is meaningfully revised — so <lastmod> stays
+  // a trustworthy signal instead of churning on every deploy (the old behaviour
+  // stamped today's build date on every URL).
+  const EVERGREEN_LASTMOD = '2026-12-24'
 
   const priorityFor = (p) => {
     if (p === '/') return '1.0'
@@ -295,17 +304,16 @@ function writeSitemap(prerenderedPaths) {
     return 'monthly'
   }
 
-  const paths = [...prerenderedPaths, ...extraPaths]
-  const urls = paths
-    .map(
-      (p) =>
-        `  <url>\n    <loc>${SITE_ORIGIN}${p}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${changefreqFor(p)}</changefreq>\n    <priority>${priorityFor(p)}</priority>\n  </url>`,
-    )
+  const urls = routes
+    .map(({ path: p, lastmod }) => {
+      const mod = lastmod || EVERGREEN_LASTMOD
+      return `  <url>\n    <loc>${SITE_ORIGIN}${p}</loc>\n    <lastmod>${mod}</lastmod>\n    <changefreq>${changefreqFor(p)}</changefreq>\n    <priority>${priorityFor(p)}</priority>\n  </url>`
+    })
     .join('\n')
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
   writeFileSync(path.resolve(root, 'dist/sitemap.xml'), xml)
-  console.log(`[prerender] sitemap.xml → ${paths.length} URLs`)
+  console.log(`[prerender] sitemap.xml → ${routes.length} URLs`)
 }
 
 main().catch((err) => {

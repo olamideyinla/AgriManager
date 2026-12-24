@@ -121,7 +121,7 @@ These are higher-effort or content/design items, out of scope for "discoverable/
 1. **Per-template OG/social images** (P2-6) — currently one shared `og-image.png`; generate category-specific images via the existing `scripts/generate-og-image.mjs`.
 2. ~~**Homepage `FAQPage` JSON-LD** (P1-2)~~ — ✅ **Done.** `FAQSection` now emits `FAQPage` structured data built from the same `faqs` array as the visible list, rendered inline so it is present in the prerendered homepage HTML. Verified in build: 9 `Question` entries, valid JSON-LD, not leaking onto other routes.
 3. **Real 404 status** (P2-1) — invalid marketing-pattern URLs still return 200 (soft 404).
-4. **Per-URL sitemap `lastmod`** (P2-5) — currently the build date for all URLs; article `datePublished`/`dateUpdated` are available to use.
+4. ~~**Per-URL sitemap `lastmod`** (P2-5)~~ — ✅ **Done.** Blog articles now use their own `dateUpdated`; the blog hub and category pages use the newest `dateUpdated` of their articles; evergreen marketing pages use a single stable constant (`EVERGREEN_LASTMOD`) instead of the build date, so `<lastmod>` no longer churns on every deploy. Verified in build: 4 distinct real dates across the 79 URLs.
 5. **Review/aggregateRating substantiation** (P1-1), **product screenshots** (P1-5), **named authors** (P2-2) — credibility/E-E-A-T items.
 
 ---
