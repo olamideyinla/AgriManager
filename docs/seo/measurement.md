@@ -21,12 +21,13 @@ Both receive the same events through `sendEvent()` in `src/core/services/analyti
 |---|---|---|---|
 | `CTA Click` | every hero / vertical / geo / calculator / article CTA | `button` (e.g. `hero-signup`, `seo-<slug>-hero-signup`, `geo-<slug>-bottom-demo`, `calc-<slug>-signup`, `article-<slug>-signup`) | CTA engagement by page |
 | `sign_up` | successful registration (`SignUpPage`) | `plan` (`free`/`pro`/`x`) | **Registration conversions** |
+| `demo_booked` | successful demo request submit (`DemoPage` → `ContactSection`) | `source` (`demo`) | **Qualified demo bookings** |
 | `calculator_feature_link` | calculator → product feature link | `calc` (slug) | tool-to-product funnel |
 | `landing_currency_detected` / `landing_currency_changed` | pricing currency logic | country/currency | geo targeting |
 
-> Demo bookings: the `CTA Click` events with `button` ending in `-demo` count demo *intent*.
-> For completed demo bookings, add a `demo_booked` event on the demo form submit success in
-> `DemoPage` (same pattern as `sign_up`) — a small follow-up, noted in Outstanding.
+> Demo bookings: the `CTA Click` events with `button` ending in `-demo` count demo *intent*;
+> `demo_booked` (fired on demo form submit success in `ContactSection`) counts completed
+> bookings. Mark `demo_booked` as a key event (GA4) / goal (Plausible) to track the KPI.
 
 ## 2. Tools to set up (external — not in repo)
 
@@ -34,7 +35,7 @@ Both receive the same events through `sendEvent()` in `src/core/services/analyti
    - Submit `https://www.agrimanagerx.com/sitemap.xml` (auto-generated, 50+ URLs).
    - After deploy, request indexing for the new vertical/geo/calculator/blog URLs.
 2. **Google Analytics 4** — create a property, copy the Measurement ID into `VITE_GA4_MEASUREMENT_ID`, redeploy.
-   - Mark `sign_up` (and `demo_booked` once added) as **key events (conversions)** in GA4 Admin → Events.
+   - Mark `sign_up` and `demo_booked` as **key events (conversions)** in GA4 Admin → Events.
 3. **Plausible** — goals for `sign_up`, `CTA Click`, `demo_booked`.
 
 ## 3. The dashboard (how to build it)
@@ -59,7 +60,7 @@ Africa markets.
 | Organic sessions by landing page | GA4 / Plausible |
 | Country-level organic performance | GSC + GA4 (country dimension) |
 | Organic registrations | GA4 `sign_up` filtered to organic |
-| Qualified demo bookings | `demo_booked` (after it's added) |
+| Qualified demo bookings | `demo_booked` |
 | Search queries | GSC Queries report |
 
 ## 4. Honesty note
