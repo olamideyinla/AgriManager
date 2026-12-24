@@ -12,7 +12,6 @@
       "permanent": true
     }
   ],
-  "_comment_rewrites": "SPA fallback is scoped to the authenticated app's own route prefixes ONLY (not a catch-all). Marketing pages are prerendered static files and are served from the filesystem before rewrites apply, so they never need an entry here. Any path that is neither a static file nor an app route falls through to dist/404.html with a real 404 status (instead of the old soft-404, where every unknown URL returned 200 via app.html). Keep this list in sync with the app-only routes in src/routes/index.tsx — src/shared/__tests__/seo-routing.test.ts fails if a router app-prefix is missing here. Each :path* also matches the bare prefix.",
   "rewrites": [
     { "source": "/dashboard/:path*", "destination": "/app.html" },
     { "source": "/daily-entry/:path*", "destination": "/app.html" },
