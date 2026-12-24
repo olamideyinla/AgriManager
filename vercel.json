@@ -12,8 +12,34 @@
       "permanent": true
     }
   ],
+  "_comment_rewrites": "SPA fallback is scoped to the authenticated app's own route prefixes ONLY (not a catch-all). Marketing pages are prerendered static files and are served from the filesystem before rewrites apply, so they never need an entry here. Any path that is neither a static file nor an app route falls through to dist/404.html with a real 404 status (instead of the old soft-404, where every unknown URL returned 200 via app.html). Keep this list in sync with the app-only routes in src/routes/index.tsx — src/shared/__tests__/seo-routing.test.ts fails if a router app-prefix is missing here. Each :path* also matches the bare prefix.",
   "rewrites": [
-    { "source": "/(.*)", "destination": "/app.html" }
+    { "source": "/dashboard/:path*", "destination": "/app.html" },
+    { "source": "/daily-entry/:path*", "destination": "/app.html" },
+    { "source": "/enterprises/:path*", "destination": "/app.html" },
+    { "source": "/inventory/:path*", "destination": "/app.html" },
+    { "source": "/financials/:path*", "destination": "/app.html" },
+    { "source": "/reports/:path*", "destination": "/app.html" },
+    { "source": "/alerts/:path*", "destination": "/app.html" },
+    { "source": "/settings/:path*", "destination": "/app.html" },
+    { "source": "/import/:path*", "destination": "/app.html" },
+    { "source": "/worker/:path*", "destination": "/app.html" },
+    { "source": "/worker-entry/:path*", "destination": "/app.html" },
+    { "source": "/team/:path*", "destination": "/app.html" },
+    { "source": "/payroll/:path*", "destination": "/app.html" },
+    { "source": "/invoicing/:path*", "destination": "/app.html" },
+    { "source": "/labor/:path*", "destination": "/app.html" },
+    { "source": "/decision/:path*", "destination": "/app.html" },
+    { "source": "/procurement/:path*", "destination": "/app.html" },
+    { "source": "/sync/:path*", "destination": "/app.html" },
+    { "source": "/health/:path*", "destination": "/app.html" },
+    { "source": "/admin/:path*", "destination": "/app.html" },
+    { "source": "/machinery/:path*", "destination": "/app.html" },
+    { "source": "/more/:path*", "destination": "/app.html" },
+    { "source": "/farm-setup/:path*", "destination": "/app.html" },
+    { "source": "/auth/:path*", "destination": "/app.html" },
+    { "source": "/partners/signin/:path*", "destination": "/app.html" },
+    { "source": "/partners/portal/:path*", "destination": "/app.html" }
   ],
   "headers": [
     {
