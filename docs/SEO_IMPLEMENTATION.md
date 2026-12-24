@@ -119,7 +119,7 @@ Live-environment checks that still require external tooling (unchanged from the 
 These are higher-effort or content/design items, out of scope for "discoverable/crawlable/indexable" technical SEO:
 
 1. **Per-template OG/social images** (P2-6) — currently one shared `og-image.png`; generate category-specific images via the existing `scripts/generate-og-image.mjs`.
-2. **Homepage `FAQPage` JSON-LD** (P1-2) — the homepage FAQ now has an anchor target but still emits no `FAQPage` schema (vertical/geo/calculator pages do).
+2. ~~**Homepage `FAQPage` JSON-LD** (P1-2)~~ — ✅ **Done.** `FAQSection` now emits `FAQPage` structured data built from the same `faqs` array as the visible list, rendered inline so it is present in the prerendered homepage HTML. Verified in build: 9 `Question` entries, valid JSON-LD, not leaking onto other routes.
 3. **Real 404 status** (P2-1) — invalid marketing-pattern URLs still return 200 (soft 404).
 4. **Per-URL sitemap `lastmod`** (P2-5) — currently the build date for all URLs; article `datePublished`/`dateUpdated` are available to use.
 5. **Review/aggregateRating substantiation** (P1-1), **product screenshots** (P1-5), **named authors** (P2-2) — credibility/E-E-A-T items.

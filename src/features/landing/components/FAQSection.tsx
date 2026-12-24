@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useScrollReveal } from '../../../shared/hooks/useScrollReveal'
+import { JsonLd } from '../../../shared/components/JsonLd'
 
 const faqs = [
   {
@@ -70,8 +71,22 @@ function FAQItem({ q, a }: { q: string; a: string }) {
 export function FAQSection() {
   const ref = useScrollReveal<HTMLDivElement>()
 
+  // FAQPage structured data, built from the same source as the visible list so
+  // the markup and the schema can never drift. Rendered inline (not via effect)
+  // so it is present in the prerendered HTML crawlers and AI engines receive.
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  }
+
   return (
     <section id="faq" className="py-20 bg-gray-50">
+      <JsonLd data={faqSchema} />
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-12">
           <h2 className="font-display text-3xl sm:text-4xl text-gray-900 mb-4">
