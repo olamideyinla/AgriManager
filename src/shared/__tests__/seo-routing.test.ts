@@ -67,6 +67,23 @@ describe('vercel.json SPA fallback', () => {
   })
 })
 
+describe('Open Graph images', () => {
+  const prerenderSrc = readFileSync(resolve(root, 'scripts/prerender.mjs'), 'utf-8')
+  // Every og:image path the prerender can emit, extracted from its mapping.
+  const referenced = Array.from(new Set(
+    Array.from(prerenderSrc.matchAll(/['"](\/og[a-z-]*\.png)['"]/g)).map((m) => m[1]),
+  ))
+
+  it('references more than one share image (per-template, not one generic image)', () => {
+    expect(referenced.length).toBeGreaterThan(1)
+  })
+
+  it('every referenced share image is committed in public/', () => {
+    const missing = referenced.filter((p) => !existsSync(resolve(root, 'public', p.replace(/^\//, ''))))
+    expect(missing, `og:image files referenced by prerender but not committed:\n${missing.join('\n')}`).toHaveLength(0)
+  })
+})
+
 describe('404 page', () => {
   it('ships a static 404.html that Vercel serves with a real 404 status', () => {
     expect(existsSync(resolve(root, 'public/404.html')), 'public/404.html is missing').toBe(true)

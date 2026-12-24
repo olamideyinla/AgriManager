@@ -34,6 +34,18 @@ const mode = process.env.PRERENDER_MODE || 'production'
 
 const SITE_ORIGIN = 'https://www.agrimanagerx.com'
 
+// Per-template Open Graph / Twitter share images (generated and committed by
+// scripts/generate-og-image.mjs). Keep these filenames in sync with that script.
+// Returns the image path for a route so social/AI previews are relevant to the
+// page type instead of one generic image for the whole site.
+function ogImagePathFor(p) {
+  if (p.startsWith('/farm-management-software-')) return '/og-countries.png' // country pages
+  if (p.endsWith('-software')) return '/og-software.png' // vertical product pages
+  if (p.endsWith('-calculator') || p === '/farm-calculators') return '/og-calculators.png'
+  if (p === '/blog' || p.startsWith('/blog/')) return '/og-guides.png' // knowledge centre
+  return '/og-image.png' // core pages (home, features, pricing, about, …)
+}
+
 // Titles/descriptions must mirror what each page sets client-side via
 // usePageMeta/usePageTitle, so there's no flicker or crawler/browser mismatch.
 const ROUTES = [
@@ -149,6 +161,15 @@ function renderRouteHtml(shell, route, markup) {
   page = page.replace(
     /(<meta property="og:url" content=")[^"]*(")/,
     `$1${canonicalUrl}$2`
+  )
+  const ogImage = `${SITE_ORIGIN}${ogImagePathFor(route.path)}`
+  page = page.replace(
+    /(<meta property="og:image" content=")[^"]*(")/,
+    `$1${ogImage}$2`
+  )
+  page = page.replace(
+    /(<meta name="twitter:image" content=")[^"]*(")/,
+    `$1${ogImage}$2`
   )
   return page
 }
