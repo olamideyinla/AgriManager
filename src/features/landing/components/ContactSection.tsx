@@ -122,6 +122,10 @@ export function ContactSection({
       if (error) throw error
       setStatus('success')
       trackEvent('Contact Form Submitted', { source })
+      // A completed demo request is a key conversion. Emit a dedicated
+      // `demo_booked` event (mirrors `sign_up`) so it can be marked as a goal in
+      // Plausible / GA4 without filtering on a prop. See docs/seo/measurement.md.
+      if (source === 'demo') trackEvent('demo_booked', { source })
     } catch {
       setStatus('error')
     }
