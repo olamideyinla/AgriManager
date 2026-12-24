@@ -269,9 +269,11 @@ ${section('Guides & knowledge centre', guides)}
 function writeSitemap(prerenderedPaths) {
   const today = new Date().toISOString().slice(0, 10)
 
-  // Extra public URLs that aren't prerendered marketing pages but are allowed
-  // in robots.txt as legitimate branded-search landing targets.
-  const extraPaths = ['/auth/signin', '/auth/signup']
+  // The sitemap must advertise ONLY canonical, indexable URLs. The auth entry
+  // points (/auth/signin, /auth/signup) are served by app.html, which is
+  // noindex,nofollow — listing them here contradicts that signal, so they are
+  // deliberately excluded. They remain crawlable via robots.txt.
+  const extraPaths = []
 
   const priorityFor = (p) => {
     if (p === '/') return '1.0'

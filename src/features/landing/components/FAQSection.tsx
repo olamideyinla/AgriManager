@@ -71,7 +71,7 @@ export function FAQSection() {
   const ref = useScrollReveal<HTMLDivElement>()
 
   return (
-    <section className="py-20 bg-gray-50">
+    <section id="faq" className="py-20 bg-gray-50">
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-12">
           <h2 className="font-display text-3xl sm:text-4xl text-gray-900 mb-4">

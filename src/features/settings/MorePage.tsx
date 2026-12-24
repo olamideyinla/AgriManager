@@ -124,7 +124,7 @@ export default function MorePage() {
   const handleSignOut = async () => {
     await supabase.auth.signOut()
     signOut()
-    navigate('/sign-in')
+    navigate('/auth/signin')
   }
 
   const allItems = [
