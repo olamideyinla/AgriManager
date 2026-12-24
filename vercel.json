@@ -3,6 +3,7 @@
   "outputDirectory": "dist",
   "installCommand": "npm install",
   "framework": null,
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/:path*",
@@ -12,7 +13,32 @@
     }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/app.html" }
+    { "source": "/dashboard/:path*", "destination": "/app.html" },
+    { "source": "/daily-entry/:path*", "destination": "/app.html" },
+    { "source": "/enterprises/:path*", "destination": "/app.html" },
+    { "source": "/inventory/:path*", "destination": "/app.html" },
+    { "source": "/financials/:path*", "destination": "/app.html" },
+    { "source": "/reports/:path*", "destination": "/app.html" },
+    { "source": "/alerts/:path*", "destination": "/app.html" },
+    { "source": "/settings/:path*", "destination": "/app.html" },
+    { "source": "/import/:path*", "destination": "/app.html" },
+    { "source": "/worker/:path*", "destination": "/app.html" },
+    { "source": "/worker-entry/:path*", "destination": "/app.html" },
+    { "source": "/team/:path*", "destination": "/app.html" },
+    { "source": "/payroll/:path*", "destination": "/app.html" },
+    { "source": "/invoicing/:path*", "destination": "/app.html" },
+    { "source": "/labor/:path*", "destination": "/app.html" },
+    { "source": "/decision/:path*", "destination": "/app.html" },
+    { "source": "/procurement/:path*", "destination": "/app.html" },
+    { "source": "/sync/:path*", "destination": "/app.html" },
+    { "source": "/health/:path*", "destination": "/app.html" },
+    { "source": "/admin/:path*", "destination": "/app.html" },
+    { "source": "/machinery/:path*", "destination": "/app.html" },
+    { "source": "/more/:path*", "destination": "/app.html" },
+    { "source": "/farm-setup/:path*", "destination": "/app.html" },
+    { "source": "/auth/:path*", "destination": "/app.html" },
+    { "source": "/partners/signin/:path*", "destination": "/app.html" },
+    { "source": "/partners/portal/:path*", "destination": "/app.html" }
   ],
   "headers": [
     {

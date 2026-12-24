@@ -118,6 +118,16 @@ export const CALC_PRERENDER_ROUTES = [
   })),
 ]
 
+/**
+ * Latest `dateUpdated` across a set of articles (ISO YYYY-MM-DD strings sort
+ * chronologically). Used to give the blog hub and category pages a real
+ * last-modified date that reflects their newest content, instead of the build
+ * date — so sitemap <lastmod> stays trustworthy rather than churning each deploy.
+ */
+function latestUpdate(articles: typeof ARTICLES): string {
+  return articles.reduce((max, a) => (a.dateUpdated > max ? a.dateUpdated : max), '1970-01-01')
+}
+
 /** Prerender manifest for the knowledge centre: hub + category pages + articles. */
 export const BLOG_PRERENDER_ROUTES = [
   {
@@ -126,18 +136,21 @@ export const BLOG_PRERENDER_ROUTES = [
     title: 'Farming Guides & Knowledge Centre | AgriManagerX',
     description:
       'Practical guides for poultry, fish, livestock, and crop farmers — feed, health, record keeping, profitability, and farm technology.',
+    lastmod: latestUpdate(ARTICLES),
   },
   ...nonEmptyCategories().map((c) => ({
     path: `/blog/category/${c.slug}`,
     out: `dist/blog/category/${c.slug}/index.html`,
     title: `${c.name} Guides & Articles | AgriManagerX`,
     description: c.description,
+    lastmod: latestUpdate(ARTICLES.filter((a) => a.category === c.slug)),
   })),
   ...ARTICLES.map((a) => ({
     path: `/blog/${a.slug}`,
     out: `dist/blog/${a.slug}/index.html`,
     title: a.metaTitle,
     description: a.metaDescription,
+    lastmod: a.dateUpdated,
   })),
 ]
 

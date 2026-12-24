@@ -57,7 +57,7 @@ export default function SignUpPage() {
           </form>
           <p className="text-center text-sm text-gray-500 mt-4">
             Have an account?{' '}
-            <Link to="/sign-in" className="text-primary-600 font-medium">Sign in</Link>
+            <Link to="/auth/signin" className="text-primary-600 font-medium">Sign in</Link>
           </p>
         </div>
       </div>
