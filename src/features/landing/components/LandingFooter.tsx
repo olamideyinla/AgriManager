@@ -113,7 +113,7 @@ export function LandingFooter() {
                   WhatsApp Support
                 </a>
               </li>
-              <li><Link to="/#faq" className="hover:text-white transition-colors">FAQ</Link></li>
+              <li><Link to="/faq" className="hover:text-white transition-colors">FAQ</Link></li>
             </ul>
           </div>
 

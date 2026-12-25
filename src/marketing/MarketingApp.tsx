@@ -24,6 +24,7 @@ import SolutionPage from '../features/landing/SolutionPage'
 import AboutPage from '../features/landing/AboutPage'
 import PricingPage from '../features/landing/PricingPage'
 import DemoPage from '../features/landing/DemoPage'
+import FaqPage from '../features/landing/FaqPage'
 import SeoLandingPage from '../features/landing/SeoLandingPage'
 import GeoLandingPage from '../features/landing/GeoLandingPage'
 import CalculatorPage from '../features/calculators/CalculatorPage'
@@ -49,6 +50,7 @@ export default function MarketingApp() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/demo" element={<DemoPage />} />
+          <Route path="/faq" element={<FaqPage />} />
           <Route path="/partners" element={<LandingPartnersPage />} />
           <Route path="/partners/apply" element={<PartnerApplyPage />} />
 

@@ -1,4 +1,14 @@
 # AgriManagerX robots.txt
+#
+# Crawler policy (intentional):
+# AI / answer-engine crawlers are deliberately ALLOWED so AgriManagerX can be
+# discovered and cited in AI search. This single "User-agent: *" group governs
+# them all — GPTBot, OAI-SearchBot, ChatGPT-User (OpenAI), ClaudeBot, Claude-Web
+# (Anthropic), PerplexityBot, Google-Extended (Gemini/Vertex), Bingbot, CCBot,
+# Amazonbot, and others. They are intentionally NOT given their own blocking
+# groups; only the authenticated app routes below are disallowed (for everyone),
+# because those pages are private/noindex and have no public value.
+# Review this choice if training-data concerns ever outweigh discoverability.
 User-agent: *
 
 # Public marketing pages
@@ -6,6 +16,7 @@ Allow: /
 Allow: /privacy
 Allow: /terms
 Allow: /contact
+Allow: /faq
 Allow: /features
 Allow: /solutions/
 Allow: /about
