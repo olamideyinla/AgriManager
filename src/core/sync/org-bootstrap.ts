@@ -19,15 +19,18 @@ import { db } from '../database/db'
  *     owner through the normal flow),
  *   - no-op once the local owner profile is already `synced`,
  *   - the RPC itself is idempotent and refuses org takeover.
+ *
+ * Returns true if it actually performed the bootstrap (so the caller can kick
+ * off a sync to clear the error), false if it was a no-op.
  */
-export async function ensureOrgBootstrapped(userId: string): Promise<void> {
+export async function ensureOrgBootstrapped(userId: string): Promise<boolean> {
   const appUser = await db.appUsers.get(userId)
-  if (!appUser) return
-  if (appUser.role !== 'owner') return
-  if (appUser.syncStatus === 'synced') return
+  if (!appUser) return false
+  if (appUser.role !== 'owner') return false
+  if (appUser.syncStatus === 'synced') return false
 
   const org = await db.organizations.get(appUser.organizationId)
-  if (!org) return
+  if (!org) return false
 
   const { error } = await supabase.rpc('create_organization_for_owner', {
     p_org_id: org.id,
@@ -42,4 +45,5 @@ export async function ensureOrgBootstrapped(userId: string): Promise<void> {
 
   await db.organizations.update(org.id, { syncStatus: 'synced' })
   await db.appUsers.update(userId, { syncStatus: 'synced' })
+  return true
 }

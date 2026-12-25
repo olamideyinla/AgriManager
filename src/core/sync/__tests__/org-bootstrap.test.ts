@@ -30,8 +30,9 @@ describe('ensureOrgBootstrapped', () => {
     await db.organizations.add(makeOrg())
     await db.appUsers.add(makeOwner())
 
-    await ensureOrgBootstrapped(USER_ID)
+    const result = await ensureOrgBootstrapped(USER_ID)
 
+    expect(result).toBe(true)
     expect(rpc).toHaveBeenCalledWith('create_organization_for_owner', expect.objectContaining({
       p_org_id: ORG_ID,
       p_org_name: 'Test Farm',
@@ -58,7 +59,7 @@ describe('ensureOrgBootstrapped', () => {
     await db.organizations.add(makeOrg({ syncStatus: 'synced' }))
     await db.appUsers.add(makeOwner({ syncStatus: 'synced' }))
 
-    await ensureOrgBootstrapped(USER_ID)
+    expect(await ensureOrgBootstrapped(USER_ID)).toBe(false)
     expect(rpc).not.toHaveBeenCalled()
   })
 
@@ -66,12 +67,12 @@ describe('ensureOrgBootstrapped', () => {
     await db.organizations.add(makeOrg())
     await db.appUsers.add(makeOwner({ role: 'worker' }))
 
-    await ensureOrgBootstrapped(USER_ID)
+    expect(await ensureOrgBootstrapped(USER_ID)).toBe(false)
     expect(rpc).not.toHaveBeenCalled()
   })
 
   it('is a no-op when nothing was seeded locally', async () => {
-    await ensureOrgBootstrapped(USER_ID)
+    expect(await ensureOrgBootstrapped(USER_ID)).toBe(false)
     expect(rpc).not.toHaveBeenCalled()
   })
 })

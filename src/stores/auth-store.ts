@@ -74,6 +74,23 @@ async function loadAppUser(userId: string): Promise<AppUser | null> {
   }
 }
 
+/**
+ * Creates the owner's org + profile on the server (if needed) and, when it does,
+ * kicks off a sync so the "Sync error" clears immediately. Non-fatal: a failure
+ * (e.g. offline, or the RPC not yet deployed) never blocks authentication — it's
+ * retried on the next sign-in / app load. Called from every path that
+ * establishes a session (sign-up, email sign-in, OTP verify, session restore).
+ */
+async function bootstrapAndSync(userId: string): Promise<void> {
+  try {
+    if (await ensureOrgBootstrapped(userId)) {
+      syncEngine.fullSync().catch(console.error)
+    }
+  } catch (e) {
+    console.error('[auth] org bootstrap failed:', e)
+  }
+}
+
 /** Normalise to last 8 digits for loose phone matching.
  *  Handles +254712345678 / 0712345678 / 712345678 all matching each other. */
 function normalizePhone(p: string): string {
@@ -114,6 +131,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
           appUser = await loadAppUser(session.user.id)
         }
         set({ session, user: session.user, appUser, isAuthenticated: !!appUser, isLoading: false })
+        // Self-heal already-signed-in owners whose org never bootstrapped
+        // (e.g. signed up via OTP before this fix). Idempotent and non-fatal.
+        if (appUser) await bootstrapAndSync(session.user.id)
       } else {
         set({ isLoading: false })
       }
@@ -161,9 +181,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
       if (data.session) {
         // Create org + owner profile server-side via the bootstrap RPC (bypasses
-        // the RLS chicken-and-egg). Non-fatal: if it fails, sign-up still
-        // succeeds and bootstrap is retried on next sign-in.
-        try { await ensureOrgBootstrapped(data.user.id) } catch (e) { console.error('[auth] org bootstrap failed:', e) }
+        // the RLS chicken-and-egg), then sync. Non-fatal.
+        await bootstrapAndSync(data.user.id)
         set({ session: data.session, user: data.user, appUser, isAuthenticated: true, isLoading: false })
       } else {
         // No session yet (e.g. email confirmation required) — bootstrap runs on
@@ -195,9 +214,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       }
       // Idempotent: completes the server bootstrap for an owner whose sign-up
       // couldn't (e.g. email confirmation); a no-op once already synced.
-      if (appUser) {
-        try { await ensureOrgBootstrapped(data.user.id) } catch (e) { console.error('[auth] org bootstrap failed:', e) }
-      }
+      if (appUser) await bootstrapAndSync(data.user.id)
       set({ session: data.session, user: data.user, appUser, isAuthenticated: !!appUser, isLoading: false })
     } catch (e: any) {
       set({ error: mapError(e?.message ?? 'Sign in failed'), isLoading: false })
@@ -234,6 +251,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         })
         appUser = await loadAppUser(data.user.id)
       }
+
+      // Phone OTP is a primary sign-up/sign-in path — bootstrap the owner's org
+      // on the server here too (idempotent, non-fatal), or it never syncs.
+      if (appUser) await bootstrapAndSync(data.user.id)
 
       set({ session: data.session, user: data.user, appUser, isAuthenticated: true, isLoading: false })
     } catch (e: any) {
