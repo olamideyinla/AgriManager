@@ -1,0 +1,10 @@
+# Supabase project configuration.
+#
+# Pins this repo to the LIVE AgriManagerX project so the CLI (supabase link /
+# db push) and the GitHub Branching integration target the correct database.
+#
+# Kept intentionally minimal: only `project_id` is set, so `supabase config push`
+# has nothing that could overwrite production auth/db/api settings. Database
+# migrations are applied via the Supabase dashboard SQL editor (see
+# docs/SYNC_BOOTSTRAP_FIX.md) — the CLI cannot reach this project directly.
+project_id = "fixcmlmzcwndxscptqff"
