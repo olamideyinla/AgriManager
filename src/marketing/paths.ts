@@ -18,6 +18,7 @@ const STATIC_MARKETING = new Set([
   '/about',
   '/contact',
   '/demo',
+  '/faq',
   '/partners',
   '/partners/apply',
   '/privacy',

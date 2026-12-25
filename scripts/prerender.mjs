@@ -91,6 +91,13 @@ const ROUTES = [
     description: 'Questions or feedback about AgriManagerX? Get in touch — we respond within one business day.',
   },
   {
+    path: '/faq',
+    out: 'dist/faq/index.html',
+    title: 'Frequently Asked Questions | AgriManagerX',
+    description:
+      'Answers to common questions about AgriManagerX farm management software — supported farming types, offline use, pricing, data ownership, teams, and getting started.',
+  },
+  {
     path: '/partners',
     out: 'dist/partners/index.html',
     title: 'Become a Partner — AgriManagerX',
@@ -252,7 +259,7 @@ function writeLlmsTxt(routes) {
   }
   const has = (pred) => routes.filter(pred)
 
-  const core = has((r) => ['/', '/features', '/pricing', '/demo', '/about', '/contact'].includes(r.path))
+  const core = has((r) => ['/', '/features', '/pricing', '/demo', '/about', '/contact', '/faq'].includes(r.path))
   const byType = has((r) => r.path.endsWith('-software') && !r.path.startsWith('/farm-management-software-'))
   const byCountry = has((r) => r.path.startsWith('/farm-management-software-'))
   const calculators = has((r) => r.path.endsWith('-calculator') || r.path === '/farm-calculators')

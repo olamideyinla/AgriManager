@@ -57,23 +57,72 @@
     <!-- Plausible Analytics (loaded only when domain is set via env at build time) -->
     <!-- This comment is replaced at build time if VITE_PLAUSIBLE_DOMAIN is set -->
 
+    <!-- Structured data: Organization (sitewide entity, referenced by @id) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": "https://www.agrimanagerx.com/#organization",
+      "name": "AgriManagerX",
+      "url": "https://www.agrimanagerx.com",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://www.agrimanagerx.com/icons/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "description": "Farm management software for small and mid-size agricultural operations across Africa, Asia, and Latin America.",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "availableLanguage": "English",
+        "url": "https://www.agrimanagerx.com/contact"
+      },
+      "sameAs": [
+        "https://twitter.com/agrimanagerx"
+      ]
+    }
+    </script>
+
+    <!-- Structured data: WebSite (sitewide entity) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": "https://www.agrimanagerx.com/#website",
+      "name": "AgriManagerX",
+      "url": "https://www.agrimanagerx.com",
+      "inLanguage": "en",
+      "publisher": { "@id": "https://www.agrimanagerx.com/#organization" }
+    }
+    </script>
+
     <!-- Structured data: SoftwareApplication -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
+      "@id": "https://www.agrimanagerx.com/#software",
       "name": "AgriManagerX",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Android, iOS, Web",
-      "description": "Farm management software for poultry, fish, cattle, crops, and livestock. Track production, finances, inventory, payroll, and invoicing. Works offline.",
+      "inLanguage": "en",
+      "description": "Offline-first farm management software for poultry (layers and broilers), fish, cattle, pigs, and crops. Track daily production, feed, mortality, inventory, finances, payroll, and invoicing from a mobile app that works without internet and syncs when back online.",
       "url": "https://www.agrimanagerx.com",
       "image": "https://www.agrimanagerx.com/og-image.png",
       "screenshot": "https://www.agrimanagerx.com/og-image.png",
-      "author": {
-        "@type": "Organization",
-        "name": "AgriManagerX",
-        "url": "https://www.agrimanagerx.com"
-      },
+      "featureList": [
+        "Daily production tracking (eggs, feed, mortality, weight)",
+        "Poultry, fish, cattle, pig, and crop enterprise records",
+        "Farm inventory and input tracking",
+        "Financial dashboard with cost per unit and profit per enterprise",
+        "Payroll and invoicing",
+        "PDF and CSV reports",
+        "Offline-first mobile app with cloud sync",
+        "Team access for multiple users"
+      ],
+      "publisher": { "@id": "https://www.agrimanagerx.com/#organization" },
+      "author": { "@id": "https://www.agrimanagerx.com/#organization" },
       "offers": [
         {
           "@type": "Offer",
@@ -98,25 +147,6 @@
           "billingDuration": "P1Y"
         }
       ]
-    }
-    </script>
-
-    <!-- Structured data: Organization -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "AgriManagerX",
-      "url": "https://www.agrimanagerx.com",
-      "logo": "https://www.agrimanagerx.com/icons/icon-512.png",
-      "description": "Farm management software for small and mid-size agricultural operations across Africa, Asia, and Latin America.",
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer support",
-        "availableLanguage": "English",
-        "url": "https://www.agrimanagerx.com"
-      },
-      "sameAs": []
     }
     </script>
   </head>
