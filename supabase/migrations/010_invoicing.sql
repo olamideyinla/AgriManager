@@ -3,6 +3,18 @@
 --   invoice_settings, invoices, invoice_items, invoice_payments,
 --   receipts, receipt_items
 
+-- ── updated_at trigger helper ───────────────────────────────────────────────────
+-- Defined here because the triggers below depend on it and it was not created by
+-- any earlier migration (it was previously assumed to exist, which broke a
+-- from-scratch apply with "function update_updated_at_column() does not exist").
+CREATE OR REPLACE FUNCTION public.update_updated_at_column()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
 -- ── invoice_settings ──────────────────────────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS public.invoice_settings (
