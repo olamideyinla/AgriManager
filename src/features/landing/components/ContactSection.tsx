@@ -191,10 +191,11 @@ export function ContactSection({
 
               {/* Name (optional) */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                <label htmlFor="contact-name" className="block text-sm font-semibold text-gray-700 mb-1.5">
                   Name <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <input
+                  id="contact-name"
                   type="text"
                   value={values.name}
                   onChange={set('name')}
@@ -206,49 +207,58 @@ export function ContactSection({
 
               {/* Email */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                <label htmlFor="contact-email" className="block text-sm font-semibold text-gray-700 mb-1.5">
                   Email <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id="contact-email"
                   type="email"
                   value={values.email}
                   onChange={set('email')}
                   placeholder="you@example.com"
                   className={`input-base ${errors.email ? 'border-red-400 focus:ring-red-400' : ''}`}
                   autoComplete="email"
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? 'contact-email-error' : undefined}
                 />
-                {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
+                {errors.email && <p id="contact-email-error" className="text-xs text-red-600 mt-1">{errors.email}</p>}
               </div>
 
               {/* Phone */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                <label htmlFor="contact-phone" className="block text-sm font-semibold text-gray-700 mb-1.5">
                   Phone number <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id="contact-phone"
                   type="tel"
                   value={values.phone}
                   onChange={set('phone')}
                   placeholder="+254 712 345 678"
                   className={`input-base ${errors.phone ? 'border-red-400 focus:ring-red-400' : ''}`}
                   autoComplete="tel"
+                  aria-invalid={!!errors.phone}
+                  aria-describedby={errors.phone ? 'contact-phone-error' : undefined}
                 />
-                {errors.phone && <p className="text-xs text-red-600 mt-1">{errors.phone}</p>}
+                {errors.phone && <p id="contact-phone-error" className="text-xs text-red-600 mt-1">{errors.phone}</p>}
               </div>
 
               {/* Message */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                <label htmlFor="contact-message" className="block text-sm font-semibold text-gray-700 mb-1.5">
                   Message <span className="text-red-500">*</span>
                 </label>
                 <textarea
+                  id="contact-message"
                   value={values.message}
                   onChange={set('message')}
                   placeholder="How can we help you?"
                   rows={5}
                   className={`input-base resize-none ${errors.message ? 'border-red-400 focus:ring-red-400' : ''}`}
+                  aria-invalid={!!errors.message}
+                  aria-describedby={errors.message ? 'contact-message-error' : undefined}
                 />
-                {errors.message && <p className="text-xs text-red-600 mt-1">{errors.message}</p>}
+                {errors.message && <p id="contact-message-error" className="text-xs text-red-600 mt-1">{errors.message}</p>}
               </div>
 
               {/* Honeypot — visually hidden; bots fill it, humans skip it */}
@@ -268,10 +278,11 @@ export function ContactSection({
                   <ShieldCheck size={16} className="text-primary-600 flex-shrink-0" />
                   Human check
                 </div>
-                <p className="text-sm text-gray-600">
+                <p id="contact-captcha-label" className="text-sm text-gray-600">
                   What is <strong>{challenge.a} + {challenge.b}</strong>?
                 </p>
                 <input
+                  id="contact-captcha"
                   type="number"
                   inputMode="numeric"
                   value={captchaInput}
@@ -282,8 +293,11 @@ export function ContactSection({
                   placeholder="Your answer"
                   className={`input-base w-32 ${errors.captcha ? 'border-red-400 focus:ring-red-400' : ''}`}
                   autoComplete="off"
+                  aria-labelledby="contact-captcha-label"
+                  aria-invalid={!!errors.captcha}
+                  aria-describedby={errors.captcha ? 'contact-captcha-error' : undefined}
                 />
-                {errors.captcha && <p className="text-xs text-red-600">{errors.captcha}</p>}
+                {errors.captcha && <p id="contact-captcha-error" className="text-xs text-red-600">{errors.captcha}</p>}
               </div>
 
               <button

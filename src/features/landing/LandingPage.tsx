@@ -21,7 +21,7 @@ export default function LandingPage() {
     <CurrencyProvider>
       <div style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
         <LandingNav />
-        <main>
+        <main id="main">
           <HeroSection />
           <TrustBar />
           <QuickBenefits />

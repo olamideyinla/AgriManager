@@ -61,4 +61,14 @@ describe('ContactSection analytics', () => {
     expect(trackEvent).toHaveBeenCalledWith('Contact Form Submitted', { source: 'contact' })
     expect(trackEvent).not.toHaveBeenCalledWith('demo_booked', expect.anything())
   })
+
+  it('associates every field label with its input (accessibility)', () => {
+    render(<MemoryRouter><ContactSection source="contact" /></MemoryRouter>)
+    // getByLabelText only resolves when label htmlFor/id (or aria-label*) is wired up.
+    expect(screen.getByLabelText(/name/i)).toHaveAttribute('type', 'text')
+    expect(screen.getByLabelText(/email/i)).toHaveAttribute('type', 'email')
+    expect(screen.getByLabelText(/phone/i)).toHaveAttribute('type', 'tel')
+    expect(screen.getByLabelText(/message/i).tagName).toBe('TEXTAREA')
+    expect(screen.getByLabelText(/what is/i)).toHaveAttribute('inputMode', 'numeric')
+  })
 })

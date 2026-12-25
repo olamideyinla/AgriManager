@@ -8,7 +8,7 @@ export function LandingLayout({ children }: { children: ReactNode }) {
   return (
     <div style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
       <LandingNav />
-      <main>{children}</main>
+      <main id="main">{children}</main>
       <LandingFooter />
       <WhatsAppButton />
     </div>

@@ -1,9 +1,8 @@
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { trackEvent } from '../../../shared/utils/analytics'
 import { useCurrencyContext } from '../context/CurrencyContext'
 
 export function HeroSection() {
-  const navigate = useNavigate()
   const { currency } = useCurrencyContext()
 
   return (
@@ -32,24 +31,20 @@ export function HeroSection() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={() => {
-                  trackEvent('CTA Click', { button: 'hero-signup' })
-                  navigate('/auth/signup')
-                }}
-                className="bg-primary-600 text-white font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-700 active:scale-[0.98] transition-all shadow-lg shadow-primary-200"
+              <Link
+                to="/auth/signup"
+                onClick={() => trackEvent('CTA Click', { button: 'hero-signup' })}
+                className="inline-block text-center bg-primary-600 text-white font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-700 active:scale-[0.98] transition-all shadow-lg shadow-primary-200"
               >
                 Get Started Free →
-              </button>
-              <button
-                onClick={() => {
-                  trackEvent('CTA Click', { button: 'hero-demo' })
-                  navigate('/demo')
-                }}
-                className="border-2 border-primary-300 text-primary-700 font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-50 transition-all text-center"
+              </Link>
+              <Link
+                to="/demo"
+                onClick={() => trackEvent('CTA Click', { button: 'hero-demo' })}
+                className="inline-block border-2 border-primary-300 text-primary-700 font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-50 transition-all text-center"
               >
                 Book a Demo
-              </button>
+              </Link>
             </div>
 
             <p className="mt-4 text-sm text-gray-500">No credit card required · Works offline · Free forever plan</p>

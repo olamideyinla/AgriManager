@@ -37,6 +37,14 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
   const linkCls = 'text-gray-600 hover:text-primary-700 text-sm font-medium transition-colors'
 
   return (
+    <>
+      {/* Skip link — first focusable element, visible only on keyboard focus */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[60] focus:bg-white focus:text-primary-700 focus:font-semibold focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg"
+      >
+        Skip to content
+      </a>
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         solid ? 'bg-white shadow-sm' : 'bg-transparent'
@@ -151,5 +159,6 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
         </div>
       )}
     </nav>
+    </>
   )
 }

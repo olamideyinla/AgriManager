@@ -1,9 +1,16 @@
 {
   "ci": {
     "collect": {
-      "url": ["http://localhost:3000/"],
+      "url": [
+        "http://localhost:3000/",
+        "http://localhost:3000/pricing",
+        "http://localhost:3000/poultry-farm-management-software",
+        "http://localhost:3000/farm-calculators",
+        "http://localhost:3000/faq",
+        "http://localhost:3000/blog/farm-record-keeping-guide"
+      ],
       "startServerCommand": "npx serve dist -l 3000",
-      "numberOfRuns": 1
+      "numberOfRuns": 3
     },
     "assert": {
       "preset": "lighthouse:no-pwa",
