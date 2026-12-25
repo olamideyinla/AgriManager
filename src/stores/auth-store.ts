@@ -4,6 +4,7 @@ import { supabase } from '../core/config/supabase'
 import { db } from '../core/database/db'
 import { seedInitialData } from '../core/database/seed'
 import { cancelDebouncedPush } from '../core/sync/sync-triggers'
+import { ensureOrgBootstrapped } from '../core/sync/org-bootstrap'
 import { syncEngine } from '../core/sync/sync-engine'
 import { toSupabaseRecord } from '../core/sync/table-config'
 import { nowIso } from '../shared/types/base'
@@ -159,8 +160,14 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       const appUser = await loadAppUser(data.user.id)
 
       if (data.session) {
+        // Create org + owner profile server-side via the bootstrap RPC (bypasses
+        // the RLS chicken-and-egg). Non-fatal: if it fails, sign-up still
+        // succeeds and bootstrap is retried on next sign-in.
+        try { await ensureOrgBootstrapped(data.user.id) } catch (e) { console.error('[auth] org bootstrap failed:', e) }
         set({ session: data.session, user: data.user, appUser, isAuthenticated: true, isLoading: false })
       } else {
+        // No session yet (e.g. email confirmation required) — bootstrap runs on
+        // first sign-in instead.
         set({ isLoading: false })
       }
     } catch (e: any) {
@@ -185,6 +192,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
           })
         } catch { /* records may already exist */ }
         appUser = await loadAppUser(data.user.id)
+      }
+      // Idempotent: completes the server bootstrap for an owner whose sign-up
+      // couldn't (e.g. email confirmation); a no-op once already synced.
+      if (appUser) {
+        try { await ensureOrgBootstrapped(data.user.id) } catch (e) { console.error('[auth] org bootstrap failed:', e) }
       }
       set({ session: data.session, user: data.user, appUser, isAuthenticated: !!appUser, isLoading: false })
     } catch (e: any) {
