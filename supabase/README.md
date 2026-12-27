@@ -5,13 +5,19 @@
 - Supabase CLI installed: `npm install -g supabase`
 
 ## Run Migrations (in order)
+
+Files are named with timestamp-style versions (`YYYYMMDDHHMMSS_name.sql`) so the
+Supabase CLI and the GitHub Branching integration can replay them cleanly. Apply
+in filename order:
+
 ```bash
 supabase db push
-# or manually via the SQL editor:
-# 001_initial_schema.sql
-# 002_rls_policies.sql
-# 002_seed_data.sql
-# 003_functions.sql
+# or manually via the SQL editor, in ascending filename order, e.g.:
+# 20240101000000_initial_schema.sql
+# 20240101000001_rls_policies.sql
+# 20240101000002_seed_data.sql
+# 20240101000003_functions.sql
+# …
 ```
 
 ---

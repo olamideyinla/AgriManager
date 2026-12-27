@@ -7,7 +7,7 @@
  * a direct select on app_users would miss.
  *
  * Required Supabase function (run once in the SQL editor if not applied):
- *   see supabase/migrations/037_admin_list_registered_users.sql
+ *   see supabase/migrations/20240101000039_admin_list_registered_users.sql
  */
 
 import { useEffect, useState, useMemo } from 'react'
