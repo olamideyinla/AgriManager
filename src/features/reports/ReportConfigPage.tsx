@@ -13,6 +13,7 @@ import { generateFarmPnlReport } from '../../core/services/report-generators/far
 import { generateCashFlowReport } from '../../core/services/report-generators/cash-flow'
 import { generateInventoryStatusReport } from '../../core/services/report-generators/inventory-status'
 import { generateLaborCostReport } from '../../core/services/report-generators/labor-cost'
+import { generateMortalityAnalysisReport } from '../../core/services/report-generators/mortality-analysis'
 import type { EnterpriseInstance } from '../../shared/types'
 
 type DatePreset = 'this_month' | 'last_month' | 'quarter' | 'year' | 'custom'
@@ -104,6 +105,9 @@ export default function ReportConfigPage() {
           break
         case 'labor_cost':
           reportData = await generateLaborCostReport(orgId, dateRange, farmName)
+          break
+        case 'mortality_analysis':
+          reportData = await generateMortalityAnalysisReport(orgId, dateRange, farmName)
           break
         default:
           throw new Error('Unknown report type: ' + reportType)
