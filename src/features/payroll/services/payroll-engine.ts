@@ -265,9 +265,23 @@ export function calculatePayslip(
       monthlyPAYE = Math.max(0, monthlyPAYE - relief.value)
       appliedReliefs.push({ name: relief.name, amount: relief.value })
     }
-    if (relief.id === 'insurance_relief') {
-      // Applied if worker has relevant insurance — for now assume not provided
-      // TODO: extend WorkerPayrollProfile with insurance premium for Kenya
+    if (relief.id === 'insurance_relief' && relief.type === 'capped_percentage' && relief.value) {
+      // Kenya: relief = 15% of premiums paid, capped (KES 5,000/month).
+      // lifeInsurancePremium is stored as an ANNUAL amount; the engine and the
+      // cap are monthly, so convert to a monthly premium first.
+      if (worker.lifeInsurancePremium && worker.lifeInsurancePremium > 0) {
+        const monthlyPremium = worker.lifeInsurancePremium / 12
+        const insuranceRelief = Math.min(
+          (relief.value / 100) * monthlyPremium,
+          relief.cap ?? Infinity,
+        )
+        if (insuranceRelief > 0) {
+          monthlyPAYE = Math.max(0, monthlyPAYE - insuranceRelief)
+          appliedReliefs.push({ name: relief.name, amount: Math.round(insuranceRelief * 100) / 100 })
+        }
+      } else {
+        assumptions.push('No insurance relief applied — life insurance premium not provided')
+      }
     }
   }
 
