@@ -16,12 +16,18 @@ import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Search, RefreshCw, LogOut, Users, Building2,
-  TrendingUp, Calendar, Shield, ChevronDown, ChevronUp,
+  TrendingUp, Globe, Shield, ChevronDown, ChevronUp, AlertTriangle,
 } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { useAuthStore } from '../../stores/auth-store'
+import { getCountryInfo, getCountryFromPhone } from '../../core/config/currencies'
 
-type OrgRow = { id: string; name: string }
+type OrgRow = { id: string; name: string; country: string | null }
+
+/** A user's country: the org's explicit country, else inferred from their phone. */
+function userCountryCode(u: AppUserRow): string | null {
+  return u.organizations?.country ?? getCountryFromPhone(u.phone)
+}
 
 type AppUserRow = {
   id: string
@@ -66,6 +72,8 @@ function timeAgo(iso: string) {
 function UserCard({ user, defaultOpen = false }: { user: AppUserRow; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
   const initials = user.full_name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+  const countryCode = userCountryCode(user)
+  const country = getCountryInfo(countryCode)
 
   return (
     <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
@@ -82,7 +90,7 @@ function UserCard({ user, defaultOpen = false }: { user: AppUserRow; defaultOpen
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-gray-900 text-sm truncate">{user.full_name}</p>
           <p className="text-xs text-gray-400 truncate">
-            {user.organizations?.name ?? 'No org'} · {timeAgo(user.created_at)}
+            <span title={country.name}>{country.flag}</span> {user.organizations?.name ?? 'No org'} · {timeAgo(user.created_at)}
           </p>
         </div>
 
@@ -119,6 +127,15 @@ function UserCard({ user, defaultOpen = false }: { user: AppUserRow; defaultOpen
             <span>{user.organizations?.name ?? '—'}</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-gray-600">
+            <span className="text-gray-400 w-12 flex-shrink-0">Country</span>
+            <span>
+              {country.flag} {country.name}
+              {countryCode && !user.organizations?.country && (
+                <span className="text-gray-400"> (from phone)</span>
+              )}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-gray-600">
             <span className="text-gray-400 w-12 flex-shrink-0">Joined</span>
             <span>{formatDate(user.created_at)}</span>
           </div>
@@ -141,6 +158,7 @@ export default function AdminUsersPage() {
   const [error, setError]         = useState<string | null>(null)
   const [search, setSearch]       = useState('')
   const [roleFilter, setRoleFilter] = useState<string>('all')
+  const [countryFilter, setCountryFilter] = useState<string>('all')
   const [showInactive, setShowInactive] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
 
@@ -151,7 +169,7 @@ export default function AdminUsersPage() {
 
     supabase
       .from('app_users')
-      .select('id, email, full_name, phone, role, is_active, created_at, organization_id, organizations(id, name)')
+      .select('id, email, full_name, phone, role, is_active, created_at, organization_id, organizations(id, name, country)')
       .order('created_at', { ascending: false })
       .then(({ data, error: err }) => {
         if (cancelled) return
@@ -163,16 +181,28 @@ export default function AdminUsersPage() {
     return () => { cancelled = true }
   }, [refreshKey])
 
+  // Per-country counts (active users), sorted by count desc
+  const countryBreakdown = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const u of users) {
+      if (!showInactive && !u.is_active) continue
+      const code = userCountryCode(u) ?? 'unknown'
+      counts.set(code, (counts.get(code) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .map(([code, count]) => ({ code, count, ...getCountryInfo(code === 'unknown' ? null : code) }))
+      .sort((a, b) => b.count - a.count)
+  }, [users, showInactive])
+
   // Stats
   const stats = useMemo(() => {
     const now = Date.now()
-    const weekAgo  = now - 7  * 24 * 60 * 60 * 1000
-    const monthAgo = now - 30 * 24 * 60 * 60 * 1000
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000
     return {
-      total:    users.length,
-      newWeek:  users.filter(u => new Date(u.created_at).getTime() > weekAgo).length,
-      newMonth: users.filter(u => new Date(u.created_at).getTime() > monthAgo).length,
-      orgs:     new Set(users.map(u => u.organization_id)).size,
+      total:     users.length,
+      newWeek:   users.filter(u => new Date(u.created_at).getTime() > weekAgo).length,
+      countries: new Set(users.map(u => userCountryCode(u)).filter(Boolean)).size,
+      orgs:      new Set(users.map(u => u.organization_id)).size,
     }
   }, [users])
 
@@ -181,17 +211,25 @@ export default function AdminUsersPage() {
     let list = users
     if (!showInactive) list = list.filter(u => u.is_active)
     if (roleFilter !== 'all') list = list.filter(u => u.role === roleFilter)
+    if (countryFilter !== 'all') {
+      list = list.filter(u => (userCountryCode(u) ?? 'unknown') === countryFilter)
+    }
     if (search.trim()) {
       const q = search.toLowerCase()
       list = list.filter(u =>
         u.full_name.toLowerCase().includes(q) ||
         (u.email ?? '').toLowerCase().includes(q) ||
         (u.phone ?? '').includes(q) ||
-        (u.organizations?.name ?? '').toLowerCase().includes(q)
+        (u.organizations?.name ?? '').toLowerCase().includes(q) ||
+        getCountryInfo(userCountryCode(u)).name.toLowerCase().includes(q)
       )
     }
     return list
-  }, [users, search, roleFilter, showInactive])
+  }, [users, search, roleFilter, countryFilter, showInactive])
+
+  // Heuristic: the admin query should span many orgs. If only one org comes back,
+  // the admin-wide RLS SELECT policy is very likely not applied on the project.
+  const rlsLikelyRestricted = !loading && !error && users.length > 0 && stats.orgs <= 1
 
   return (
     <div className="min-h-dvh bg-gray-50">
@@ -228,10 +266,10 @@ export default function AdminUsersPage() {
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Total Users',   value: stats.total,    icon: <Users size={15} /> },
-            { label: 'New (7 days)',  value: stats.newWeek,  icon: <TrendingUp size={15} /> },
-            { label: 'New (30 days)', value: stats.newMonth, icon: <Calendar size={15} /> },
-            { label: 'Orgs',         value: stats.orgs,     icon: <Building2 size={15} /> },
+            { label: 'Total Users',  value: stats.total,     icon: <Users size={15} /> },
+            { label: 'New (7 days)', value: stats.newWeek,   icon: <TrendingUp size={15} /> },
+            { label: 'Countries',    value: stats.countries, icon: <Globe size={15} /> },
+            { label: 'Orgs',         value: stats.orgs,      icon: <Building2 size={15} /> },
           ].map(s => (
             <div key={s.label} className="bg-white border border-gray-100 rounded-2xl p-3 text-center shadow-sm">
               <div className="text-primary-600 flex justify-center mb-1">{s.icon}</div>
@@ -240,6 +278,33 @@ export default function AdminUsersPage() {
             </div>
           ))}
         </div>
+
+        {/* RLS visibility warning — only one org returned means the admin-wide policy likely isn't applied */}
+        {rlsLikelyRestricted && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-amber-800">Only one organization is visible</p>
+                <p className="text-xs text-amber-700 mt-0.5">
+                  The admin can normally see every org's users. Seeing just one usually means the admin-wide
+                  read policy isn't applied on the database. Run this once in the Supabase SQL editor:
+                </p>
+                <pre className="text-left text-[11px] bg-amber-100 rounded-lg p-2.5 mt-2 overflow-x-auto text-amber-800 whitespace-pre-wrap">{
+`drop policy if exists "admin select app_users" on public.app_users;
+create policy "admin select app_users" on public.app_users
+  for select to authenticated
+  using (auth.email() = 'olamide.eyinla@gmail.com');
+
+drop policy if exists "admin select organizations" on public.organizations;
+create policy "admin select organizations" on public.organizations
+  for select to authenticated
+  using (auth.email() = 'olamide.eyinla@gmail.com');`
+                }</pre>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Search */}
         <div className="relative">
@@ -279,8 +344,31 @@ export default function AdminUsersPage() {
           </button>
         </div>
 
+        {/* Country breakdown — click a country to filter */}
+        {!loading && !error && countryBreakdown.length > 0 && (
+          <div>
+            <div className="flex items-center gap-1.5 mb-2">
+              <Globe size={13} className="text-gray-400" />
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">By country</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {countryBreakdown.map(c => (
+                <button
+                  key={c.code}
+                  onClick={() => setCountryFilter(countryFilter === c.code ? 'all' : c.code)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${countryFilter === c.code ? 'bg-primary-600 text-white' : 'bg-white border border-gray-200 text-gray-700'}`}
+                >
+                  <span>{c.flag}</span>
+                  <span>{c.name}</span>
+                  <span className={countryFilter === c.code ? 'text-white/80' : 'text-gray-400'}>{c.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Result count */}
-        {(search || roleFilter !== 'all') && !loading && (
+        {(search || roleFilter !== 'all' || countryFilter !== 'all') && !loading && (
           <p className="text-xs text-gray-500 -mt-2">
             {filtered.length} user{filtered.length !== 1 ? 's' : ''} match{filtered.length === 1 ? 'es' : ''} your filters
           </p>
@@ -320,7 +408,7 @@ create policy "admin select organizations" on organizations
           <div className="text-center py-16">
             <Users size={40} className="text-gray-200 mx-auto mb-3" />
             <p className="text-gray-500 font-medium">
-              {search || roleFilter !== 'all' ? 'No users match your filters' : 'No users found'}
+              {search || roleFilter !== 'all' || countryFilter !== 'all' ? 'No users match your filters' : 'No users found'}
             </p>
           </div>
         )}
