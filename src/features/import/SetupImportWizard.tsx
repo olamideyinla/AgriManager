@@ -72,20 +72,6 @@ function UploadSlot({ template, state, onFileSelected, onClear, onToggleExpand }
     ? 'border-amber-200 bg-amber-50'
     : 'border-emerald-200 bg-emerald-50'
 
-  if (template.comingSoon) {
-    return (
-      <div className="border-2 border-dashed border-gray-200 rounded-2xl p-4 bg-gray-50 opacity-60">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">{template.icon}</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-gray-700">{template.name}</p>
-            <p className="text-xs text-gray-400">Coming soon</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className={`border-2 rounded-2xl p-4 transition-colors ${statusColor}`}>
       <div className="flex items-center gap-3">
@@ -442,17 +428,13 @@ export default function SetupImportWizard({ onSkip, fromOnboarding = false }: Se
                     <p className="text-sm font-medium text-gray-800">{template.name}</p>
                     <p className="text-xs text-gray-400 truncate">{template.description}</p>
                   </div>
-                  {template.comingSoon ? (
-                    <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded-full">Soon</span>
-                  ) : (
-                    <button
-                      onClick={() => downloadTemplate(template)}
-                      className="flex items-center gap-1 text-xs font-semibold text-primary-700 bg-primary-50 px-3 py-1.5 rounded-xl hover:bg-primary-100 active:scale-95 transition-transform shrink-0"
-                    >
-                      <FileText size={12} />
-                      CSV
-                    </button>
-                  )}
+                  <button
+                    onClick={() => downloadTemplate(template)}
+                    className="flex items-center gap-1 text-xs font-semibold text-primary-700 bg-primary-50 px-3 py-1.5 rounded-xl hover:bg-primary-100 active:scale-95 transition-transform shrink-0"
+                  >
+                    <FileText size={12} />
+                    CSV
+                  </button>
                 </div>
               ))}
             </div>
@@ -462,7 +444,7 @@ export default function SetupImportWizard({ onSkip, fromOnboarding = false }: Se
               <ul className="list-disc pl-4 space-y-0.5 text-amber-700">
                 <li>Columns marked with * are required</li>
                 <li>Dates must be YYYY-MM-DD (e.g., 2025-09-15)</li>
-                <li>Upload in order: Locations → Infrastructure → Enterprises → Inventory → Contacts</li>
+                <li>Upload in order: Locations → Infrastructure → Enterprises → Inventory → Contacts → Animals</li>
                 <li>You don't need all templates — upload only what you have</li>
               </ul>
             </div>

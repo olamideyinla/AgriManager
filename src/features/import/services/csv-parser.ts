@@ -214,7 +214,7 @@ function validateRow(
   }
 
   // Duplicate check for unique-ish fields
-  const nameField = parsed['name'] ?? parsed['tagNumber'] ?? parsed['locationName']
+  const nameField = parsed['name'] ?? parsed['tagId'] ?? parsed['locationName']
   if (nameField && rowIndex > 0) {
     const dupes = allRows.slice(0, rowIndex).filter(r => {
       const other = (r['Name'] ?? r['Tag Number'] ?? '').trim().toLowerCase()
