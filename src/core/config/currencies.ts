@@ -211,6 +211,39 @@ export const CURRENCY_CODE_TO_COUNTRY: Record<string, string> = Object.fromEntri
     .map(([country, cfg]) => [cfg.code, country])
 )
 
+/** Display name + flag for each supported country code (CURRENCY_MAP keys). */
+export const COUNTRY_INFO: Record<string, { name: string; flag: string }> = {
+  KE: { name: 'Kenya',          flag: '🇰🇪' },
+  TZ: { name: 'Tanzania',       flag: '🇹🇿' },
+  UG: { name: 'Uganda',         flag: '🇺🇬' },
+  RW: { name: 'Rwanda',         flag: '🇷🇼' },
+  ET: { name: 'Ethiopia',       flag: '🇪🇹' },
+  NG: { name: 'Nigeria',        flag: '🇳🇬' },
+  GH: { name: 'Ghana',          flag: '🇬🇭' },
+  SN: { name: 'Senegal',        flag: '🇸🇳' },
+  CI: { name: "Côte d'Ivoire",  flag: '🇨🇮' },
+  CM: { name: 'Cameroon',       flag: '🇨🇲' },
+  ZA: { name: 'South Africa',   flag: '🇿🇦' },
+  ZM: { name: 'Zambia',         flag: '🇿🇲' },
+  MW: { name: 'Malawi',         flag: '🇲🇼' },
+  EG: { name: 'Egypt',          flag: '🇪🇬' },
+  IN: { name: 'India',          flag: '🇮🇳' },
+  PK: { name: 'Pakistan',       flag: '🇵🇰' },
+  BD: { name: 'Bangladesh',     flag: '🇧🇩' },
+  PH: { name: 'Philippines',    flag: '🇵🇭' },
+  ID: { name: 'Indonesia',      flag: '🇮🇩' },
+  VN: { name: 'Vietnam',        flag: '🇻🇳' },
+  BR: { name: 'Brazil',         flag: '🇧🇷' },
+  MX: { name: 'Mexico',         flag: '🇲🇽' },
+  CO: { name: 'Colombia',       flag: '🇨🇴' },
+}
+
+/** Country code → { name, flag }, with a safe fallback for unknown/absent codes. */
+export function getCountryInfo(code: string | null | undefined): { name: string; flag: string } {
+  if (!code) return { name: 'Unknown', flag: '🌍' }
+  return COUNTRY_INFO[code] ?? { name: code, flag: '🌍' }
+}
+
 export function getCurrencyConfig(countryCode: string): CurrencyConfig {
   return CURRENCY_MAP[countryCode] ?? CURRENCY_MAP['DEFAULT']!
 }

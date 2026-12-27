@@ -1,38 +1,66 @@
 /**
- * AdminUsersPage — track all registered users across all organizations
+ * AdminUsersPage — track ALL registered users across every organization.
  *
- * Required Supabase SQL (run once in SQL editor or apply migration):
+ * Reads via the admin_list_registered_users() RPC (migration 037), which returns
+ * every auth.users account left-joined to its app_users profile + organization.
+ * This surfaces signups that never synced a profile (has_profile = false), which
+ * a direct select on app_users would miss.
  *
- *   create policy "admin select app_users" on app_users
- *     for select to authenticated
- *     using (auth.email() = 'olamide.eyinla@gmail.com');
- *
- *   create policy "admin select organizations" on organizations
- *     for select to authenticated
- *     using (auth.email() = 'olamide.eyinla@gmail.com');
+ * Required Supabase function (run once in the SQL editor if not applied):
+ *   see supabase/migrations/037_admin_list_registered_users.sql
  */
 
 import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Search, RefreshCw, LogOut, Users, Building2,
-  TrendingUp, Calendar, Shield, ChevronDown, ChevronUp,
+  Search, RefreshCw, LogOut, Users,
+  TrendingUp, Globe, Shield, ChevronDown, ChevronUp, AlertTriangle, CloudOff,
 } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { useAuthStore } from '../../stores/auth-store'
+import { getCountryInfo, getCountryFromPhone } from '../../core/config/currencies'
 
-type OrgRow = { id: string; name: string }
-
-type AppUserRow = {
+type RegisteredUserRow = {
   id: string
   email: string | null
-  full_name: string
   phone: string | null
-  role: string
-  is_active: boolean
+  full_name: string | null
   created_at: string
-  organization_id: string
-  organizations: OrgRow | null
+  last_sign_in_at: string | null
+  has_profile: boolean
+  role: string | null
+  is_active: boolean | null
+  organization_id: string | null
+  organization_name: string | null
+  country: string | null
+  enterprises_count: number
+}
+
+type Engagement = 'active' | 'recent' | 'dormant' | 'never'
+
+/** How recently the user actually used the app, from their last sign-in. */
+function engagement(u: RegisteredUserRow): Engagement {
+  if (!u.last_sign_in_at) return 'never'
+  const days = (Date.now() - new Date(u.last_sign_in_at).getTime()) / 86_400_000
+  if (days <= 7) return 'active'
+  if (days <= 30) return 'recent'
+  return 'dormant'
+}
+
+const ENGAGEMENT_META: Record<Engagement, { label: string; dot: string; text: string }> = {
+  active:  { label: 'Active',   dot: 'bg-green-500',  text: 'text-green-700' },
+  recent:  { label: 'Recent',   dot: 'bg-amber-500',  text: 'text-amber-700' },
+  dormant: { label: 'Dormant',  dot: 'bg-gray-400',   text: 'text-gray-500' },
+  never:   { label: 'Never on', dot: 'bg-red-400',    text: 'text-red-500' },
+}
+
+/** A user's country: explicit org country, else inferred from their phone. */
+function userCountryCode(u: RegisteredUserRow): string | null {
+  return u.country ?? getCountryFromPhone(u.phone)
+}
+
+function displayName(u: RegisteredUserRow): string {
+  return u.full_name?.trim() || u.email || u.phone || 'Unnamed'
 }
 
 const ROLE_COLORS: Record<string, string> = {
@@ -63,9 +91,13 @@ function timeAgo(iso: string) {
   return `${months}mo ago`
 }
 
-function UserCard({ user, defaultOpen = false }: { user: AppUserRow; defaultOpen?: boolean }) {
+function UserCard({ user, defaultOpen = false }: { user: RegisteredUserRow; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
-  const initials = user.full_name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+  const name = displayName(user)
+  const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+  const countryCode = userCountryCode(user)
+  const country = getCountryInfo(countryCode)
+  const eng = ENGAGEMENT_META[engagement(user)]
 
   return (
     <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
@@ -73,25 +105,38 @@ function UserCard({ user, defaultOpen = false }: { user: AppUserRow; defaultOpen
         onClick={() => setOpen(v => !v)}
         className="w-full px-4 py-3.5 flex items-center gap-3 text-left"
       >
-        {/* Avatar */}
-        <div className="w-9 h-9 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-sm flex-shrink-0">
-          {initials}
+        {/* Avatar with engagement dot */}
+        <div className="relative flex-shrink-0">
+          <div className="w-9 h-9 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-sm">
+            {initials}
+          </div>
+          <span
+            title={`${eng.label}${user.last_sign_in_at ? ` · last seen ${timeAgo(user.last_sign_in_at)}` : ''}`}
+            className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${eng.dot}`}
+          />
         </div>
 
         {/* Name + org */}
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-gray-900 text-sm truncate">{user.full_name}</p>
+          <p className="font-semibold text-gray-900 text-sm truncate">{name}</p>
           <p className="text-xs text-gray-400 truncate">
-            {user.organizations?.name ?? 'No org'} · {timeAgo(user.created_at)}
+            <span title={country.name}>{country.flag}</span>{' '}
+            {user.organization_name ?? (user.has_profile ? 'No org' : 'Not synced')} · {timeAgo(user.created_at)}
           </p>
         </div>
 
-        {/* Role badge + status */}
+        {/* Role / status badges */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${ROLE_COLORS[user.role] ?? 'bg-gray-100 text-gray-700'}`}>
-            {user.role}
-          </span>
-          {!user.is_active && (
+          {user.role ? (
+            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${ROLE_COLORS[user.role] ?? 'bg-gray-100 text-gray-700'}`}>
+              {user.role}
+            </span>
+          ) : (
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 flex items-center gap-1">
+              <CloudOff size={10} /> no profile
+            </span>
+          )}
+          {user.is_active === false && (
             <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-500">
               inactive
             </span>
@@ -104,26 +149,53 @@ function UserCard({ user, defaultOpen = false }: { user: AppUserRow; defaultOpen
         <div className="border-t border-gray-50 px-4 pb-4 pt-3 space-y-2">
           {user.email && (
             <div className="flex items-center gap-2 text-xs text-gray-600">
-              <span className="text-gray-400 w-12 flex-shrink-0">Email</span>
+              <span className="text-gray-400 w-16 flex-shrink-0">Email</span>
               <a href={`mailto:${user.email}`} className="text-primary-600 hover:underline truncate">{user.email}</a>
             </div>
           )}
           {user.phone && (
             <div className="flex items-center gap-2 text-xs text-gray-600">
-              <span className="text-gray-400 w-12 flex-shrink-0">Phone</span>
+              <span className="text-gray-400 w-16 flex-shrink-0">Phone</span>
               <a href={`tel:${user.phone}`} className="hover:underline">{user.phone}</a>
             </div>
           )}
           <div className="flex items-center gap-2 text-xs text-gray-600">
-            <span className="text-gray-400 w-12 flex-shrink-0">Org</span>
-            <span>{user.organizations?.name ?? '—'}</span>
+            <span className="text-gray-400 w-16 flex-shrink-0">Country</span>
+            <span>
+              {country.flag} {country.name}
+              {countryCode && !user.country && <span className="text-gray-400"> (from phone)</span>}
+            </span>
           </div>
           <div className="flex items-center gap-2 text-xs text-gray-600">
-            <span className="text-gray-400 w-12 flex-shrink-0">Joined</span>
+            <span className="text-gray-400 w-16 flex-shrink-0">Org</span>
+            <span>{user.organization_name ?? '—'}</span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-gray-600">
+            <span className="text-gray-400 w-16 flex-shrink-0">Usage</span>
+            <span className={eng.text}>
+              {eng.label}
+              {user.last_sign_in_at ? ` · last seen ${timeAgo(user.last_sign_in_at)}` : ''}
+              {` · ${user.enterprises_count} enterprise${user.enterprises_count === 1 ? '' : 's'}`}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-gray-600">
+            <span className="text-gray-400 w-16 flex-shrink-0">Profile</span>
+            <span className={user.has_profile ? 'text-green-600' : 'text-amber-600'}>
+              {user.has_profile ? 'Synced' : 'Not synced — profile/data may be local-only'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-gray-600">
+            <span className="text-gray-400 w-16 flex-shrink-0">Joined</span>
             <span>{formatDate(user.created_at)}</span>
           </div>
+          {user.last_sign_in_at && (
+            <div className="flex items-center gap-2 text-xs text-gray-600">
+              <span className="text-gray-400 w-16 flex-shrink-0">Last seen</span>
+              <span>{timeAgo(user.last_sign_in_at)}</span>
+            </div>
+          )}
           <div className="flex items-center gap-2 text-xs text-gray-600">
-            <span className="text-gray-400 w-12 flex-shrink-0">ID</span>
+            <span className="text-gray-400 w-16 flex-shrink-0">ID</span>
             <span className="font-mono text-gray-400 truncate">{user.id}</span>
           </div>
         </div>
@@ -132,15 +204,43 @@ function UserCard({ user, defaultOpen = false }: { user: AppUserRow; defaultOpen
   )
 }
 
+const FUNCTION_SQL = `-- Run once in the Supabase SQL editor (see migration 037):
+create or replace function public.admin_list_registered_users()
+returns table (
+  id uuid, email text, phone text, full_name text,
+  created_at timestamptz, last_sign_in_at timestamptz, has_profile boolean,
+  role text, is_active boolean, organization_id uuid,
+  organization_name text, country text, enterprises_count integer
+)
+language sql stable security definer set search_path = '' as $$
+  select u.id, u.email::text,
+    coalesce(a.phone, u.phone::text),
+    coalesce(a.full_name, u.raw_user_meta_data->>'full_name'),
+    u.created_at, u.last_sign_in_at, (a.id is not null),
+    a.role::text, a.is_active, a.organization_id, o.name, o.country,
+    coalesce((select count(*)::integer from public.enterprise_instances ei
+      join public.infrastructures inf on inf.id = ei.infrastructure_id
+      join public.farm_locations fl on fl.id = inf.farm_location_id
+      where fl.organization_id = a.organization_id), 0)
+  from auth.users u
+  left join public.app_users a     on a.id = u.id
+  left join public.organizations o on o.id = a.organization_id
+  where auth.email() = 'olamide.eyinla@gmail.com'
+  order by u.created_at desc;
+$$;
+grant execute on function public.admin_list_registered_users() to authenticated;`
+
 export default function AdminUsersPage() {
   const navigate = useNavigate()
   const signOut = useAuthStore(s => s.signOut)
 
-  const [users, setUsers]         = useState<AppUserRow[]>([])
+  const [users, setUsers]         = useState<RegisteredUserRow[]>([])
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState<string | null>(null)
   const [search, setSearch]       = useState('')
   const [roleFilter, setRoleFilter] = useState<string>('all')
+  const [countryFilter, setCountryFilter] = useState<string>('all')
+  const [activityFilter, setActivityFilter] = useState<'all' | Engagement>('all')
   const [showInactive, setShowInactive] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
 
@@ -150,48 +250,60 @@ export default function AdminUsersPage() {
     setError(null)
 
     supabase
-      .from('app_users')
-      .select('id, email, full_name, phone, role, is_active, created_at, organization_id, organizations(id, name)')
-      .order('created_at', { ascending: false })
+      .rpc('admin_list_registered_users')
       .then(({ data, error: err }) => {
         if (cancelled) return
         if (err) { setError(err.message); setLoading(false); return }
-        setUsers((data as AppUserRow[]) ?? [])
+        setUsers((data as RegisteredUserRow[]) ?? [])
         setLoading(false)
       })
 
     return () => { cancelled = true }
   }, [refreshKey])
 
-  // Stats
+  // Per-country counts (respecting the inactive toggle), sorted by count desc
+  const countryBreakdown = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const u of users) {
+      if (!showInactive && u.is_active === false) continue
+      const code = userCountryCode(u) ?? 'unknown'
+      counts.set(code, (counts.get(code) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .map(([code, count]) => ({ code, count, ...getCountryInfo(code === 'unknown' ? null : code) }))
+      .sort((a, b) => b.count - a.count)
+  }, [users, showInactive])
+
   const stats = useMemo(() => {
     const now = Date.now()
-    const weekAgo  = now - 7  * 24 * 60 * 60 * 1000
-    const monthAgo = now - 30 * 24 * 60 * 60 * 1000
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000
     return {
-      total:    users.length,
-      newWeek:  users.filter(u => new Date(u.created_at).getTime() > weekAgo).length,
-      newMonth: users.filter(u => new Date(u.created_at).getTime() > monthAgo).length,
-      orgs:     new Set(users.map(u => u.organization_id)).size,
+      total:     users.length,
+      active:    users.filter(u => engagement(u) === 'active').length,
+      newWeek:   users.filter(u => new Date(u.created_at).getTime() > weekAgo).length,
+      countries: new Set(users.map(u => userCountryCode(u)).filter(Boolean)).size,
+      unsynced:  users.filter(u => !u.has_profile).length,
     }
   }, [users])
 
-  // Filtered list
   const filtered = useMemo(() => {
     let list = users
-    if (!showInactive) list = list.filter(u => u.is_active)
+    if (!showInactive) list = list.filter(u => u.is_active !== false)
     if (roleFilter !== 'all') list = list.filter(u => u.role === roleFilter)
+    if (countryFilter !== 'all') list = list.filter(u => (userCountryCode(u) ?? 'unknown') === countryFilter)
+    if (activityFilter !== 'all') list = list.filter(u => engagement(u) === activityFilter)
     if (search.trim()) {
       const q = search.toLowerCase()
       list = list.filter(u =>
-        u.full_name.toLowerCase().includes(q) ||
+        displayName(u).toLowerCase().includes(q) ||
         (u.email ?? '').toLowerCase().includes(q) ||
         (u.phone ?? '').includes(q) ||
-        (u.organizations?.name ?? '').toLowerCase().includes(q)
+        (u.organization_name ?? '').toLowerCase().includes(q) ||
+        getCountryInfo(userCountryCode(u)).name.toLowerCase().includes(q)
       )
     }
     return list
-  }, [users, search, roleFilter, showInactive])
+  }, [users, search, roleFilter, countryFilter, activityFilter, showInactive])
 
   return (
     <div className="min-h-dvh bg-gray-50">
@@ -228,10 +340,10 @@ export default function AdminUsersPage() {
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Total Users',   value: stats.total,    icon: <Users size={15} /> },
-            { label: 'New (7 days)',  value: stats.newWeek,  icon: <TrendingUp size={15} /> },
-            { label: 'New (30 days)', value: stats.newMonth, icon: <Calendar size={15} /> },
-            { label: 'Orgs',         value: stats.orgs,     icon: <Building2 size={15} /> },
+            { label: 'Registered',   value: stats.total,     icon: <Users size={15} /> },
+            { label: 'Active (7d)',  value: stats.active,    icon: <TrendingUp size={15} /> },
+            { label: 'Countries',    value: stats.countries, icon: <Globe size={15} /> },
+            { label: 'No profile',   value: stats.unsynced,  icon: <CloudOff size={15} /> },
           ].map(s => (
             <div key={s.label} className="bg-white border border-gray-100 rounded-2xl p-3 text-center shadow-sm">
               <div className="text-primary-600 flex justify-center mb-1">{s.icon}</div>
@@ -241,6 +353,20 @@ export default function AdminUsersPage() {
           ))}
         </div>
 
+        {/* Unsynced-profile note */}
+        {!loading && !error && stats.unsynced > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-800">
+                <span className="font-semibold">{stats.unsynced} of {stats.total} accounts have no synced profile.</span>{' '}
+                They registered but their profile never reached the server — their farm data may be local-only on their device.
+                This usually points at the org bootstrap / sync path, not visibility.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Search */}
         <div className="relative">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -248,12 +374,12 @@ export default function AdminUsersPage() {
             type="search"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search by name, email, phone or org…"
+            placeholder="Search by name, email, phone, org or country…"
             className="w-full pl-9 pr-4 py-3 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
-        {/* Filters */}
+        {/* Role filters */}
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setRoleFilter('all')}
@@ -279,8 +405,59 @@ export default function AdminUsersPage() {
           </button>
         </div>
 
+        {/* Country breakdown — click a country to filter */}
+        {!loading && !error && countryBreakdown.length > 0 && (
+          <div>
+            <div className="flex items-center gap-1.5 mb-2">
+              <Globe size={13} className="text-gray-400" />
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">By country</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {countryBreakdown.map(c => (
+                <button
+                  key={c.code}
+                  onClick={() => setCountryFilter(countryFilter === c.code ? 'all' : c.code)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${countryFilter === c.code ? 'bg-primary-600 text-white' : 'bg-white border border-gray-200 text-gray-700'}`}
+                >
+                  <span>{c.flag}</span>
+                  <span>{c.name}</span>
+                  <span className={countryFilter === c.code ? 'text-white/80' : 'text-gray-400'}>{c.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Activity filter — how engaged users are, by last sign-in */}
+        {!loading && !error && (
+          <div>
+            <div className="flex items-center gap-1.5 mb-2">
+              <TrendingUp size={13} className="text-gray-400" />
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">By activity</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {([
+                ['all', 'All'],
+                ['active', 'Active · ≤7d'],
+                ['recent', 'Recent · ≤30d'],
+                ['dormant', 'Dormant · >30d'],
+                ['never', 'Never signed in'],
+              ] as const).map(([val, label]) => (
+                <button
+                  key={val}
+                  onClick={() => setActivityFilter(val)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${activityFilter === val ? 'bg-primary-600 text-white' : 'bg-white border border-gray-200 text-gray-600'}`}
+                >
+                  {val !== 'all' && <span className={`w-2 h-2 rounded-full ${ENGAGEMENT_META[val].dot}`} />}
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Result count */}
-        {(search || roleFilter !== 'all') && !loading && (
+        {(search || roleFilter !== 'all' || countryFilter !== 'all' || activityFilter !== 'all') && !loading && (
           <p className="text-xs text-gray-500 -mt-2">
             {filtered.length} user{filtered.length !== 1 ? 's' : ''} match{filtered.length === 1 ? 'es' : ''} your filters
           </p>
@@ -294,21 +471,15 @@ export default function AdminUsersPage() {
           </div>
         )}
 
-        {/* Error */}
+        {/* Error — most likely the RPC isn't deployed yet */}
         {error && !loading && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-5 text-center">
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-5">
             <p className="text-sm text-red-700 font-medium mb-1">Could not load users</p>
             <p className="text-xs text-red-500 mb-3">{error}</p>
-            <p className="text-xs text-gray-500 mb-2">Make sure you've applied the admin policies in Supabase:</p>
-            <pre className="text-left text-xs bg-red-100 rounded-lg p-3 overflow-x-auto text-red-700 whitespace-pre-wrap">{
-`create policy "admin select app_users" on app_users
-  for select to authenticated
-  using (auth.email() = 'olamide.eyinla@gmail.com');
-
-create policy "admin select organizations" on organizations
-  for select to authenticated
-  using (auth.email() = 'olamide.eyinla@gmail.com');`
-            }</pre>
+            <p className="text-xs text-gray-500 mb-2">
+              If this says the function is missing, create it once in the Supabase SQL editor:
+            </p>
+            <pre className="text-left text-[11px] bg-red-100 rounded-lg p-3 overflow-x-auto text-red-700 whitespace-pre-wrap">{FUNCTION_SQL}</pre>
             <button onClick={() => setRefreshKey(k => k + 1)} className="mt-3 text-sm text-primary-600 font-semibold hover:underline">
               Try again
             </button>
@@ -320,7 +491,7 @@ create policy "admin select organizations" on organizations
           <div className="text-center py-16">
             <Users size={40} className="text-gray-200 mx-auto mb-3" />
             <p className="text-gray-500 font-medium">
-              {search || roleFilter !== 'all' ? 'No users match your filters' : 'No users found'}
+              {search || roleFilter !== 'all' || countryFilter !== 'all' || activityFilter !== 'all' ? 'No users match your filters' : 'No users found'}
             </p>
           </div>
         )}
