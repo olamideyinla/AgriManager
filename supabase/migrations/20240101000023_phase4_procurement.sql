@@ -4,7 +4,7 @@
 
 CREATE TABLE IF NOT EXISTS public.purchase_orders (
   id                       TEXT PRIMARY KEY,
-  organization_id          TEXT NOT NULL,
+  organization_id          UUID NOT NULL,
   supplier_id              TEXT,
   status                   TEXT NOT NULL DEFAULT 'draft'
     CHECK (status IN ('draft', 'ordered', 'partially_received', 'received', 'cancelled')),
@@ -51,7 +51,7 @@ CREATE POLICY "org_members_purchase_order_items" ON public.purchase_order_items
 
 CREATE TABLE IF NOT EXISTS public.financial_budgets (
   id                   TEXT PRIMARY KEY,
-  organization_id      TEXT NOT NULL,
+  organization_id      UUID NOT NULL,
   month                TEXT NOT NULL,  -- YYYY-MM
   category             TEXT NOT NULL,
   budget_amount_cents  INTEGER NOT NULL,

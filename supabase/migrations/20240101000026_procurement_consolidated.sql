@@ -70,10 +70,12 @@ ALTER TABLE public.purchase_order_items
   ADD COLUMN IF NOT EXISTS unit_of_measurement TEXT;
 
 -- Back-fill item_name from linked inventory items where possible
+-- inventory_item_id may be TEXT on DBs created by 022/024 — cast for the join
+-- (matches 024's back-fill) so a clean replay doesn't hit uuid = text.
 UPDATE public.purchase_order_items poi
   SET item_name = inv.name
   FROM public.inventory_items inv
-  WHERE inv.id = poi.inventory_item_id
+  WHERE inv.id::text = poi.inventory_item_id
     AND poi.item_name IS NULL;
 
 -- Fallback back-fill for rows with no linked inventory item

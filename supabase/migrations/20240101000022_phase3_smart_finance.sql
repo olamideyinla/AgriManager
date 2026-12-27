@@ -2,7 +2,7 @@
 
 CREATE TABLE IF NOT EXISTS public.recurring_transactions (
   id                     TEXT PRIMARY KEY,
-  organization_id        TEXT NOT NULL,
+  organization_id        UUID NOT NULL,
   enterprise_instance_id TEXT,
   type                   TEXT NOT NULL CHECK (type IN ('expense','income')),
   category               TEXT NOT NULL,

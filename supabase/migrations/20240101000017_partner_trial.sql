@@ -27,10 +27,12 @@ ALTER TABLE public.subscriptions
   CHECK (status IN ('active', 'expired', 'cancelled', 'grace', 'trial'));
 
 -- 2. Replace record_partner_referral — now also grants trial
+-- Keep ref_email's DEFAULT (set in the original definition) — CREATE OR REPLACE
+-- cannot remove a parameter default (42P13) on a clean replay.
 CREATE OR REPLACE FUNCTION public.record_partner_referral(
   ref_code  text,
   org_id    uuid,
-  ref_email text
+  ref_email text DEFAULT ''
 )
 RETURNS void
 LANGUAGE plpgsql
