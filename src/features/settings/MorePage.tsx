@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { supabase } from '../../core/config/supabase'
 import { useAuthStore } from '../../stores/auth-store'
+import { useSubscriptionStore } from '../../stores/subscription-store'
+import { tierHasFeature } from '../../core/config/tiers'
 import { useUIStore } from '../../stores/ui-store'
 import type { Theme, FontSize } from '../../stores/ui-store'
 import { Bell, BarChart2, Building2, LogOut, ChevronRight, RefreshCw, Users, ClipboardList, BrainCircuit, Database, Stethoscope, Users2, BellRing, CreditCard, FileText, Banknote, Settings, UserCircle, ShoppingCart, ImageIcon, Wrench } from 'lucide-react'
@@ -74,6 +76,9 @@ export default function MorePage() {
   const setFontSize = useUIStore(s => s.setFontSize)
   const addToast  = useUIStore(s => s.addToast)
 
+  const tier = useSubscriptionStore(s => s.tier)
+  const canBrand = tierHasFeature(tier, 'farm_branding')
+
   const logoInputRef = useRef<HTMLInputElement>(null)
   const [isUploadingLogo, setIsUploadingLogo] = useState(false)
 
@@ -85,6 +90,11 @@ export default function MorePage() {
   const handleLogoChange = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0]
     if (!file || !org) return
+    if (!canBrand) {
+      addToast({ type: 'info', message: 'Farm branding is a Pro feature' })
+      navigate('/settings/subscription')
+      return
+    }
     setIsUploadingLogo(true)
     try {
       const dataUrl = await compressImage(file)
@@ -204,21 +214,32 @@ export default function MorePage() {
               <ImageIcon className="w-6 h-6 text-gray-300 dark:text-gray-600" />
             )}
           </div>
-          {/* Upload controls */}
+          {/* Upload controls (Pro only) */}
           <div className="flex-1 space-y-2">
-            <button
-              onClick={() => logoInputRef.current?.click()}
-              disabled={isUploadingLogo}
-              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-primary-600 text-white active:bg-primary-700 disabled:opacity-60 transition-colors"
-            >
-              {isUploadingLogo ? 'Saving…' : org?.logoUrl ? 'Change Logo' : 'Upload Logo'}
-            </button>
-            {org?.logoUrl && (
+            {canBrand ? (
+              <>
+                <button
+                  onClick={() => logoInputRef.current?.click()}
+                  disabled={isUploadingLogo}
+                  className="w-full py-2.5 rounded-xl text-sm font-semibold bg-primary-600 text-white active:bg-primary-700 disabled:opacity-60 transition-colors"
+                >
+                  {isUploadingLogo ? 'Saving…' : org?.logoUrl ? 'Change Logo' : 'Upload Logo'}
+                </button>
+                {org?.logoUrl && (
+                  <button
+                    onClick={handleRemoveLogo}
+                    className="w-full py-1.5 text-xs text-red-500 font-medium active:opacity-70"
+                  >
+                    Remove logo
+                  </button>
+                )}
+              </>
+            ) : (
               <button
-                onClick={handleRemoveLogo}
-                className="w-full py-1.5 text-xs text-red-500 font-medium active:opacity-70"
+                onClick={() => navigate('/settings/subscription')}
+                className="w-full py-2.5 rounded-xl text-sm font-semibold border border-primary-200 text-primary-700 dark:text-primary-300 dark:border-primary-800 active:opacity-80 transition-colors"
               >
-                Remove logo
+                🔒 Upgrade to Pro to add branding
               </button>
             )}
           </div>
