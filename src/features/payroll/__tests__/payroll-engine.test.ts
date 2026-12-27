@@ -380,6 +380,38 @@ describe('calculatePayslip — Kenya', () => {
     expect(payslip.appliedReliefs.some(r => r.name.toLowerCase().includes('personal'))).toBe(true)
   })
 
+  it('applies insurance relief (15% of monthly premium) and reduces PAYE', () => {
+    const settings = makeKenyaSettings()
+    const base = calculatePayslip(makeKenyaWorker(100_000), KENYA_PROFILE, settings, '2025-01', 'run-ke')
+    const worker = makeKenyaWorker(100_000)
+    worker.lifeInsurancePremium = 120_000 // annual → 10,000/month → 15% = 1,500 relief
+    const withIns = calculatePayslip(worker, KENYA_PROFILE, settings, '2025-01', 'run-ke')
+
+    const payeBase = base.deductions.find(d => d.shortCode === 'PAYE')!.amount
+    const payeWithIns = withIns.deductions.find(d => d.shortCode === 'PAYE')!.amount
+    expect(payeWithIns).toBeCloseTo(payeBase - 1_500, 2)
+
+    const relief = withIns.appliedReliefs.find(r => r.name.toLowerCase().includes('insurance'))
+    expect(relief).toBeDefined()
+    expect(relief!.amount).toBeCloseTo(1_500, 2)
+  })
+
+  it('caps insurance relief at the monthly cap (KSh 5,000)', () => {
+    const worker = makeKenyaWorker(300_000)
+    worker.lifeInsurancePremium = 600_000 // 50,000/month → 15% = 7,500 → capped at 5,000
+    const payslip = calculatePayslip(worker, KENYA_PROFILE, makeKenyaSettings(), '2025-01', 'run-ke')
+
+    const relief = payslip.appliedReliefs.find(r => r.name.toLowerCase().includes('insurance'))
+    expect(relief).toBeDefined()
+    expect(relief!.amount).toBe(5_000)
+  })
+
+  it('notes when no insurance relief is applied (no premium provided)', () => {
+    const payslip = calculatePayslip(makeKenyaWorker(50_000), KENYA_PROFILE, makeKenyaSettings(), '2025-01', 'run-ke')
+    expect(payslip.appliedReliefs.some(r => r.name.toLowerCase().includes('insurance'))).toBe(false)
+    expect(payslip.assumptions.some(a => a.toLowerCase().includes('insurance'))).toBe(true)
+  })
+
   it('includes NHIF in post-tax deductions', () => {
     const worker   = makeKenyaWorker(50_000)
     const settings = makeKenyaSettings()
