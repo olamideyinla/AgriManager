@@ -11,6 +11,8 @@ const mockEnterprises: any[] = []
 const mockInventoryItems: any[] = []
 const mockInventoryTxns: any[] = []
 const mockContacts: any[] = []
+const mockAnimals: any[] = []
+const mockAnimalWeights: any[] = []
 
 import { vi } from 'vitest'
 
@@ -53,6 +55,13 @@ vi.mock('../../../core/database/db', () => ({
       }),
       add: async (record: any) => { mockContacts.push(record); return record.id },
     },
+    animalRecords: {
+      toArray: async () => mockAnimals,
+      add: async (record: any) => { mockAnimals.push(record); return record.id },
+    },
+    animalWeightEntries: {
+      add: async (record: any) => { mockAnimalWeights.push(record); return record.id },
+    },
   },
 }))
 
@@ -84,6 +93,8 @@ beforeEach(() => {
   mockInventoryItems.length = 0
   mockInventoryTxns.length = 0
   mockContacts.length = 0
+  mockAnimals.length = 0
+  mockAnimalWeights.length = 0
 })
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
@@ -238,5 +249,108 @@ describe('processSetupImport', () => {
     const result = await processSetupImport(parsedFiles, ORG_ID, DEFAULT_LOC_ID, 'pro')
     expect(result.created.inventory).toBe(0)
     expect(result.warnings.some(w => w.includes('Layer Mash') && w.includes('skipped'))).toBe(true)
+  })
+
+  // ── Individual Animals ─────────────────────────────────────────────────────
+
+  it('imports animals linked to an enterprise by name, with cost and weight', async () => {
+    const parsedFiles = {
+      enterprises: makeParseResult('enterprises', [
+        { name: 'Dairy Herd A', enterpriseType: 'cattle_dairy', infrastructureName: null, startDate: '2024-01-01', initialStockCount: 0, currentStockCount: 0 },
+      ]),
+      animals: makeParseResult('animals', [
+        { tagId: 'C-047', name: 'Bella', species: 'cattle', sex: 'female', breedOrStrain: 'Friesian', birthDate: '2022-03-10', enterpriseName: 'Dairy Herd A', status: 'active', acquisitionDate: '2022-06-01', acquisitionCost: 85000, currentWeightKg: 450, notes: 'Good milker' },
+      ]),
+    }
+
+    const result = await processSetupImport(parsedFiles, ORG_ID, DEFAULT_LOC_ID, 'pro')
+    expect(result.created.animals).toBe(1)
+    const animal = mockAnimals[0]
+    expect(animal.tagId).toBe('C-047')
+    expect(animal.enterpriseInstanceId).toBe(mockEnterprises[0].id)
+    expect(animal.acquisitionCostCents).toBe(8500000) // 85000 * 100
+    expect(animal.sex).toBe('female')
+    // currentWeight becomes a weight entry dated on acquisition
+    expect(mockAnimalWeights).toHaveLength(1)
+    expect(mockAnimalWeights[0].weightKg).toBe(450)
+    expect(mockAnimalWeights[0].animalId).toBe(animal.id)
+  })
+
+  it('links sire/dam tags within the same file', async () => {
+    const parsedFiles = {
+      enterprises: makeParseResult('enterprises', [
+        { name: 'Dairy Herd A', enterpriseType: 'cattle_dairy', infrastructureName: null, startDate: '2024-01-01', initialStockCount: 0, currentStockCount: 0 },
+      ]),
+      animals: makeParseResult('animals', [
+        { tagId: 'DAM-1', species: 'cattle', sex: 'female', enterpriseName: 'Dairy Herd A' },
+        { tagId: 'SIRE-1', species: 'cattle', sex: 'male', enterpriseName: 'Dairy Herd A' },
+        { tagId: 'CALF-1', species: 'cattle', sex: 'female', enterpriseName: 'Dairy Herd A', damTag: 'DAM-1', sireTag: 'SIRE-1' },
+      ]),
+    }
+
+    const result = await processSetupImport(parsedFiles, ORG_ID, DEFAULT_LOC_ID, 'pro')
+    expect(result.created.animals).toBe(3)
+    const dam = mockAnimals.find(a => a.tagId === 'DAM-1')
+    const sire = mockAnimals.find(a => a.tagId === 'SIRE-1')
+    const calf = mockAnimals.find(a => a.tagId === 'CALF-1')
+    expect(calf.damId).toBe(dam.id)
+    expect(calf.sireId).toBe(sire.id)
+  })
+
+  it('defaults acquisition date to birth date when omitted', async () => {
+    const parsedFiles = {
+      enterprises: makeParseResult('enterprises', [
+        { name: 'Pen 1', enterpriseType: 'pigs_growfinish', infrastructureName: null, startDate: '2024-01-01', initialStockCount: 0, currentStockCount: 0 },
+      ]),
+      animals: makeParseResult('animals', [
+        { tagId: 'P-1', species: 'pig', sex: 'male', birthDate: '2023-05-05', enterpriseName: 'Pen 1' },
+      ]),
+    }
+
+    await processSetupImport(parsedFiles, ORG_ID, DEFAULT_LOC_ID, 'pro')
+    expect(mockAnimals[0].acquisitionDate).toBe('2023-05-05')
+  })
+
+  it('skips an animal whose enterprise is not found', async () => {
+    const parsedFiles = {
+      animals: makeParseResult('animals', [
+        { tagId: 'X-1', species: 'cattle', sex: 'female', enterpriseName: 'Nonexistent Herd' },
+      ]),
+    }
+
+    const result = await processSetupImport(parsedFiles, ORG_ID, DEFAULT_LOC_ID, 'pro')
+    expect(result.created.animals).toBe(0)
+    expect(result.errors.some(e => e.includes('X-1') && e.includes('not found'))).toBe(true)
+  })
+
+  it('skips animals with a tag that already exists', async () => {
+    mockAnimals.push({ id: 'a-1', organizationId: ORG_ID, tagId: 'C-047', enterpriseInstanceId: 'e-1' })
+    const parsedFiles = {
+      enterprises: makeParseResult('enterprises', [
+        { name: 'Dairy Herd A', enterpriseType: 'cattle_dairy', infrastructureName: null, startDate: '2024-01-01', initialStockCount: 0, currentStockCount: 0 },
+      ]),
+      animals: makeParseResult('animals', [
+        { tagId: 'C-047', species: 'cattle', sex: 'female', enterpriseName: 'Dairy Herd A' },
+      ]),
+    }
+
+    const result = await processSetupImport(parsedFiles, ORG_ID, DEFAULT_LOC_ID, 'pro')
+    expect(result.created.animals).toBe(0)
+    expect(result.warnings.some(w => w.includes('C-047') && w.includes('already exists'))).toBe(true)
+  })
+
+  it('blocks animal import on the free plan', async () => {
+    const parsedFiles = {
+      enterprises: makeParseResult('enterprises', [
+        { name: 'Dairy Herd A', enterpriseType: 'cattle_dairy', infrastructureName: null, startDate: '2024-01-01', initialStockCount: 0, currentStockCount: 0 },
+      ]),
+      animals: makeParseResult('animals', [
+        { tagId: 'C-047', species: 'cattle', sex: 'female', enterpriseName: 'Dairy Herd A' },
+      ]),
+    }
+
+    const result = await processSetupImport(parsedFiles, ORG_ID, DEFAULT_LOC_ID, 'free')
+    expect(result.created.animals).toBe(0)
+    expect(result.warnings.some(w => /Pro plan/i.test(w))).toBe(true)
   })
 })

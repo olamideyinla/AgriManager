@@ -3,7 +3,9 @@ import { newId, nowIso } from '../../../shared/types/base'
 import { TIERS } from '../../../core/config/tiers'
 import type { TierSlug } from '../../../core/config/tiers'
 import type { ParseResult } from './csv-parser'
-import type { InfrastructureType } from '../../../shared/types'
+import type {
+  InfrastructureType, AnimalRecord, AnimalWeightEntry, AnimalSex, AnimalStatus,
+} from '../../../shared/types'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -67,13 +69,15 @@ export async function processSetupImport(
   const entNameToId      = new Map<string, string>()
 
   // Pre-load existing entities into maps
-  const [existingLocs, existingInfra, existingEnts, existingInvItems, existingContacts] = await Promise.all([
+  const [existingLocs, existingInfra, existingEnts, existingInvItems, existingContacts, allAnimals] = await Promise.all([
     db.farmLocations.where('organizationId').equals(orgId).toArray(),
     db.infrastructures.toArray(),
     db.enterpriseInstances.filter(e => e.status === 'active').toArray(),
     db.inventoryItems.where('organizationId').equals(orgId).toArray(),
     db.contacts.where('organizationId').equals(orgId).toArray(),
+    db.animalRecords.toArray(), // organizationId isn't indexed — filter in JS below
   ])
+  const existingAnimals = allAnimals.filter(a => a.organizationId === orgId)
 
   for (const loc of existingLocs) locationNameToId.set(loc.name.toLowerCase(), loc.id)
   for (const inf of existingInfra) infraNameToId.set(inf.name.toLowerCase(), inf.id)
@@ -394,20 +398,117 @@ export async function processSetupImport(
     }
   }
 
-  // ── Step 6: Animals ─────────────────────────────────────────────────────────
-  // Note: animals table not yet in schema — log a warning if file provided
+  // ── Step 6: Individual Animals ───────────────────────────────────────────────
+
   onProgress?.('Animals', 5, 6)
   const animalsFile = parsedFiles['animals']
   if (animalsFile && animalsFile.validRows.length > 0) {
-    if (tier === 'free') {
+    // tagId (lowercased) → animal id, seeded with existing animals so parent
+    // tags and duplicate checks resolve against the current herd too.
+    const tagToId = new Map<string, string>()
+    for (const a of existingAnimals) tagToId.set(a.tagId.toLowerCase(), a.id)
+
+    if (limits.maxAnimals === 0) {
       result.warnings.push('Individual animal records require a Pro plan — animals were not imported')
     } else {
-      result.warnings.push('Individual animal records (coming soon) — animals were not imported in this version')
+      let allowed = animalsFile.validRows
+      if (limits.maxAnimals !== -1) {
+        const canAdd = Math.max(0, limits.maxAnimals - existingAnimals.length)
+        if (allowed.length > canAdd) {
+          result.warnings.push(`Only ${canAdd} of ${allowed.length} animals imported (plan limit: ${limits.maxAnimals})`)
+          allowed = allowed.slice(0, canAdd)
+        }
+      }
+
+      // Pass 1: validate + pre-assign ids (so sire/dam tags within this file resolve)
+      type Prepared = { row: typeof allowed[number]; id: string; enterpriseInstanceId: string }
+      const prepared: Prepared[] = []
+      for (const row of allowed) {
+        const tagId = (row['tagId'] as string)?.trim()
+        if (!tagId) continue
+
+        if (tagToId.has(tagId.toLowerCase())) {
+          result.warnings.push(`Animal tag "${tagId}" already exists — skipped`)
+          continue
+        }
+
+        const entName = (row['enterpriseName'] as string | null)?.toLowerCase()
+        const enterpriseInstanceId = entName ? entNameToId.get(entName) : undefined
+        if (!enterpriseInstanceId) {
+          result.errors.push(`Cannot create animal "${tagId}": enterprise "${row['enterpriseName']}" not found`)
+          continue
+        }
+
+        const id = newId()
+        tagToId.set(tagId.toLowerCase(), id)
+        prepared.push({ row, id, enterpriseInstanceId })
+      }
+
+      // Pass 2: insert records (parents resolved) + optional first weight entry
+      for (const { row, id, enterpriseInstanceId } of prepared) {
+        const birthDate = (row['birthDate'] as string) || undefined
+        const acquisitionDate =
+          (row['acquisitionDate'] as string) || birthDate || ts.slice(0, 10)
+        const cost = row['acquisitionCost'] as number | null
+        const sireTag = (row['sireTag'] as string | null)?.toLowerCase()
+        const damTag = (row['damTag'] as string | null)?.toLowerCase()
+
+        if (sireTag && !tagToId.has(sireTag)) {
+          result.warnings.push(`Animal "${row['tagId']}": sire tag "${row['sireTag']}" not found — left unlinked`)
+        }
+        if (damTag && !tagToId.has(damTag)) {
+          result.warnings.push(`Animal "${row['tagId']}": dam tag "${row['damTag']}" not found — left unlinked`)
+        }
+
+        const record: AnimalRecord = {
+          id,
+          organizationId: orgId,
+          enterpriseInstanceId,
+          tagId: (row['tagId'] as string).trim(),
+          name: (row['name'] as string) || undefined,
+          sex: ((row['sex'] as string) || 'unknown') as AnimalSex,
+          birthDate,
+          breedOrStrain: (row['breedOrStrain'] as string) || undefined,
+          acquisitionDate,
+          acquisitionCostCents: cost != null ? Math.round(cost * 100) : undefined,
+          sireId: sireTag ? tagToId.get(sireTag) : undefined,
+          damId: damTag ? tagToId.get(damTag) : undefined,
+          status: ((row['status'] as string) || 'active') as AnimalStatus,
+          notes: (row['notes'] as string) || undefined,
+          createdAt: ts,
+          updatedAt: ts,
+          syncStatus: 'pending',
+        }
+
+        try {
+          await db.animalRecords.add(record)
+          result.created.animals++
+
+          const weightKg = row['currentWeightKg'] as number | null
+          if (weightKg != null && weightKg > 0) {
+            const weightEntry: AnimalWeightEntry = {
+              id: newId(),
+              animalId: id,
+              enterpriseInstanceId,
+              organizationId: orgId,
+              date: acquisitionDate,
+              weightKg,
+              createdAt: ts,
+              updatedAt: ts,
+              syncStatus: 'pending',
+            }
+            await db.animalWeightEntries.add(weightEntry)
+          }
+        } catch (e) {
+          tagToId.delete(record.tagId.toLowerCase())
+          result.errors.push(`Failed to create animal "${record.tagId}": ${e instanceof Error ? e.message : String(e)}`)
+        }
+      }
     }
   }
 
   onProgress?.('Done', 6, 6)
-  result.success = result.errors.length === 0 || result.created.locations + result.created.infrastructure + result.created.enterprises + result.created.inventory + result.created.contacts > 0
+  result.success = result.errors.length === 0 || result.created.locations + result.created.infrastructure + result.created.enterprises + result.created.inventory + result.created.contacts + result.created.animals > 0
 
   return result
 }
