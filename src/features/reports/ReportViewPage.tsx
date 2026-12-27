@@ -14,6 +14,7 @@ import type { FarmPnlReport } from '../../core/services/report-generators/farm-p
 import type { CashFlowReport } from '../../core/services/report-generators/cash-flow'
 import type { InventoryStatusReport } from '../../core/services/report-generators/inventory-status'
 import type { LaborCostReport } from '../../core/services/report-generators/labor-cost'
+import type { MortalityAnalysisReport } from '../../core/services/report-generators/mortality-analysis'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyReport = any
@@ -118,6 +119,16 @@ function exportPdf(reportData: AnyReport, reportType: string, title: string, cur
         e.name, fmtAmt(e.permanentCost), fmtAmt(e.casualCost), fmtAmt(e.totalCost),
       ]),
     })
+  } else if (reportType === 'mortality_analysis') {
+    const r = reportData as MortalityAnalysisReport
+    autoTable(doc, {
+      startY,
+      head: [['Enterprise', 'Type', 'Initial', 'Current', 'Deaths', 'Mortality%', 'Survival%', 'Days']],
+      body: r.rows.map((m) => [
+        m.name, m.enterpriseType, num(m.initialStock), num(m.currentStock),
+        num(m.mortalityCount), pct(m.mortalityPct), pct(m.survivalPct), m.recordDays,
+      ]),
+    })
   }
   doc.save(`${title.replace(/ /g, '-')}-${today}.pdf`)
 }
@@ -138,6 +149,8 @@ function exportCsv(reportData: AnyReport, reportType: string, title: string) {
     rows = (reportData as InventoryStatusReport).items
   } else if (reportType === 'labor_cost') {
     rows = (reportData as LaborCostReport).workerRows
+  } else if (reportType === 'mortality_analysis') {
+    rows = (reportData as MortalityAnalysisReport).rows
   }
   const csv = Papa.unparse(rows)
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
@@ -426,6 +439,57 @@ function LaborTable({ r }: { r: LaborCostReport }) {
   )
 }
 
+function MortalityTable({ r }: { r: MortalityAnalysisReport }) {
+  if (r.rows.length === 0)
+    return <p className='text-sm text-gray-500'>No livestock enterprises with records in this period.</p>
+  return (
+    <div className='space-y-3'>
+      {/* Summary row */}
+      <div className='grid grid-cols-3 gap-2 text-center'>
+        <div className='bg-white rounded-xl border border-gray-100 p-3'>
+          <p className='text-xl font-bold text-gray-900'>{num(r.summary.totalMortality)}</p>
+          <p className='text-xs text-gray-500'>Total Deaths</p>
+        </div>
+        <div className='bg-red-50 rounded-xl p-3'>
+          <p className='text-xl font-bold text-red-700'>{pct(r.summary.avgMortalityPct)}</p>
+          <p className='text-xs text-red-600'>Avg Mortality</p>
+        </div>
+        <div className='bg-amber-50 rounded-xl p-3'>
+          <p className='text-sm font-bold text-amber-700 truncate'>{r.summary.worstEnterprise ?? '—'}</p>
+          <p className='text-xs text-amber-600'>Most Affected</p>
+        </div>
+      </div>
+      <div className='overflow-x-auto'>
+        <table className='w-full text-xs border-collapse'>
+          <thead>
+            <tr className='bg-gray-50'>
+              {['Enterprise','Type','Initial','Current','Deaths','Mortality%','Survival%','Days'].map((h) => (
+                <th key={h} className='px-2 py-2 text-left font-semibold text-gray-600 border-b border-gray-200'>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {r.rows.map((m) => (
+              <tr key={m.enterpriseId} className='border-b border-gray-100 hover:bg-gray-50'>
+                <td className='px-2 py-1.5 font-medium'>{m.name}</td>
+                <td className='px-2 py-1.5 text-gray-500'>{m.enterpriseType}</td>
+                <td className='px-2 py-1.5'>{num(m.initialStock)}</td>
+                <td className='px-2 py-1.5'>{num(m.currentStock)}</td>
+                <td className='px-2 py-1.5'>{num(m.mortalityCount)}</td>
+                <td className={'px-2 py-1.5 font-semibold ' + (m.mortalityPct >= 10 ? 'text-red-600' : m.mortalityPct >= 5 ? 'text-amber-600' : 'text-gray-800')}>
+                  {pct(m.mortalityPct)}
+                </td>
+                <td className='px-2 py-1.5 text-green-600'>{pct(m.survivalPct)}</td>
+                <td className='px-2 py-1.5 text-gray-500'>{m.recordDays}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
 // ---- Main Page ----
 export default function ReportViewPage() {
   const navigate = useNavigate()
@@ -541,7 +605,8 @@ export default function ReportViewPage() {
               {reportType === 'cash_flow' && <CashFlowTable r={reportData as CashFlowReport} />}
               {reportType === 'inventory_status' && <InventoryTable r={reportData as InventoryStatusReport} />}
               {reportType === 'labor_cost' && <LaborTable r={reportData as LaborCostReport} />}
-              {!['batch_completion','cross_enterprise','farm_pnl','cash_flow','inventory_status','labor_cost'].includes(reportType) && (
+              {reportType === 'mortality_analysis' && <MortalityTable r={reportData as MortalityAnalysisReport} />}
+              {!['batch_completion','cross_enterprise','farm_pnl','cash_flow','inventory_status','labor_cost','mortality_analysis'].includes(reportType) && (
                 <p className='text-sm text-gray-500'>Report type not yet supported for display.</p>
               )}
             </div>
