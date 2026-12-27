@@ -42,27 +42,6 @@ BEGIN
 END;
 $$;
 
--- Convenience helper: wires the standard updated_at + server_updated_at triggers
--- onto a table. Later migrations that add tables call this instead of repeating
--- the two CREATE TRIGGER statements. Idempotent (drops first), so safe to re-run.
-CREATE OR REPLACE FUNCTION public.create_updated_at_trigger(p_table TEXT)
-RETURNS VOID
-LANGUAGE plpgsql
-AS $$
-BEGIN
-  EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_updated_at ON public.%I', p_table, p_table);
-  EXECUTE format(
-    'CREATE TRIGGER trg_%s_updated_at BEFORE UPDATE ON public.%I
-       FOR EACH ROW EXECUTE FUNCTION public.update_updated_at()',
-    p_table, p_table);
-  EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_server_ts ON public.%I', p_table, p_table);
-  EXECUTE format(
-    'CREATE TRIGGER trg_%s_server_ts BEFORE UPDATE ON public.%I
-       FOR EACH ROW EXECUTE FUNCTION public.update_server_updated_at()',
-    p_table, p_table);
-END;
-$$;
-
 -- ============================================================
 -- SECTION 2 — CORE TABLES
 -- ============================================================
