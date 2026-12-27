@@ -44,12 +44,14 @@ class SyncEngine {
     useSyncStore.getState().setStatus('syncing')
 
     try {
-      await this.pushChanges()
+      const failedTables = await this.pushChanges()
       await this.pullChanges()
       const now = new Date()
       useSyncStore.getState().setLastSyncTime(now)
       await db.syncMeta.put({ tableName: '__lastSync__', lastSyncedAt: now.toISOString() })
-      useSyncStore.getState().setStatus('idle')
+      // A per-table push failure (e.g. a row blocked by RLS that can only be
+      // created server-side) still surfaces as an error, but the rest synced.
+      useSyncStore.getState().setStatus(failedTables.length > 0 ? 'error' : 'idle')
     } catch (err) {
       console.error('[SyncEngine] fullSync error:', err)
       useSyncStore.getState().addError({
@@ -63,12 +65,30 @@ class SyncEngine {
     }
   }
 
-  /** Push all tables with pending records to Supabase. */
-  async pushChanges(): Promise<void> {
+  /**
+   * Push all tables with pending records to Supabase.
+   * A single table's failure (e.g. a row blocked by RLS that can only be created
+   * by a server-side RPC, like an un-bootstrapped owner profile) must NOT abort
+   * the rest of the push — otherwise one stuck row silently blocks ALL of the
+   * user's data from reaching the server. Failures are collected and returned.
+   */
+  async pushChanges(): Promise<string[]> {
+    const failedTables: string[] = []
     for (const tableName of SYNC_ORDER) {
-      await this._withRetry(() => this._pushTable(tableName))
+      try {
+        await this._withRetry(() => this._pushTable(tableName))
+      } catch (err) {
+        console.error(`[SyncEngine] push failed for ${tableName}:`, err)
+        failedTables.push(tableName)
+        useSyncStore.getState().addError({
+          id: crypto.randomUUID(),
+          message: `Could not sync ${tableName}: ${err instanceof Error ? err.message : String(err)}`,
+          timestamp: new Date(),
+        })
+      }
     }
     await this._refreshPendingCount()
+    return failedTables
   }
 
   /** Pull remote changes for all tables from Supabase. */

@@ -15,6 +15,7 @@ import { initSyncTriggers } from '../../core/sync/sync-triggers'
 import { initReminderScheduler } from '../../core/services/worker-reminder-engine'
 import { useWizardStore } from '../../features/farm-setup/wizard-store'
 import { SyncStatusIndicator } from '../../features/sync/SyncStatusIndicator'
+import { AccountBackupBanner } from '../../features/sync/AccountBackupBanner'
 import InstallPrompt from '../components/InstallPrompt'
 import { OfflineBanner } from '../components/OfflineBanner'
 import type { UserRole } from '../../shared/types'
@@ -449,6 +450,7 @@ export function MobileShell() {
       <div className="flex flex-col flex-1 min-w-0 lg:ml-64">
         <InstallPrompt />
         <OfflineBanner />
+        <AccountBackupBanner />
         <ViewAsBanner />
         <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-[var(--bg-surface)]">
           <WorkerTopBarSignOut />
