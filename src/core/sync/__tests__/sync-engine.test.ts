@@ -137,6 +137,26 @@ describe('push', () => {
     expect(layerCalls.length).toBeGreaterThanOrEqual(2)
   })
 
+  it('isolates a failing table so the rest still sync', async () => {
+    const { org, infra } = await seedOrgHierarchy()
+    await db.organizations.put({ ...org, syncStatus: 'pending' })
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
+    await db.enterpriseInstances.put(ent)
+    const rec = createLayerDailyRecord(ent.id, { syncStatus: 'pending' })
+    await db.layerDailyRecords.put(rec)
+
+    // organizations is pushed first — fail it with a non-retryable RLS error.
+    mockUpsert.mockResolvedValueOnce({ error: { message: 'row-level security', code: '42501' } })
+
+    const failed = await syncEngine.pushChanges()
+
+    expect(failed).toContain('organizations')
+    expect(mockAddError).toHaveBeenCalled()
+    // organizations stays pending, but the later layer record still synced
+    expect((await db.organizations.get(org.id))?.syncStatus).toBe('pending')
+    expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('synced')
+  })
+
   it('fullSync sets status to "error" when upsert fails', async () => {
     const { infra } = await seedOrgHierarchy()
     const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
