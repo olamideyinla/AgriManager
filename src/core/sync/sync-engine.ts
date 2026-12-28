@@ -59,7 +59,7 @@ class SyncEngine {
       console.error('[SyncEngine] fullSync error:', err)
       useSyncStore.getState().addError({
         id: crypto.randomUUID(),
-        message: err instanceof Error ? err.message : String(err),
+        message: errText(err),
         timestamp: new Date(),
       })
       useSyncStore.getState().setStatus('error')
@@ -85,7 +85,7 @@ class SyncEngine {
         failedTables.push(tableName)
         useSyncStore.getState().addError({
           id: crypto.randomUUID(),
-          message: `Could not sync ${tableName}: ${err instanceof Error ? err.message : String(err)}`,
+          message: `Could not sync ${tableName}: ${errText(err)}`,
           timestamp: new Date(),
         })
       }
@@ -111,7 +111,7 @@ class SyncEngine {
         failedTables.push(tableName)
         useSyncStore.getState().addError({
           id: crypto.randomUUID(),
-          message: `Could not sync ${tableName}: ${err instanceof Error ? err.message : String(err)}`,
+          message: `Could not sync ${tableName}: ${errText(err)}`,
           timestamp: new Date(),
         })
       }
@@ -277,6 +277,23 @@ class SyncEngine {
 }
 
 // ── Error helpers ─────────────────────────────────────────────────────────────
+
+/**
+ * Human-readable text for any thrown value. Supabase/Postgrest errors are plain
+ * objects (not Error instances), so String(err) yields a useless "[object
+ * Object]" — extract message/code/details/hint instead so the sync error log and
+ * the /sync page show the real reason (e.g. "infinite recursion detected…").
+ */
+function errText(err: unknown): string {
+  if (err instanceof Error) return err.message
+  if (err && typeof err === 'object') {
+    const e = err as Record<string, unknown>
+    const parts = [e.message, e.details, e.hint, e.code].filter(Boolean).map(String)
+    if (parts.length) return parts.join(' · ')
+    try { return JSON.stringify(e) } catch { return String(err) }
+  }
+  return String(err)
+}
 
 function isAuthError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false
