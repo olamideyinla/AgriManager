@@ -26,20 +26,7 @@ export default function SignInPage() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="text-5xl mb-3">🌾</div>
-          <h1 className="text-2xl font-bold text-white">
-            AgriManager<span
-              className="font-black italic"
-              style={{
-                background: 'linear-gradient(135deg, #fde68a 0%, #f59e0b 45%, #f97316 80%, #ef4444 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text',
-                display: 'inline-block',
-                transform: 'scaleX(1.1)',
-                transformOrigin: 'left',
-              }}
-            >X</span>
-          </h1>
+          <h1 className="text-2xl font-bold text-white">AgriManagerX</h1>
           <p className="text-primary-200 text-sm mt-1">Sign in to your farm</p>
         </div>
         <div className="bg-white rounded-2xl p-6 shadow-lg">
