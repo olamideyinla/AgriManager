@@ -32,6 +32,13 @@ export default defineConfig([
       'react-refresh/only-export-components':     'warn',
       'no-undef':                                 'warn',
       'react-hooks/purity':                       'warn',
+      // Record ids must be UUIDs — nanoid() ids are rejected by the UUID primary
+      // keys on the server tables (22P02). Use newId() (crypto.randomUUID).
+      // nanoid(n) with an argument (short human codes, e.g. PO numbers) is fine.
+      'no-restricted-syntax': ['error', {
+        selector: "CallExpression[callee.name='nanoid'][arguments.length=0]",
+        message: 'Do not use nanoid() for ids — use newId() (crypto.randomUUID) so records sync to the UUID columns. nanoid(n) for short codes is allowed.',
+      }],
     },
   },
 ])
