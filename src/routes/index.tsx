@@ -123,6 +123,7 @@ const ProtocolManagement   = lazy(() => import('../features/health/ProtocolManag
 
 // Profile settings
 const ProfilePage              = lazy(() => import('../features/settings/ProfilePage'))
+const FarmLocationsPage        = lazy(() => import('../features/settings/FarmLocationsPage'))
 
 // Subscription pages
 const SubscriptionPage         = lazy(() => import('../features/settings/SubscriptionPage'))
@@ -373,6 +374,7 @@ export function AppRoutes() {
 
           {/* Profile — outside shell */}
           <Route path="/settings/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          <Route path="/settings/farms" element={<ProtectedRoute allowedRoles={['owner']}><FarmLocationsPage /></ProtectedRoute>} />
 
           {/* Subscription — outside shell */}
           <Route path="/settings/subscription"         element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
