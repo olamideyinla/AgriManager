@@ -132,7 +132,7 @@ function useDashboardData(userId: string | undefined) {
     const allInfras = await db.infrastructures.toArray()
     const orgInfraIds = allInfras.filter(i => locationIds.has(i.farmLocationId)).map(i => i.id)
 
-    if (orgInfraIds.length === 0) return { farmName, items: [], pendingSync: 0 }
+    if (orgInfraIds.length === 0) return { farmName, items: [], pendingSync: 0, hasFarm: locations.length > 0 }
 
     const enterprises = await db.enterpriseInstances
       .where('infrastructureId').anyOf(orgInfraIds)
@@ -172,7 +172,7 @@ function useDashboardData(userId: string | undefined) {
     ])
     const pendingSync = pendingCounts.reduce((s, n) => s + n, 0)
 
-    return { farmName, items, pendingSync }
+    return { farmName, items, pendingSync, hasFarm: locations.length > 0 }
   }, [userId])
 }
 
@@ -355,13 +355,29 @@ export default function DashboardPage() {
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
             <p className="text-4xl mb-2">🌱</p>
             {appUser?.role === 'owner' || appUser?.role === 'manager' ? (
-              <>
-                <p className="text-sm font-semibold text-gray-700 mb-1">No active enterprises</p>
-                <p className="text-xs text-gray-400 mb-4">Complete farm setup to start tracking</p>
-                <button onClick={() => navigate('/farm-setup')} className="btn-primary text-sm">
-                  Setup Farm
-                </button>
-              </>
+              data.hasFarm ? (
+                <>
+                  <p className="text-sm font-semibold text-gray-700 mb-1">No active enterprises</p>
+                  <p className="text-xs text-gray-400 mb-4">Add a flock, herd, pond, or crop to start tracking.</p>
+                  <button onClick={() => navigate('/farm-setup')} className="btn-primary text-sm">
+                    Add Enterprise
+                  </button>
+                  <button
+                    onClick={() => navigate('/settings/farms')}
+                    className="block mx-auto mt-3 text-xs font-semibold text-primary-600"
+                  >
+                    Set up an additional farm
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold text-gray-700 mb-1">Let's set up your farm</p>
+                  <p className="text-xs text-gray-400 mb-4">Add your farm, then your enterprises, to start tracking.</p>
+                  <button onClick={() => navigate('/farm-setup')} className="btn-primary text-sm">
+                    Set up Farm
+                  </button>
+                </>
+              )
             ) : (
               <>
                 <p className="text-sm font-semibold text-gray-700 mb-1">No enterprises assigned</p>
