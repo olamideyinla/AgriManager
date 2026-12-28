@@ -351,7 +351,7 @@ export default function SetupImportWizard({ onSkip, fromOnboarding = false }: Se
 
   // ── Steps rendering ────────────────────────────────────────────────────────
 
-  const IMPORT_STEPS = ['Farm locations', 'Infrastructure', 'Active enterprises', 'Inventory items', 'Contacts', 'Animals']
+  const IMPORT_STEPS = ['Farm locations', 'Infrastructure', 'Active production units', 'Inventory items', 'Contacts', 'Animals']
 
   return (
     <div className="min-h-dvh bg-gray-50 flex flex-col">
@@ -444,7 +444,7 @@ export default function SetupImportWizard({ onSkip, fromOnboarding = false }: Se
               <ul className="list-disc pl-4 space-y-0.5 text-amber-700">
                 <li>Columns marked with * are required</li>
                 <li>Dates must be YYYY-MM-DD (e.g., 2025-09-15)</li>
-                <li>Upload in order: Locations → Infrastructure → Enterprises → Inventory → Contacts → Animals</li>
+                <li>Upload in order: Locations → Infrastructure → Production → Inventory → Contacts → Animals</li>
                 <li>You don't need all templates — upload only what you have</li>
               </ul>
             </div>
@@ -550,7 +550,7 @@ export default function SetupImportWizard({ onSkip, fromOnboarding = false }: Se
                 {([
                   ['📍', 'Locations', totalToCreate.locations],
                   ['🏠', 'Infrastructure', totalToCreate.infrastructure],
-                  ['🐔', 'Enterprises', totalToCreate.enterprises],
+                  ['🐔', 'Production units', totalToCreate.enterprises],
                   ['📦', 'Inventory items', totalToCreate.inventory],
                   ['👤', 'Contacts', totalToCreate.contacts],
                 ] as [string, string, number][]).map(([icon, label, count]) => count > 0 && (

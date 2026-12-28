@@ -204,7 +204,7 @@ export default function RecordSaleForm() {
               className="input-base" />
           </div>
           <div>
-            <label className="text-xs font-semibold text-gray-600 mb-1.5 block">Enterprise</label>
+            <label className="text-xs font-semibold text-gray-600 mb-1.5 block">Production unit</label>
             <select {...register('enterpriseId')}
               className="input-base bg-white">
               <option value="">Farm / General</option>

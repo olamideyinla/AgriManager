@@ -61,7 +61,7 @@ export function CostsTab({ machine }: { machine: Machine }) {
     return Array.from(totals.entries())
       .filter(([, v]) => v > 0)
       .map(([id, value]) => ({
-        name: id === 'unassigned' ? 'Unassigned' : enterpriseNames.get(id) ?? 'Enterprise',
+        name: id === 'unassigned' ? 'Unassigned' : enterpriseNames.get(id) ?? 'Production unit',
         value: Math.round(value),
       }))
   }, [fuelLogs, enterpriseNames])
@@ -103,7 +103,7 @@ export function CostsTab({ machine }: { machine: Machine }) {
       {/* By enterprise */}
       {costByEnterprise.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-          <p className="text-sm font-semibold text-gray-700 mb-1">Fuel Cost by Enterprise</p>
+          <p className="text-sm font-semibold text-gray-700 mb-1">Fuel Cost by Production unit</p>
           <CostBreakdownPie data={costByEnterprise} height={200} />
         </div>
       )}

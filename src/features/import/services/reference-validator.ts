@@ -99,9 +99,9 @@ export async function validateReferences(
       const infraName = (row['infrastructureName'] as string | null)?.toLowerCase()
       if (infraName && !allInfraNames.has(infraName)) {
         warnings.push({
-          file: 'Enterprises',
+          file: 'Production',
           rowNumber: i + 2,
-          message: `Infrastructure "${row['infrastructureName']}" not found. Enterprise will be created but unlinked. You can assign it in Settings.`,
+          message: `Infrastructure "${row['infrastructureName']}" not found. Production unit will be created but unlinked. You can assign it in Settings.`,
         })
       }
     }
@@ -118,7 +118,7 @@ export async function validateReferences(
         errors.push({
           file: 'Animals',
           rowNumber: i + 2,
-          message: `Enterprise "${row['enterpriseName']}" not found. Animals require a valid enterprise to be imported.`,
+          message: `Production unit "${row['enterpriseName']}" not found. Animals require a valid production unit to be imported.`,
         })
       }
 
@@ -169,9 +169,9 @@ export async function validateReferences(
   const newEntCount = parsedFiles['enterprises']?.validRows.length ?? 0
   if (limits.maxEnterprises !== -1 && existingEntCount + newEntCount > limits.maxEnterprises) {
     errors.push({
-      file: 'Enterprises',
+      file: 'Production',
       rowNumber: 0,
-      message: `Your ${tier === 'free' ? 'Free' : 'Pro'} plan allows ${limits.maxEnterprises} active enterprises. You already have ${existingEntCount}. Only ${limits.maxEnterprises - existingEntCount} more can be imported. Upgrade to import more.`,
+      message: `Your ${tier === 'free' ? 'Free' : 'Pro'} plan allows ${limits.maxEnterprises} active production units. You already have ${existingEntCount}. Only ${limits.maxEnterprises - existingEntCount} more can be imported. Upgrade to import more.`,
     })
   }
 

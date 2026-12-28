@@ -179,7 +179,7 @@ export default function IssueStockForm() {
 
         {/* Enterprise */}
         <div className="card space-y-2">
-          <h2 className="text-sm font-semibold text-gray-700">Charge to Enterprise (optional)</h2>
+          <h2 className="text-sm font-semibold text-gray-700">Charge to Production unit (optional)</h2>
           <select {...register('enterpriseInstanceId')} className="input-base">
             <option value="">— None / General —</option>
             {liveData?.enterprises.map(e => (

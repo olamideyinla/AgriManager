@@ -181,7 +181,7 @@ export default function DataManagement() {
         {appUser?.role === 'owner' && (
           <Section title="Farm Setup Import">
             <p className="text-xs text-gray-500 mb-3">
-              Import your farm structure (locations, infrastructure, enterprises, inventory, contacts) from CSV files.
+              Import your farm structure (locations, infrastructure, production units, inventory, contacts) from CSV files.
               You can also add data to an existing farm — duplicates will be skipped.
             </p>
             <button

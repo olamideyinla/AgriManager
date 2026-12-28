@@ -190,7 +190,7 @@ export default function AddFuelForm() {
               <input type="text" {...register('supplier')} className="input-base" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Charge to Enterprise</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Charge to Production unit</label>
               <select {...register('enterpriseId')} className="input-base bg-white">
                 <option value="">Farm / General</option>
                 {enterprises.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}

@@ -336,14 +336,14 @@ export default function GridEntryScreen() {
       <div className="flex-1 overflow-auto">
         {rows.length === 0 ? (
           <div className="flex items-center justify-center py-16 text-gray-400 text-sm">
-            No active enterprises
+            No active production units
           </div>
         ) : (
           <table className="w-full text-sm border-collapse">
             <thead className="sticky top-0 bg-white shadow-sm z-10">
               <tr>
                 <th className="text-left px-4 py-3 font-semibold text-gray-600 border-b border-gray-200">
-                  Enterprise
+                  Production unit
                 </th>
                 {visibleCols.map(col => (
                   <th

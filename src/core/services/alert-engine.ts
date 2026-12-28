@@ -49,7 +49,7 @@ export class AlertEngine {
           message: `${ent.name}: HDP dropped from ${prevHdp.toFixed(1)}% to ${latestHdp.toFixed(1)}%`,
           enterpriseId: ent.id,
           actionRoute: `/enterprises/${ent.id}`,
-          actionLabel: 'View Enterprise',
+          actionLabel: 'View Production unit',
         })
       }
 
@@ -384,7 +384,7 @@ export class AlertEngine {
       .toArray()
 
     for (const evt of events) {
-      const entName = enterpriseMap.get(evt.enterpriseInstanceId) ?? 'Enterprise'
+      const entName = enterpriseMap.get(evt.enterpriseInstanceId) ?? 'Production unit'
       if (evt.scheduledDate < today) {
         // Overdue
         await this._maybeCreate({
@@ -428,7 +428,7 @@ export class AlertEngine {
       const daysLeft = Math.ceil(
         (new Date(record.withdrawalEndDate).getTime() - Date.now()) / 86_400_000
       )
-      const entName = enterpriseMap.get(record.enterpriseInstanceId) ?? 'Enterprise'
+      const entName = enterpriseMap.get(record.enterpriseInstanceId) ?? 'Production unit'
       const affects: string[] = []
       if (record.affectsMeat) affects.push('meat')
       if (record.affectsEggs) affects.push('eggs')
@@ -441,7 +441,7 @@ export class AlertEngine {
           message: `${entName}: ${record.medicationName} withdrawal ends in ${daysLeft} day${daysLeft !== 1 ? 's' : ''} — no ${affects.join('/')} until then`,
           enterpriseId: record.enterpriseInstanceId,
           actionRoute: `/enterprises/${record.enterpriseInstanceId}`,
-          actionLabel: 'View Enterprise',
+          actionLabel: 'View Production unit',
           dedupHours: 12,
         })
       } else if (daysLeft <= 7) {

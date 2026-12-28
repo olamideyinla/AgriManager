@@ -154,7 +154,7 @@ export default function FeedCostAnalyzer() {
         <Header onBack={() => navigate(-1)} />
         <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
           <p className="text-4xl mb-3">🌾</p>
-          <p className="text-gray-500 text-sm">No active enterprises found.</p>
+          <p className="text-gray-500 text-sm">No active production units found.</p>
         </div>
       </div>
     )
@@ -168,7 +168,7 @@ export default function FeedCostAnalyzer() {
         {/* Enterprise selector */}
         {enterprises.length > 1 && (
           <div className="card p-3">
-            <label className="block text-xs font-semibold text-gray-500 mb-1.5">Select enterprise</label>
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">Select production unit</label>
             <select
               value={selectedIdx}
               onChange={e => setSelectedIdx(+e.target.value)}

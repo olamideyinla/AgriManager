@@ -35,7 +35,7 @@ export function EmptyStateDashboard() {
     <EmptyState
       icon={Sprout}
       title="No active batches yet"
-      description="Set up your farm and add your first enterprise to see your dashboard."
+      description="Set up your farm and add your first production unit to see your dashboard."
       action={{ label: 'Set Up Farm', href: '/farm-setup' }}
     />
   )

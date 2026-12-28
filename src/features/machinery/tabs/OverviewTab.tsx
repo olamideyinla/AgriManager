@@ -96,8 +96,8 @@ export function OverviewTab({ machine }: { machine: Machine }) {
           <p className="text-sm font-semibold text-gray-700 mb-1">Assignment</p>
           <p className="text-xs text-gray-500">
             {machine.assignedEnterpriseIds.length > 0
-              ? `Used by ${machine.assignedEnterpriseIds.length} enterprise${machine.assignedEnterpriseIds.length !== 1 ? 's' : ''}`
-              : 'Not assigned to a specific enterprise'}
+              ? `Used by ${machine.assignedEnterpriseIds.length} production unit${machine.assignedEnterpriseIds.length !== 1 ? 's' : ''}`
+              : 'Not assigned to a specific production unit'}
           </p>
         </div>
       )}

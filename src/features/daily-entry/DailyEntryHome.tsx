@@ -238,7 +238,7 @@ export default function DailyEntryHome() {
         {homeData?.length === 0 && (
           <div className="text-center py-16">
             <p className="text-4xl mb-3">🌱</p>
-            <p className="text-gray-500 text-sm font-medium mb-1">No active enterprises</p>
+            <p className="text-gray-500 text-sm font-medium mb-1">No active production units</p>
             <p className="text-gray-400 text-xs">
               Complete farm setup to start tracking your data.
             </p>

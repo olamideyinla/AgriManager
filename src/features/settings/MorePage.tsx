@@ -152,7 +152,7 @@ export default function MorePage() {
     { icon: ClipboardList, label: 'Task Templates',  to: '/settings/task-templates',   permission: 'users:manage' as const },
     { icon: BellRing,      label: 'Reminders',       to: '/settings/reminders',        permission: null },
     { icon: Bell,          label: 'Alerts',           to: '/alerts',                    permission: null },
-    { icon: Building2,     label: 'Enterprises',      to: '/enterprises',               permission: null },
+    { icon: Building2,     label: 'Production',      to: '/enterprises',               permission: null },
     { icon: BarChart2,     label: 'Financials',       to: '/financials',                permission: 'financial:read' as const },
     { icon: Database,      label: 'Data Management',  to: '/settings/data-management',  permission: null },
     { icon: RefreshCw,     label: 'Sync',             to: '/sync',                      permission: null },

@@ -133,7 +133,7 @@ function ApplyProtocolSheet({
         <div className="px-4 pb-6 space-y-2">
           {!protocols && <p className="text-sm text-gray-400 py-4 text-center">Loading…</p>}
           {protocols?.length === 0 && (
-            <p className="text-sm text-gray-400 py-4 text-center">No protocols for this enterprise type</p>
+            <p className="text-sm text-gray-400 py-4 text-center">No protocols for this production type</p>
           )}
           {protocols?.map(p => (
             <button

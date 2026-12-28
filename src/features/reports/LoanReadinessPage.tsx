@@ -259,13 +259,13 @@ export default function LoanReadinessPage() {
             : 'Categorize all your expenses (not just "Other") to reach full score.',
         },
         {
-          name: 'Enterprise Diversity',
+          name: 'Production unit Diversity',
           score: diversityScore,
           maxScore: 10,
           icon: '🌾',
           tip: activeTypes >= 3
-            ? 'Multiple enterprise types show diversified income — reduces lender risk.'
-            : 'Adding more enterprise types (e.g. layers + crops + fish) improves risk profile.',
+            ? 'Multiple production unit types show diversified income — reduces lender risk.'
+            : 'Adding more production unit types (e.g. layers + crops + fish) improves risk profile.',
         },
         {
           name: 'Inventory Management',
@@ -397,7 +397,7 @@ export default function LoanReadinessPage() {
                 <span className="font-semibold text-gray-600">Methodology: </span>
                 Score is computed entirely from your AgriManagerX data — no external APIs.
                 Dimensions: Record Completeness (25), Financial History (20), Profitability (20),
-                Expense Tracking (15), Enterprise Diversity (10), Inventory Management (10).
+                Expense Tracking (15), Production Diversity (10), Inventory Management (10).
                 This is an indicative score only, not a formal credit assessment.
               </p>
             </div>

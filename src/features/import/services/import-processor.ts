@@ -205,7 +205,7 @@ export async function processSetupImport(
       const existing = existingEnts.length
       const canAdd = Math.max(0, limits.maxEnterprises - existing)
       if (allowed.length > canAdd) {
-        result.warnings.push(`Only ${canAdd} of ${allowed.length} enterprises imported (plan limit: ${limits.maxEnterprises})`)
+        result.warnings.push(`Only ${canAdd} of ${allowed.length} production units imported (plan limit: ${limits.maxEnterprises})`)
         allowed = allowed.slice(0, canAdd)
       }
     }
@@ -218,14 +218,14 @@ export async function processSetupImport(
 
       // Duplicate check (same name + same infra)
       if (entNameToId.has(name.toLowerCase())) {
-        result.warnings.push(`Enterprise "${name}" already exists — skipped`)
+        result.warnings.push(`Production unit "${name}" already exists — skipped`)
         continue
       }
 
       const infrastructureId = (infraName && infraNameToId.get(infraName)) ?? undefined
 
       if (!infrastructureId) {
-        result.warnings.push(`Enterprise "${name}": infrastructure "${row['infrastructureName']}" not found — created without infrastructure link`)
+        result.warnings.push(`Production unit "${name}": infrastructure "${row['infrastructureName']}" not found — created without infrastructure link`)
       }
 
       const id = newId()
@@ -250,7 +250,7 @@ export async function processSetupImport(
         entNameToId.set(name.toLowerCase(), id)
         result.created.enterprises++
       } catch (e) {
-        result.errors.push(`Failed to create enterprise "${name}": ${e instanceof Error ? e.message : String(e)}`)
+        result.errors.push(`Failed to create production unit "${name}": ${e instanceof Error ? e.message : String(e)}`)
       }
     }
   }
@@ -435,7 +435,7 @@ export async function processSetupImport(
         const entName = (row['enterpriseName'] as string | null)?.toLowerCase()
         const enterpriseInstanceId = entName ? entNameToId.get(entName) : undefined
         if (!enterpriseInstanceId) {
-          result.errors.push(`Cannot create animal "${tagId}": enterprise "${row['enterpriseName']}" not found`)
+          result.errors.push(`Cannot create animal "${tagId}": production unit "${row['enterpriseName']}" not found`)
           continue
         }
 

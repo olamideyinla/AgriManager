@@ -123,7 +123,7 @@ function CasualLaborSheet({
           {/* Enterprise (optional) */}
           {enterprises.length > 0 && (
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Enterprise (optional)</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Production unit (optional)</label>
               <select value={enterpriseId} onChange={e => setEnterpriseId(e.target.value)}
                 className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white">
                 <option value="">— None —</option>

@@ -175,7 +175,7 @@ function UserCard({ user, defaultOpen = false }: { user: RegisteredUserRow; defa
             <span className={eng.text}>
               {eng.label}
               {user.last_sign_in_at ? ` · last seen ${timeAgo(user.last_sign_in_at)}` : ''}
-              {` · ${user.enterprises_count} enterprise${user.enterprises_count === 1 ? '' : 's'}`}
+              {` · ${user.enterprises_count} production unit${user.enterprises_count === 1 ? '' : 's'}`}
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs text-gray-600">

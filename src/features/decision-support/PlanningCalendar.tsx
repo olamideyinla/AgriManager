@@ -421,7 +421,7 @@ export default function PlanningCalendar() {
           <div className="flex flex-col items-center py-12 text-center">
             <Calendar className="w-10 h-10 text-gray-300 mb-2" />
             <p className="text-gray-400 text-sm">No batches found.</p>
-            <p className="text-gray-300 text-xs mt-1">Add an enterprise to see it on the calendar.</p>
+            <p className="text-gray-300 text-xs mt-1">Add a production unit to see it on the calendar.</p>
           </div>
         )}
 

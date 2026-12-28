@@ -116,7 +116,7 @@ export default function EnterpriseDetailPage() {
   if (!enterprise) {
     return (
       <div className="flex items-center justify-center h-dvh bg-gray-50 text-gray-500 text-sm">
-        Enterprise not found.
+        Production unit not found.
       </div>
     )
   }

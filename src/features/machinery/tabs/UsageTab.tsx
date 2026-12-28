@@ -52,7 +52,7 @@ export function UsageTab({ machine }: { machine: Machine }) {
     return Array.from(totals.entries())
       .filter(([, v]) => v > 0)
       .map(([id, value]) => ({
-        name: id === 'unassigned' ? 'Unassigned' : enterpriseNames.get(id) ?? 'Enterprise',
+        name: id === 'unassigned' ? 'Unassigned' : enterpriseNames.get(id) ?? 'Production unit',
         value: Math.round(value * 10) / 10,
       }))
   }, [usageLogs, enterpriseNames])
@@ -80,7 +80,7 @@ export function UsageTab({ machine }: { machine: Machine }) {
       {/* By enterprise */}
       {byEnterprise.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-          <p className="text-sm font-semibold text-gray-700 mb-1">Usage by Enterprise</p>
+          <p className="text-sm font-semibold text-gray-700 mb-1">Usage by Production unit</p>
           <CostBreakdownPie data={byEnterprise} height={200} />
         </div>
       )}

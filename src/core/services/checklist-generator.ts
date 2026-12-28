@@ -319,7 +319,7 @@ function buildDataEntryTasks(
     default:
       tasks.push(make(
         `Enter data — ${enterprise.name}`,
-        'Record today\'s observations for this enterprise',
+        'Record today\'s observations for this production unit',
         'evening',
       ))
   }

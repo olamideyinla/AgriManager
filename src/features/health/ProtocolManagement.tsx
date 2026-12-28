@@ -146,7 +146,7 @@ export default function ProtocolManagement() {
         {protocols !== undefined && protocols.length > 0 && (
           <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
             <p className="text-xs text-blue-700 leading-relaxed">
-              Protocols are automatically applied when you create a new enterprise. Use "Reset" to restore the default vaccination schedules.
+              Protocols are automatically applied when you create a new production unit. Use "Reset" to restore the default vaccination schedules.
             </p>
           </div>
         )}
