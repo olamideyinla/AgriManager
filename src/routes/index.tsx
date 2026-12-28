@@ -374,7 +374,7 @@ export function AppRoutes() {
 
           {/* Profile — outside shell */}
           <Route path="/settings/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-          <Route path="/settings/farms" element={<ProtectedRoute allowedRoles={['owner']}><FarmLocationsPage /></ProtectedRoute>} />
+          <Route path="/settings/farms" element={<ProtectedRoute allowedRoles={['owner', 'manager']}><FarmLocationsPage /></ProtectedRoute>} />
 
           {/* Subscription — outside shell */}
           <Route path="/settings/subscription"         element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />

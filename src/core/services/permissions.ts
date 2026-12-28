@@ -12,6 +12,7 @@ export type Permission =
   | 'reports:view'
   | 'reports:export'
   | 'inventory:manage'
+  | 'farms:manage'
   | 'users:manage'
   | 'settings:manage'
   | 'all_locations'
@@ -26,6 +27,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'financial:read', 'financial:create',
     'reports:view', 'reports:export',
     'inventory:manage',
+    'farms:manage',
     'users:manage', 'settings:manage',
     'all_locations',
   ],
@@ -34,6 +36,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'financial:read', 'financial:create',
     'reports:view', 'reports:export',
     'inventory:manage',
+    'farms:manage',
     'assigned_locations_only',
   ],
   supervisor: [
