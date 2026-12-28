@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching'
 import { registerRoute } from 'workbox-routing'
-import { NetworkFirst, CacheFirst } from 'workbox-strategies'
+import { NetworkOnly, CacheFirst } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
 
 declare let self: ServiceWorkerGlobalScope & {
@@ -19,16 +19,15 @@ cleanupOutdatedCaches()
 self.addEventListener('install', () => { self.skipWaiting() })
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()) })
 
-// Runtime caching: Supabase API calls
+// Supabase API (auth + REST + RPC): always go straight to the network, never
+// cache. The app is offline-first via IndexedDB (Dexie) and never renders from
+// cached Supabase responses, so caching them adds nothing — but the previous
+// NetworkFirst strategy imposed a 10s network timeout that aborted sync on
+// slower mobile connections (fine on laptop Wi-Fi), surfacing as a dashboard
+// "Sync error". NetworkOnly lets the sync engine own retries/offline handling.
 registerRoute(
   ({ url }: { url: URL }) => url.hostname.includes('.supabase.co'),
-  new NetworkFirst({
-    cacheName: 'supabase-cache',
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: 300 }),
-    ],
-    networkTimeoutSeconds: 10,
-  }),
+  new NetworkOnly(),
 )
 
 // Runtime caching: images
