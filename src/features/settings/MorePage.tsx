@@ -139,7 +139,7 @@ export default function MorePage() {
 
   const allItems = [
     { icon: UserCircle,    label: 'Profile',          to: '/settings/profile',           permission: null },
-    { icon: MapPin,        label: 'Farm Locations',   to: '/settings/farms',             permission: 'settings:manage' as const },
+    { icon: MapPin,        label: 'Farm Locations',   to: '/settings/farms',             permission: 'farms:manage' as const },
     { icon: CreditCard,    label: 'Subscription',    to: '/settings/subscription',     permission: null },
     { icon: FileText,      label: 'Invoicing',       to: '/invoicing',                 permission: 'financial:read' as const },
     { icon: Banknote,      label: 'Payroll',          to: '/payroll',                   permission: 'financial:read' as const },
