@@ -91,6 +91,50 @@ async function bootstrapAndSync(userId: string): Promise<void> {
   }
 }
 
+/**
+ * Resolve an owner's profile on a device that has none locally yet (fresh device,
+ * reinstall, or after "Clear Local Data").
+ *
+ * A RETURNING user already has an app_users row on the server, so RLS resolves and
+ * a pull brings down their REAL organization, profile, farm locations, etc. Only
+ * when the server genuinely has no profile for them (a brand-new signup) do we seed
+ * a fresh organization.
+ *
+ * This prevents the long-standing bug where seedInitialData() minted a NEW org id
+ * for a returning user, creating a phantom local org whose rows can never sync —
+ * every push fails the RLS WITH CHECK (organization_id = get_user_org_id()),
+ * surfacing as a persistent "Sync error" (observed on farm_locations).
+ */
+export async function resolveOwnerProfile(params: {
+  userId: string
+  email: string
+  fullName: string
+  orgName?: string
+  country?: string
+}): Promise<AppUser | null> {
+  let appUser = await loadAppUser(params.userId)
+  if (appUser) return appUser
+
+  // Returning user on a fresh device → pull their existing server data first.
+  // (Their server app_users row lets get_user_org_id() resolve, so pulls return
+  // the real org/profile/locations.) Resilient + non-fatal if offline.
+  try { await syncEngine.pullChanges() } catch { /* transient — fall through to seed */ }
+  appUser = await loadAppUser(params.userId)
+  if (appUser) return appUser
+
+  // No server profile → genuinely new owner. Seed a fresh organization.
+  try {
+    await seedInitialData({
+      userId: params.userId,
+      email: params.email,
+      fullName: params.fullName,
+      orgName: params.orgName ?? 'My Farm',
+      country: params.country,
+    })
+  } catch { /* records may already exist */ }
+  return loadAppUser(params.userId)
+}
+
 /** Normalise to last 8 digits for loose phone matching.
  *  Handles +254712345678 / 0712345678 / 712345678 all matching each other. */
 function normalizePhone(p: string): string {
@@ -120,15 +164,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         let appUser = await loadAppUser(session.user.id)
         const isWorkerAccount = session.user.email?.endsWith('@agrimanager.app') ?? false
         if (!appUser && !isWorkerAccount) {
-          try {
-            await seedInitialData({
-              userId: session.user.id,
-              email: session.user.email ?? '',
-              fullName: session.user.user_metadata?.full_name ?? '',
-              orgName: 'My Farm',
-            })
-          } catch { /* records may already exist */ }
-          appUser = await loadAppUser(session.user.id)
+          appUser = await resolveOwnerProfile({
+            userId: session.user.id,
+            email: session.user.email ?? '',
+            fullName: session.user.user_metadata?.full_name ?? '',
+          })
         }
         set({ session, user: session.user, appUser, isAuthenticated: !!appUser, isLoading: false })
         // Self-heal already-signed-in owners whose org never bootstrapped
@@ -202,15 +242,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       let appUser = await loadAppUser(data.user.id)
       const isWorkerAccount = (data.user.email ?? email).endsWith('@agrimanager.app')
       if (!appUser && !isWorkerAccount) {
-        try {
-          await seedInitialData({
-            userId: data.user.id,
-            email: data.user.email ?? email,
-            fullName: data.user.user_metadata?.full_name ?? '',
-            orgName: 'My Farm',
-          })
-        } catch { /* records may already exist */ }
-        appUser = await loadAppUser(data.user.id)
+        appUser = await resolveOwnerProfile({
+          userId: data.user.id,
+          email: data.user.email ?? email,
+          fullName: data.user.user_metadata?.full_name ?? '',
+        })
       }
       // Idempotent: completes the server bootstrap for an owner whose sign-up
       // couldn't (e.g. email confirmation); a no-op once already synced.
@@ -243,13 +279,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
       let appUser = await loadAppUser(data.user.id)
       if (!appUser) {
-        await seedInitialData({
+        appUser = await resolveOwnerProfile({
           userId: data.user.id,
           email: data.user.email ?? '',
           fullName: data.user.user_metadata?.full_name ?? 'Farm User',
-          orgName: 'My Farm',
         })
-        appUser = await loadAppUser(data.user.id)
       }
 
       // Phone OTP is a primary sign-up/sign-in path — bootstrap the owner's org
