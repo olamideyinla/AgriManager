@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { nanoid } from 'nanoid'
+import { newId } from '../../../shared/types/base'
 import { useAuthStore } from '../../../stores/auth-store'
 import { useUIStore } from '../../../stores/ui-store'
 import { db } from '../../../core/database/db'
@@ -87,7 +87,7 @@ export default function EnterpriseBudgetForm() {
       const now = new Date().toISOString()
       const toCents = (v: string) => Math.round((parseFloat(v) || 0) * 100)
       const record: EnterpriseBudget = {
-        id:                    existing?.id ?? nanoid(),
+        id:                    existing?.id ?? newId(),
         enterpriseInstanceId:  enterpriseId,
         organizationId:        orgId,
         periodType:            values.periodType,

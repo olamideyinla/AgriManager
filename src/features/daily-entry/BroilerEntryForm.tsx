@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { db } from '../../core/database/db'
@@ -149,7 +149,7 @@ export function BroilerEntryForm({ enterprise, date, onSaveSuccess }: EntryFormP
       const currentCt      = parseInt(values.currentBirdCount) || 0
       const mortalityCount = Math.max(0, baseCount - currentCt)
       const record: BroilerDailyRecord = {
-        id:                   existingRecord?.id ?? nanoid(),
+        id:                   existingRecord?.id ?? newId(),
         enterpriseInstanceId: enterprise.id,
         date,
         recordedBy:           userId,

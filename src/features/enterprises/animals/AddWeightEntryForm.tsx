@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { nanoid } from 'nanoid'
+import { newId } from '../../../shared/types/base'
 import { useAuthStore } from '../../../stores/auth-store'
 import { useUIStore } from '../../../stores/ui-store'
 import { db } from '../../../core/database/db'
@@ -54,7 +54,7 @@ export default function AddWeightEntryForm() {
       const now = new Date().toISOString()
       const bcs = parseFloat(values.bodyConditionScore)
       const record: AnimalWeightEntry = {
-        id:                   nanoid(),
+        id:                   newId(),
         animalId:             animalId,
         enterpriseInstanceId: enterpriseId,
         organizationId:       orgId,

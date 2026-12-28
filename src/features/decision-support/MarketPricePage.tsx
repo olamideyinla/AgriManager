@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { format } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
@@ -145,7 +145,7 @@ function AddPriceForm({
     setIsSaving(true)
     try {
       await db.marketPrices.add({
-        id:           nanoid(),
+        id:           newId(),
         organizationId: orgId,
         commodity:    values.commodity,
         pricePerUnit: Number(values.pricePerUnit),

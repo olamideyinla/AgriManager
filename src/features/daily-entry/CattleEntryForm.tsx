@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { db } from '../../core/database/db'
@@ -132,7 +132,7 @@ export function CattleEntryForm({ enterprise, date, onSaveSuccess }: EntryFormPr
       const currentHerdCt = parseInt(values.currentHerdCount) || 0
       const deaths        = Math.max(0, baseHerdCount + values.births - currentHerdCt)
       const record: CattleDailyRecord = {
-        id:                   existingRecord?.id ?? nanoid(),
+        id:                   existingRecord?.id ?? newId(),
         enterpriseInstanceId: enterprise.id,
         date,
         recordedBy:           userId,

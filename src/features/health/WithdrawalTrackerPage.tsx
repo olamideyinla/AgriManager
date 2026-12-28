@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Plus, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { differenceInDays, format, addDays } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
@@ -143,7 +143,7 @@ function AddWithdrawalForm({
       })()
 
       await db.withdrawalRecords.add({
-        id:                  nanoid(),
+        id:                  newId(),
         enterpriseInstanceId: enterpriseId,
         medicationName:      values.medicationName,
         activeIngredient:    values.activeIngredient || undefined,

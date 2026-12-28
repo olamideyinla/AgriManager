@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Plus, Scale, Activity } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { nanoid } from 'nanoid'
+import { newId } from '../../../shared/types/base'
 import { db } from '../../../core/database/db'
 import { TrendLineChart } from '../../../shared/components/charts/TrendLineChart'
 import { useAuthStore } from '../../../stores/auth-store'
@@ -52,7 +52,7 @@ function AddEventSheet({ enterpriseId, animalId, onClose }: {
     try {
       const now = new Date().toISOString()
       const event: AnimalEvent = {
-        id: nanoid(),
+        id: newId(),
         animalId,
         enterpriseInstanceId: enterpriseId,
         organizationId: orgId,
