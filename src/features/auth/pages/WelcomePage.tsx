@@ -11,21 +11,7 @@ export default function WelcomePage() {
         <div className="bg-white/10 rounded-3xl p-6 mb-6">
           <Wheat size={56} className="text-accent" />
         </div>
-        <h1 className="text-4xl font-bold text-white mb-2">
-          AgriManager<span
-            className="font-black italic"
-            style={{
-              background: 'linear-gradient(135deg, #fde68a 0%, #f59e0b 40%, #f97316 75%, #ef4444 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              textShadow: 'none',
-              display: 'inline-block',
-              transform: 'scaleX(1.1)',
-              transformOrigin: 'left',
-            }}
-          >X</span>
-        </h1>
+        <h1 className="text-4xl font-bold text-white mb-2">AgriManagerX</h1>
         <p className="text-primary-200 text-base">Your complete farm operations companion</p>
 
         <div className="mt-10 space-y-3 text-left w-full max-w-xs">

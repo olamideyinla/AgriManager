@@ -403,19 +403,9 @@ function Sidebar() {
   return (
     <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-[var(--bg-surface)] z-30">
       <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-700">
-        <span className="text-lg font-bold text-primary-700 dark:text-primary-400">
-          AgriManager<span
-            className="font-black italic"
-            style={{
-              background: 'linear-gradient(135deg, #f59e0b 0%, #f97316 60%, #ef4444 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              display: 'inline-block',
-              transform: 'scaleX(1.1)',
-              transformOrigin: 'left',
-            }}
-          >X</span>
+        <span className="flex items-center gap-2 text-xl font-bold text-primary-700 dark:text-primary-400 font-body">
+          <span>🌾</span>
+          <span>AgriManagerX</span>
         </span>
       </div>
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-4 space-y-0.5">
