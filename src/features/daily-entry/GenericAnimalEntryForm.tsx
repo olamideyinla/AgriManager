@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { db } from '../../core/database/db'
@@ -170,7 +170,7 @@ export function GenericAnimalEntryForm({ enterprise, date, onSaveSuccess }: Entr
     setIsSaving(true)
     try {
       const now = new Date().toISOString()
-      const baseId = (existingRecord as any)?.id ?? nanoid()
+      const baseId = (existingRecord as any)?.id ?? newId()
 
       const currentCt      = parseInt(values.currentAnimalCount) || 0
       const births         = parseInt(values.birthCount) || 0

@@ -7,7 +7,7 @@ import { useRef, useState, useCallback } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Save } from 'lucide-react'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { db } from '../../core/database/db'
@@ -217,7 +217,7 @@ export default function GridEntryScreen() {
               case 'layers': {
                 const existing = await db.layerDailyRecords.where('[enterpriseInstanceId+date]').equals([ent.id, selectedDate]).first()
                 await db.layerDailyRecords.put({
-                  id: existing?.id ?? nanoid(), ...base,
+                  id: existing?.id ?? newId(), ...base,
                   totalEggs:      parseFloat(cells['eggs']) || 0,
                   mortalityCount: parseFloat(cells['mortality']) || 0,
                   feedConsumedKg: parseFloat(cells['feed']) || 0,
@@ -228,7 +228,7 @@ export default function GridEntryScreen() {
               case 'broilers': {
                 const existing = await db.broilerDailyRecords.where('[enterpriseInstanceId+date]').equals([ent.id, selectedDate]).first()
                 await db.broilerDailyRecords.put({
-                  id: existing?.id ?? nanoid(), ...base,
+                  id: existing?.id ?? newId(), ...base,
                   mortalityCount: parseFloat(cells['mortality']) || 0,
                   feedConsumedKg: parseFloat(cells['feed']) || 0,
                   createdAt:      existing?.createdAt ?? now,
@@ -239,7 +239,7 @@ export default function GridEntryScreen() {
               case 'cattle_beef': {
                 const existing = await db.cattleDailyRecords.where('[enterpriseInstanceId+date]').equals([ent.id, selectedDate]).first()
                 await db.cattleDailyRecords.put({
-                  id: existing?.id ?? nanoid(), ...base,
+                  id: existing?.id ?? newId(), ...base,
                   milkYieldLiters: ent.enterpriseType === 'cattle_dairy' ? parseFloat(cells['milk']) || undefined : undefined,
                   feedConsumedKg:  parseFloat(cells['feed']) || undefined,
                   createdAt:       existing?.createdAt ?? now,
@@ -249,7 +249,7 @@ export default function GridEntryScreen() {
               case 'fish': {
                 const existing = await db.fishDailyRecords.where('[enterpriseInstanceId+date]').equals([ent.id, selectedDate]).first()
                 await db.fishDailyRecords.put({
-                  id: existing?.id ?? nanoid(), ...base,
+                  id: existing?.id ?? newId(), ...base,
                   feedGivenKg:        parseFloat(cells['feed']) || 0,
                   estimatedMortality: parseFloat(cells['mort_fish']) || undefined,
                   createdAt:          existing?.createdAt ?? now,
@@ -260,7 +260,7 @@ export default function GridEntryScreen() {
               case 'pigs_growfinish': {
                 const existing = await db.pigDailyRecords.where('[enterpriseInstanceId+date]').equals([ent.id, selectedDate]).first()
                 await db.pigDailyRecords.put({
-                  id: existing?.id ?? nanoid(), ...base,
+                  id: existing?.id ?? newId(), ...base,
                   mortalityCount: parseFloat(cells['mortality']) || 0,
                   feedConsumedKg: parseFloat(cells['feed']) || 0,
                   createdAt:      existing?.createdAt ?? now,
@@ -270,7 +270,7 @@ export default function GridEntryScreen() {
               case 'rabbit': {
                 const existing = await db.rabbitDailyRecords.where('[enterpriseInstanceId+date]').equals([ent.id, selectedDate]).first()
                 await db.rabbitDailyRecords.put({
-                  id: existing?.id ?? nanoid(), ...base,
+                  id: existing?.id ?? newId(), ...base,
                   mortalityCount: parseFloat(cells['mortality']) || 0,
                   feedConsumedKg: parseFloat(cells['feed']) || 0,
                   createdAt:      existing?.createdAt ?? now,
@@ -280,7 +280,7 @@ export default function GridEntryScreen() {
               case 'custom_animal': {
                 const existing = await db.customAnimalDailyRecords.where('[enterpriseInstanceId+date]').equals([ent.id, selectedDate]).first()
                 await db.customAnimalDailyRecords.put({
-                  id: existing?.id ?? nanoid(), ...base,
+                  id: existing?.id ?? newId(), ...base,
                   mortalityCount: parseFloat(cells['mortality']) || undefined,
                   feedConsumedKg: parseFloat(cells['feed']) || undefined,
                   createdAt:      existing?.createdAt ?? now,

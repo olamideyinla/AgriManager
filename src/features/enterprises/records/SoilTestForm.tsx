@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { nanoid } from 'nanoid'
+import { newId } from '../../../shared/types/base'
 import { useAuthStore } from '../../../stores/auth-store'
 import { useUIStore } from '../../../stores/ui-store'
 import { db } from '../../../core/database/db'
@@ -53,7 +53,7 @@ export default function SoilTestForm() {
     try {
       const now = new Date().toISOString()
       const record: SoilTestRecord = {
-        id:                   nanoid(),
+        id:                   newId(),
         enterpriseInstanceId: enterpriseId,
         organizationId:       orgId,
         testDate:             values.testDate,

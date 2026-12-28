@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { db } from '../../core/database/db'
@@ -184,7 +184,7 @@ export function LayerEntryForm({ enterprise, date, onSaveSuccess }: EntryFormPro
       const currentHenCt   = parseInt(values.currentHenCount) || 0
       const mortalityCount = Math.max(0, baseHenCount - currentHenCt)
       const record: LayerDailyRecord = {
-        id:                   existingRecord?.id ?? nanoid(),
+        id:                   existingRecord?.id ?? newId(),
         enterpriseInstanceId: enterprise.id,
         date,
         recordedBy:           userId,

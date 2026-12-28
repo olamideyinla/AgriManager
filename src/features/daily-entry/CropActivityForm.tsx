@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { db } from '../../core/database/db'
@@ -81,7 +81,7 @@ export function CropActivityForm({ enterprise, date, onSaveSuccess }: EntryFormP
     try {
       const now = new Date().toISOString()
       const record: CropActivityRecord = {
-        id:                   nanoid(),
+        id:                   newId(),
         enterpriseInstanceId: enterprise.id,
         date,
         recordedBy:           userId,

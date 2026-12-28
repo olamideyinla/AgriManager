@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { nanoid } from 'nanoid'
+import { newId } from '../../../shared/types/base'
 import { useAuthStore } from '../../../stores/auth-store'
 import { useUIStore } from '../../../stores/ui-store'
 import { db } from '../../../core/database/db'
@@ -61,7 +61,7 @@ export default function FishStockingForm() {
       const ppkg = Math.round((parseFloat(values.pricePerKgCents) || 0) * 100)
       const tkgs = wtG ? (cnt * wtG) / 1000 : 0
       const record: FishStockingRecord = {
-        id:                   nanoid(),
+        id:                   newId(),
         enterpriseInstanceId: enterpriseId,
         organizationId:       orgId,
         stockingDate:         values.stockingDate,
