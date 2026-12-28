@@ -146,10 +146,10 @@ export default function BatchComparisonPage() {
   const closeouts = useLiveQuery(async () => {
     if (!orgId) return []
 
-    const allCloseouts = await db.batchCloseouts
-      .where('organizationId')
-      .equals(orgId)
-      .toArray()
+    // organizationId isn't an index on batchCloseouts (keyed by enterpriseInstanceId),
+    // so .where('organizationId') throws a Dexie SchemaError — scan + filter in JS.
+    const allCloseouts = (await db.batchCloseouts.toArray())
+      .filter(c => c.organizationId === orgId)
 
     const instanceIds = [...new Set(allCloseouts.map(c => c.enterpriseInstanceId))]
     const instances = await db.enterpriseInstances
