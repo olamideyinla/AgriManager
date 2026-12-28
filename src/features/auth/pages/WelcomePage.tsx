@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Wheat, Users, HardHat } from 'lucide-react'
+import { Users, HardHat } from 'lucide-react'
 
 export default function WelcomePage() {
   const navigate = useNavigate()
@@ -9,7 +9,7 @@ export default function WelcomePage() {
       {/* Branding */}
       <div className="flex-1 flex flex-col items-center justify-center text-center">
         <div className="bg-white/10 rounded-3xl p-6 mb-6">
-          <Wheat size={56} className="text-accent" />
+          <span className="text-6xl leading-none" role="img" aria-label="wheat">🌾</span>
         </div>
         <h1 className="text-4xl font-bold text-white mb-2">AgriManagerX</h1>
         <p className="text-primary-200 text-base">Your complete farm operations companion</p>
