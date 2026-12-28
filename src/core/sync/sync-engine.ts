@@ -284,9 +284,27 @@ function isAuthError(err: unknown): boolean {
   return e.status === 401 || e.code === 'PGRST301' || String(e.message ?? '').includes('JWT')
 }
 
+/**
+ * Detect a transient network failure across browsers and SDK wrappers.
+ * Must be robust to:
+ *  - supabase-js surfacing network errors as plain objects (not TypeError
+ *    instances), e.g. { message: 'TypeError: Failed to fetch' },
+ *  - iOS Safari using "Load failed" instead of Chrome's "Failed to fetch",
+ *  - Firefox's "NetworkError when attempting to fetch resource".
+ * Matching the message string (not the error type) is what makes mobile sync
+ * stop showing a false "Sync error" on a flaky connection.
+ */
 function isNetworkError(err: unknown): boolean {
-  if (err instanceof TypeError && /fetch|network/i.test((err as TypeError).message)) return true
-  return false
+  if (!err) return false
+  const parts: string[] = []
+  if (typeof err === 'string') parts.push(err)
+  if (err instanceof Error) parts.push(err.message, err.name)
+  if (typeof err === 'object' && err !== null) {
+    const e = err as Record<string, unknown>
+    parts.push(String(e.message ?? ''), String(e.details ?? ''), String(e.name ?? ''))
+  }
+  return /failed to fetch|load failed|network\s*error|networkerror|fetch failed|network request failed|err_network|err_internet|err_connection|connection (refused|reset|closed)|timed? ?out|timeout/i
+    .test(parts.join(' '))
 }
 
 // ── Singleton ─────────────────────────────────────────────────────────────────

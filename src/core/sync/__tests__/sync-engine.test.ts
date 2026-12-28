@@ -171,6 +171,32 @@ describe('push', () => {
 
     expect(mockSetStatus).toHaveBeenCalledWith('error')
   })
+
+  // ── Network-error classification (mobile) ────────────────────────────────────
+  // These are the failures that previously turned mobile dashboards red: they
+  // arrive as plain objects (not TypeError) and/or use browser-specific wording.
+
+  it('treats iOS Safari "Load failed" as transient — no error status', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
+    await db.enterpriseInstances.put(ent)
+    await db.layerDailyRecords.put(createLayerDailyRecord(ent.id, { syncStatus: 'pending' }))
+
+    // supabase-style plain error object with iOS wording
+    mockUpsert.mockResolvedValue({ error: { message: 'Load failed' } })
+    await syncEngine.fullSync()
+
+    // Not retryable-as-auth, but recognized as network → background-synced, not red
+    expect(mockSetStatus).not.toHaveBeenCalledWith('error')
+    expect(mockSetStatus).toHaveBeenCalledWith('idle')
+  })
+
+  it('treats a plain "Failed to fetch" object (supabase wrapper) as transient', async () => {
+    mockRange.mockResolvedValue({ data: null, error: { message: 'TypeError: Failed to fetch' } })
+    const pullFailed = await syncEngine.pullChanges()
+    expect(pullFailed).toEqual([])            // not counted as a hard failure
+    expect(mockAddError).not.toHaveBeenCalled()
+  })
 })
 
 // ── Pull ──────────────────────────────────────────────────────────────────────
