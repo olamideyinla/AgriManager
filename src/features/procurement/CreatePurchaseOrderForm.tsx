@@ -5,6 +5,7 @@ import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { nanoid } from 'nanoid'
 import { format } from 'date-fns'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { useCurrency } from '../../shared/hooks/useCurrency'
@@ -167,7 +168,7 @@ export default function CreatePurchaseOrderForm() {
     setIsSaving(true)
     try {
       const now        = new Date().toISOString()
-      const poIdFinal  = isEdit ? poId! : nanoid()
+      const poIdFinal  = isEdit ? poId! : newId()
 
       const po: PurchaseOrder = {
         id:                   poIdFinal,
@@ -193,7 +194,7 @@ export default function CreatePurchaseOrderForm() {
             li.inventoryItemId ? e.inventoryItemId === li.inventoryItemId : e.itemName === li.itemName
           )
           return {
-            id:               prev?.id ?? nanoid(),
+            id:               prev?.id ?? newId(),
             purchaseOrderId:  poIdFinal,
             inventoryItemId:  li.inventoryItemId || undefined,
             itemName:         li.itemName.trim(),

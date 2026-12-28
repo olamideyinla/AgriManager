@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Edit2, CheckCircle, Package, Truck } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { usePurchaseOrder, usePurchaseOrderItems } from '../../core/database/hooks/use-purchase-orders'
@@ -61,7 +61,7 @@ export default function PurchaseOrderDetailPage() {
   async function recordFinancialLeg(receivedCents: number, today: string, now: string) {
     if (receivedCents <= 0) return
     await db.financialTransactions.add({
-      id:             nanoid(),
+      id:             newId(),
       organizationId: orgId,
       date:           today,
       type:           'expense',
@@ -104,7 +104,7 @@ export default function PurchaseOrderDetailPage() {
           // 1. Stock-in transaction (only if linked to inventory item)
           if (item.inventoryItemId) {
             await db.inventoryTransactions.add({
-              id:              nanoid(),
+              id:              newId(),
               inventoryItemId: item.inventoryItemId,
               type:            'in',
               quantity:        remaining,
@@ -170,7 +170,7 @@ export default function PurchaseOrderDetailPage() {
 
           if (item.inventoryItemId) {
             await db.inventoryTransactions.add({
-              id:              nanoid(),
+              id:              newId(),
               inventoryItemId: item.inventoryItemId,
               type:            'in',
               quantity:        qty,

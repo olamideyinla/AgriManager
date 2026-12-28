@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { format, addMonths, subMonths, parseISO } from 'date-fns'
-import { nanoid } from 'nanoid'
+import { newId } from '../../shared/types/base'
 import { useAuthStore } from '../../stores/auth-store'
 import { useBudgetVsActual, useBudgetsForMonth } from '../../core/database/hooks/use-financial-budgets'
 import { db } from '../../core/database/db'
@@ -75,7 +75,7 @@ function BudgetRow({
     const cents = Math.round(val * 100)
     const now = new Date().toISOString()
     const record: FinancialBudget = {
-      id:                existingBudget?.id ?? nanoid(),
+      id:                existingBudget?.id ?? newId(),
       organizationId:    orgId,
       month,
       category,
