@@ -214,6 +214,31 @@ describe('pull', () => {
     expect(await db.layerDailyRecords.count()).toBe(countBefore)
   })
 
+  it('isolates a failing table pull so the rest still pull', async () => {
+    const remoteId = crypto.randomUUID()
+    const remoteLayer = {
+      id: remoteId, enterprise_instance_id: 'e1', date: '2024-02-01',
+      recorded_by: 'u', total_eggs: 100, mortality_count: 0, feed_consumed_kg: 10,
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }
+    // 1st range call = organizations pull → hard (non-network) error.
+    // 5th call = layerDailyRecords → succeeds, proving later tables still pull.
+    let n = 0
+    mockRange.mockImplementation(() => {
+      n++
+      if (n === 1) return Promise.resolve({ data: null, error: { message: 'relation missing', code: '42P01' } })
+      if (n === 5) return Promise.resolve({ data: [remoteLayer], error: null })
+      return Promise.resolve({ data: [], error: null })
+    })
+
+    const failed = await syncEngine.pullChanges()
+
+    expect(failed).toContain('organizations')
+    expect(mockAddError).toHaveBeenCalled()
+    // the later table still pulled despite the earlier failure
+    expect(await db.layerDailyRecords.get(remoteId)).toBeDefined()
+  })
+
   it('requests second page when first page is full (500 records)', async () => {
     // SYNC_ORDER positions: org(1),farmLoc(2),infra(3),ent(4),layer(5)
     // Return 500 records on the 5th call (layerDailyRecords first page)

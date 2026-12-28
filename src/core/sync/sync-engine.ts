@@ -44,14 +44,17 @@ class SyncEngine {
     useSyncStore.getState().setStatus('syncing')
 
     try {
-      const failedTables = await this.pushChanges()
-      await this.pullChanges()
+      const pushFailed = await this.pushChanges()
+      const pullFailed = await this.pullChanges()
       const now = new Date()
       useSyncStore.getState().setLastSyncTime(now)
       await db.syncMeta.put({ tableName: '__lastSync__', lastSyncedAt: now.toISOString() })
-      // A per-table push failure (e.g. a row blocked by RLS that can only be
-      // created server-side) still surfaces as an error, but the rest synced.
-      useSyncStore.getState().setStatus(failedTables.length > 0 ? 'error' : 'idle')
+      // A per-table push/pull failure (e.g. an RLS-blocked row, or a hard query
+      // error) still surfaces as an error, but the rest synced. Transient network
+      // errors are handled inside _withRetry (retry/background-sync) and are NOT
+      // counted here — so a flaky mobile connection no longer turns the whole
+      // dashboard red when everything that could sync already did.
+      useSyncStore.getState().setStatus(pushFailed.length + pullFailed.length > 0 ? 'error' : 'idle')
     } catch (err) {
       console.error('[SyncEngine] fullSync error:', err)
       useSyncStore.getState().addError({
@@ -91,12 +94,30 @@ class SyncEngine {
     return failedTables
   }
 
-  /** Pull remote changes for all tables from Supabase. */
-  async pullChanges(): Promise<void> {
+  /**
+   * Pull remote changes for all tables from Supabase.
+   * Like pushChanges, a single table's pull must not abort the rest. _withRetry
+   * handles transient network/auth errors (retry / background-sync) without
+   * throwing, so a flaky mobile connection doesn't flip the dashboard to error;
+   * only a hard per-table error is collected and surfaced.
+   */
+  async pullChanges(): Promise<string[]> {
+    const failedTables: string[] = []
     for (const tableName of SYNC_ORDER) {
-      await this._pullTable(tableName)
+      try {
+        await this._withRetry(() => this._pullTable(tableName))
+      } catch (err) {
+        console.error(`[SyncEngine] pull failed for ${tableName}:`, err)
+        failedTables.push(tableName)
+        useSyncStore.getState().addError({
+          id: crypto.randomUUID(),
+          message: `Could not sync ${tableName}: ${err instanceof Error ? err.message : String(err)}`,
+          timestamp: new Date(),
+        })
+      }
     }
     await this._refreshPendingCount()
+    return failedTables
   }
 
   // ── Private ──────────────────────────────────────────────────────────────────
