@@ -111,12 +111,18 @@ body {
 
 /* ── Card styles ───────────────────────────────────────────────────────────── */
 
-.card {
-  @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-4;
-}
+/* Keep these in @layer components so dark-mode utilities like
+   `dark:bg-[var(--bg-card)]` override the base `bg-white` (unlayered rules win
+   over layered utilities in Tailwind v4 — leaving cards white in dark mode and
+   their light `dark:text-*` content invisible). */
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-4;
+  }
 
-.card-elevated {
-  @apply bg-white rounded-2xl shadow-md p-4;
+  .card-elevated {
+    @apply bg-white rounded-2xl shadow-md p-4;
+  }
 }
 
 /* ── Status colors ─────────────────────────────────────────────────────────── */
