@@ -44,7 +44,28 @@ export default {
           400: '#B89460',
           500: '#8B6914',
         },
+        // ── Homepage design system (mirrors the reference tokens exactly) ──
+        ag: {
+          50: '#e8f5ee', 100: '#cfe8da', 200: '#9bcfb0', 400: '#3f8f68',
+          600: '#2d6a4f', 700: '#256040', 800: '#123d24', 900: '#0a1f13',
+          bg: '#fcfdfd', surface: '#f3f4f6',
+          ink: '#111827', body: '#4b5563',
+          border: '#e5e7eb', 'border-strong': '#d1d5db',
+          link: '#256040', subtle: '#e8f5ee',
+        },
+        appc: {
+          ink: '#0d0d0d', text: '#3f3f46', muted: '#7c7c85', faint: '#a6a6ae',
+          line: '#ebebf0', panel: '#f9f8fd', up: '#21b558', income: '#21c459', cost: '#3bbbf8',
+        },
+        code: { amber: '#f2a516', coral: '#f2695c', green: '#21c459', sky: '#3bbbf8' },
       },
+      fontSize: {
+        'display-xl': ['3.6875rem', { lineHeight: '1', letterSpacing: '-0.025em' }],
+        'display-lg': ['2.9375rem', { lineHeight: '3.25rem', letterSpacing: '-0.025em' }],
+        'display-md': ['2.1875rem', { lineHeight: '2.75rem', letterSpacing: '-0.02em' }],
+        'display-xs': ['1.4375rem', { lineHeight: '2rem', letterSpacing: '-0.015em' }],
+      },
+      maxWidth: { '7xl': '80rem' },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         display: ["'Playfair Display'", 'Georgia', 'serif'],
