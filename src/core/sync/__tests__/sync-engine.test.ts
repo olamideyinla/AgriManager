@@ -200,6 +200,71 @@ describe('push', () => {
     expect(await db.syncProblems.get(`layerDailyRecords:${rec.id}`)).toBeFalsy()
   })
 
+  // ── Orphan optional-FK repair (stuck inventory transactions) ─────────────────
+
+  const FK_ERR = {
+    code: '23503',
+    message:
+      'insert or update on table "inventory_transactions" violates foreign key constraint "inventory_transactions_enterprise_instance_id_fkey"',
+  }
+
+  function makeInventoryTxn(overrides: Record<string, unknown> = {}) {
+    const now = new Date().toISOString()
+    return {
+      id: crypto.randomUUID(),
+      inventoryItemId: crypto.randomUUID(),
+      type: 'out' as const,
+      quantity: 10,
+      enterpriseInstanceId: 'missing-ent-id',
+      date: '2024-01-10',
+      recordedBy: 'u',
+      syncStatus: 'pending' as const,
+      createdAt: now,
+      updatedAt: now,
+      ...overrides,
+    }
+  }
+
+  it('nulls an orphaned enterprise link and re-syncs a rejected inventory transaction', async () => {
+    const txn = makeInventoryTxn()
+    await db.inventoryTransactions.put(txn)
+
+    // bulk push → 23503, per-record retry → 23503, repaired retry (nulled FK) → ok
+    mockUpsert
+      .mockResolvedValueOnce({ error: FK_ERR })
+      .mockResolvedValueOnce({ error: FK_ERR })
+      .mockResolvedValue({ error: null })
+
+    await syncEngine.pushChanges()
+
+    const saved = await db.inventoryTransactions.get(txn.id)
+    expect(saved?.syncStatus).toBe('synced')
+    expect(saved?.enterpriseInstanceId).toBeUndefined()
+    // not left as a stuck problem
+    expect(await db.syncProblems.get(`inventoryTransactions:${txn.id}`)).toBeFalsy()
+  })
+
+  it('unsticks a previously-quarantined inventory transaction on the next push', async () => {
+    const txn = makeInventoryTxn({ syncStatus: 'error' })
+    await db.inventoryTransactions.put(txn)
+    await db.syncProblems.put({
+      id: `inventoryTransactions:${txn.id}`,
+      tableName: 'inventoryTransactions',
+      recordId: txn.id,
+      reason: FK_ERR.message,
+      code: '23503',
+      at: new Date().toISOString(),
+    })
+
+    mockUpsert.mockResolvedValue({ error: null })
+    await syncEngine.pushChanges()
+
+    const saved = await db.inventoryTransactions.get(txn.id)
+    expect(saved?.syncStatus).toBe('synced')
+    expect(saved?.enterpriseInstanceId).toBeUndefined()
+    expect(await db.syncProblems.get(`inventoryTransactions:${txn.id}`)).toBeFalsy()
+  })
+
   // ── Network-error classification (mobile) ────────────────────────────────────
   // These are the failures that previously turned mobile dashboards red: they
   // arrive as plain objects (not TypeError) and/or use browser-specific wording.

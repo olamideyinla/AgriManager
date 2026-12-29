@@ -14,6 +14,20 @@ import {
 const PUSH_CHUNK_SIZE = 100
 const PULL_PAGE_SIZE = 500
 
+// Optional foreign-key columns we can safely null when the server rejects a row
+// with a 23503 (foreign_key_violation). The reference is informational and is
+// already broken server-side (the parent isn't there), so nulling it lets the
+// row sync instead of staying "stuck" forever. Only list FKs that are nullable
+// in the schema AND optional in the app model.
+const OPTIONAL_FK_REPAIRS: Partial<Record<SyncTableName, { constraint: string; field: string }[]>> = {
+  inventoryTransactions: [
+    { constraint: 'enterprise_instance_id_fkey', field: 'enterpriseInstanceId' },
+  ],
+}
+
+/** Postgres foreign_key_violation. */
+const FK_VIOLATION_CODE = '23503'
+
 // ── Type-safe db table accessor ────────────────────────────────────────────────
 
 type SyncTable = {
@@ -78,6 +92,9 @@ class SyncEngine {
    */
   async pushChanges(): Promise<string[]> {
     const failedTables: string[] = []
+    // Unstick rows previously quarantined for an orphaned optional FK, so they
+    // get a fresh attempt (with the dangling link nulled) this push.
+    await this._repairQuarantinedOrphanFks()
     for (const tableName of SYNC_ORDER) {
       try {
         await this._withRetry(() => this._pushTable(tableName))
@@ -187,7 +204,74 @@ class SyncEngine {
         continue
       }
       if (isNetworkError(error) || isAuthError(error)) throw error
+
+      // Orphaned optional FK (e.g. an inventory transaction pointing at a
+      // production unit that never reached the server): null the dangling link
+      // and retry once before giving up, so the row syncs instead of jamming.
+      const repaired = this._repairOrphanFk(tableName, record, error)
+      if (repaired) {
+        const { error: retryError } = await supabase
+          .from(supabaseTable)
+          .upsert(toSupabaseRecord(repaired), { onConflict: 'id' })
+        if (!retryError) {
+          await table.put({ ...repaired, syncStatus: 'synced' })
+          await db.syncProblems.delete(`${tableName}:${String(record.id)}`)
+          continue
+        }
+      }
+
       await this._quarantine(tableName, record, error)
+    }
+  }
+
+  /**
+   * If a permanent push error is an orphaned, nullable optional FK (23503),
+   * return a copy of the record with that FK nulled so it can sync. Returns null
+   * when the error isn't a repairable FK violation.
+   */
+  private _repairOrphanFk(
+    tableName: SyncTableName,
+    record: Record<string, unknown>,
+    error: unknown,
+  ): Record<string, unknown> | null {
+    const code =
+      error && typeof error === 'object' ? String((error as Record<string, unknown>).code ?? '') : ''
+    if (code !== FK_VIOLATION_CODE) return null
+    const repairs = OPTIONAL_FK_REPAIRS[tableName]
+    if (!repairs) return null
+    const text = errText(error).toLowerCase()
+    const match = repairs.find((r) => text.includes(r.constraint))
+    if (!match || record[match.field] == null) return null
+    return { ...record, [match.field]: undefined }
+  }
+
+  /**
+   * Re-queue rows quarantined for an orphaned optional FK, after nulling that
+   * link. Clears "stuck" inventory transactions that reference a production unit
+   * the server never received (FK 23503). Runs before each push.
+   */
+  private async _repairQuarantinedOrphanFks(): Promise<void> {
+    let problems: Awaited<ReturnType<typeof db.syncProblems.toArray>>
+    try {
+      problems = await db.syncProblems.toArray()
+    } catch {
+      return
+    }
+    for (const p of problems) {
+      if (p.code !== FK_VIOLATION_CODE) continue
+      const repairs = OPTIONAL_FK_REPAIRS[p.tableName as SyncTableName]
+      if (!repairs) continue
+      const text = (p.reason ?? '').toLowerCase()
+      const match = repairs.find((r) => text.includes(r.constraint))
+      if (!match) continue
+      const table = getDbTable(p.tableName as SyncTableName)
+      const rec = await table.get(p.recordId)
+      if (!rec) {
+        await db.syncProblems.delete(p.id)
+        continue
+      }
+      await table.put({ ...rec, [match.field]: undefined, syncStatus: 'pending' })
+      await db.syncProblems.delete(p.id)
     }
   }
 
