@@ -126,12 +126,18 @@ describe('reconcilePhantomOrg', () => {
       const result = await recoverRlsBlockedChain(userId)
 
       expect(result.recovered).toBe(true)
-      // whole chain re-queued so the foundation re-pushes first
+      // foundation re-queued so it re-pushes first
       expect((await db.farmLocations.get(loc.id))?.syncStatus).toBe('pending')
-      expect((await db.infrastructures.get(infra.id))?.syncStatus).toBe('pending')
-      expect((await db.enterpriseInstances.get(ent.id))?.syncStatus).toBe('pending')
+      // the errored unit gets a FRESH infra id (its old id collided server-side)
+      const healedEnt = await db.enterpriseInstances.get(ent.id)
+      expect(healedEnt?.syncStatus).toBe('pending')
+      expect(healedEnt?.infrastructureId).not.toBe(infra.id)
+      // the fresh infra exists locally, pending, under the same farm location
+      const freshInfra = await db.infrastructures.get(healedEnt!.infrastructureId as string)
+      expect(freshInfra?.syncStatus).toBe('pending')
+      expect(freshInfra?.farmLocationId).toBe(loc.id)
+      // daily record re-queued; problem cleared
       expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('pending')
-      // the problem is cleared so it can re-attempt
       expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
     })
 

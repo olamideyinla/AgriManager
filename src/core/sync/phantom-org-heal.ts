@@ -185,12 +185,28 @@ export async function recoverRlsBlockedChain(userId: string): Promise<ChainRecov
     requeued++
   }
 
-  // Enterprises under this org's infrastructure → re-push.
+  // Enterprises under this org's infrastructure → re-push. A unit that previously
+  // failed RLS is almost always pointing at an infrastructure whose id collides
+  // with a row already on the server (a stale "synced" infra the upsert can't
+  // touch, so it no-ops and the id is never in THIS org's infra set). Re-mint a
+  // FRESH infrastructure id for those so it inserts cleanly under the valid farm
+  // location, then re-point the unit to it.
+  const infraById = new Map(allInfra.map(i => [i.id as string, i]))
   const allEnt = await db.enterpriseInstances.toArray()
   const orgEnt = allEnt.filter(e => orgInfraIds.has(e.infrastructureId as string))
   const orgEntIds = new Set(orgEnt.map(e => e.id))
   for (const e of orgEnt) {
-    await db.enterpriseInstances.update(e.id as string, { syncStatus: 'pending', updatedAt: ts })
+    const patch: Record<string, unknown> = { syncStatus: 'pending', updatedAt: ts }
+    if (e.syncStatus === 'error') {
+      const old = infraById.get(e.infrastructureId as string)
+      if (old) {
+        const freshId = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`)
+        await db.infrastructures.put({ ...old, id: freshId, syncStatus: 'pending', createdAt: ts, updatedAt: ts })
+        patch.infrastructureId = freshId
+        requeued++
+      }
+    }
+    await db.enterpriseInstances.update(e.id as string, patch)
     await clearProblem('enterpriseInstances', e.id as string)
     requeued++
   }
