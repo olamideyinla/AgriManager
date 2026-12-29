@@ -47,7 +47,7 @@ export default function HomeNav() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <a href="/auth/signin" className="inline-flex min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-medium text-ag-ink/80 transition-colors hover:text-ag-link">
+          <a href="/auth/welcome" className="inline-flex min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-medium text-ag-ink/80 transition-colors hover:text-ag-link">
             Sign In
           </a>
           <a href="/auth/signup" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ag-600 px-5 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-ag-700">
@@ -97,7 +97,7 @@ export default function HomeNav() {
             <a href="/auth/signup" onClick={() => setOpen(false)} className="block rounded-full bg-white py-3.5 text-center text-base font-semibold text-ag-900">
               Get Started
             </a>
-            <a href="/auth/signin" onClick={() => setOpen(false)} className="block rounded-full border border-white/30 py-3.5 text-center text-base font-semibold text-white">
+            <a href="/auth/welcome" onClick={() => setOpen(false)} className="block rounded-full border border-white/30 py-3.5 text-center text-base font-semibold text-white">
               Sign In
             </a>
           </div>
