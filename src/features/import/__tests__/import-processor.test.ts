@@ -254,6 +254,11 @@ describe('processSetupImport', () => {
   // ── Individual Animals ─────────────────────────────────────────────────────
 
   it('imports animals linked to an enterprise by name, with cost and weight', async () => {
+    // An enterprise must attach to a real house in this org (orphan-enterprise
+    // hardening), so seed a location + house for the imported herd to land on.
+    mockLocations.push({ id: DEFAULT_LOC_ID, organizationId: ORG_ID, name: 'Main Farm' })
+    mockInfra.push({ id: 'infra-1', farmLocationId: DEFAULT_LOC_ID, name: 'House A' })
+
     const parsedFiles = {
       enterprises: makeParseResult('enterprises', [
         { name: 'Dairy Herd A', enterpriseType: 'cattle_dairy', infrastructureName: null, startDate: '2024-01-01', initialStockCount: 0, currentStockCount: 0 },
@@ -277,6 +282,9 @@ describe('processSetupImport', () => {
   })
 
   it('links sire/dam tags within the same file', async () => {
+    mockLocations.push({ id: DEFAULT_LOC_ID, organizationId: ORG_ID, name: 'Main Farm' })
+    mockInfra.push({ id: 'infra-1', farmLocationId: DEFAULT_LOC_ID, name: 'House A' })
+
     const parsedFiles = {
       enterprises: makeParseResult('enterprises', [
         { name: 'Dairy Herd A', enterpriseType: 'cattle_dairy', infrastructureName: null, startDate: '2024-01-01', initialStockCount: 0, currentStockCount: 0 },
@@ -298,6 +306,9 @@ describe('processSetupImport', () => {
   })
 
   it('defaults acquisition date to birth date when omitted', async () => {
+    mockLocations.push({ id: DEFAULT_LOC_ID, organizationId: ORG_ID, name: 'Main Farm' })
+    mockInfra.push({ id: 'infra-1', farmLocationId: DEFAULT_LOC_ID, name: 'House A' })
+
     const parsedFiles = {
       enterprises: makeParseResult('enterprises', [
         { name: 'Pen 1', enterpriseType: 'pigs_growfinish', infrastructureName: null, startDate: '2024-01-01', initialStockCount: 0, currentStockCount: 0 },

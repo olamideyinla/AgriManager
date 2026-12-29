@@ -102,7 +102,7 @@ export default function EnterprisesPage() {
               className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-semibold px-3 py-2 rounded-xl transition-colors"
             >
               <PlusCircle size={16} />
-              Update Farm
+              Add Units
             </button>
           )}
         </div>

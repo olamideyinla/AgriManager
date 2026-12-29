@@ -169,19 +169,23 @@ interface NavItem {
 }
 
 // Bottom nav — mobile, stays compact
-const BOTTOM_NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
+export const BOTTOM_NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   owner: [
-    { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard', alertBadge: true },
+    { to: '/dashboard',   icon: LayoutDashboard,  label: 'Dashboard', alertBadge: true },
     { to: '/daily-entry', icon: PenLine,          label: 'Entry' },
-    { to: '/reports',     icon: FileText,          label: 'Reports' },
+    { to: '/production',  icon: Building2,         label: 'Production' },
     { to: '/inventory',   icon: Package,           label: 'Inventory' },
+    { to: '/reports',     icon: FileText,          label: 'Reports' },
+    { to: '/health',      icon: Stethoscope,       label: 'Health' },
     { to: '/more',        icon: MoreHorizontal,    label: 'More' },
   ],
   manager: [
-    { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard', alertBadge: true },
+    { to: '/dashboard',   icon: LayoutDashboard,  label: 'Dashboard', alertBadge: true },
     { to: '/daily-entry', icon: PenLine,          label: 'Entry' },
-    { to: '/reports',     icon: FileText,          label: 'Reports' },
+    { to: '/production',  icon: Building2,         label: 'Production' },
     { to: '/inventory',   icon: Package,           label: 'Inventory' },
+    { to: '/reports',     icon: FileText,          label: 'Reports' },
+    { to: '/health',      icon: Stethoscope,       label: 'Health' },
     { to: '/more',        icon: MoreHorizontal,    label: 'More' },
   ],
   supervisor: [
@@ -293,19 +297,19 @@ function NavItems({ items, unreadCount, vertical = false }: {
               <>
                 <span className={`relative flex items-center justify-center transition-all ${
                   !vertical && isActive
-                    ? 'bg-primary-100 dark:bg-primary-900/50 rounded-[10px] w-14 h-7'
+                    ? 'bg-primary-100 dark:bg-primary-900/50 rounded-[10px] w-11 h-7'
                     : !vertical
-                    ? 'w-14 h-7'
+                    ? 'w-11 h-7'
                     : ''
                 }`}>
-                  <Icon className={`w-6 h-6 ${isActive && !vertical ? 'stroke-[2.5]' : ''}`} />
+                  <Icon className={`${vertical ? 'w-6 h-6' : 'w-[22px] h-[22px]'} ${isActive && !vertical ? 'stroke-[2.5]' : ''}`} />
                   {alertBadge && unreadCount > 0 && (
-                    <span className="absolute -top-0.5 right-1 bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
+                    <span className="absolute -top-0.5 right-0.5 bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
                       {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
                 </span>
-                <span className={vertical ? 'text-sm font-medium' : `text-[10px] font-medium leading-none ${isActive ? 'font-semibold' : ''}`}>
+                <span className={vertical ? 'text-sm font-medium' : `w-full truncate px-0.5 text-center text-[10px] font-medium leading-none ${isActive ? 'font-semibold' : ''}`}>
                   {label}
                 </span>
               </>

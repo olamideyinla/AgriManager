@@ -1,5 +1,6 @@
 import { useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft } from 'lucide-react'
 import { useAuthStore } from '../../stores/auth-store'
 import { db } from '../../core/database/db'
@@ -175,6 +176,37 @@ export default function OnboardingWizard() {
 
   const stepRef = useRef<StepHandle>(null)
 
+  // Is the farm already set up (has at least one house/pen)? If so, this is an
+  // "add production units" flow — the farm already exists, so skip the Farm step.
+  // Creating ADDITIONAL farms is a plan-gated action that lives in Settings →
+  // Farm Locations, never here.
+  const farmReady = useLiveQuery(async () => {
+    if (!appUser) return undefined
+    const locs = await db.farmLocations.where('organizationId').equals(appUser.organizationId).toArray()
+    const locIds = new Set(locs.map(l => l.id))
+    const infras = await db.infrastructures.toArray()
+    return infras.some(i => locIds.has(i.farmLocationId))
+  }, [appUser])
+  const addMode = farmReady === true
+
+  // In add-units mode, never land on the Farm step (0) — jump straight to
+  // Infrastructure. Runs once when we learn the farm is already set up.
+  useEffect(() => {
+    if (addMode && useWizardStore.getState().currentStep === 0) {
+      useWizardStore.getState().goTo(1)
+    }
+  }, [addMode])
+
+  // Steps shown in the indicator — the Farm step is hidden in add-units mode.
+  const indicatorLabels = addMode ? STEP_LABELS.slice(1) : STEP_LABELS
+  const indicatorStep = addMode ? Math.max(0, currentStep - 1) : currentStep
+
+  const handleBack = () => {
+    // From the first visible step in add-units mode, exit rather than reveal Farm.
+    if (addMode && currentStep === 1) { navigate(-1); return }
+    back()
+  }
+
   // Pre-fill from existing DB data on first render (only if fields are empty)
   useEffect(() => {
     if (!appUser) return
@@ -248,7 +280,7 @@ export default function OnboardingWizard() {
   if (isComplete) {
     return (
       <div className="h-dvh flex flex-col bg-white">
-        <StepIndicator currentStep={4} steps={STEP_LABELS} />
+        <StepIndicator currentStep={indicatorLabels.length - 1} steps={indicatorLabels} />
         <div className="flex-1 overflow-y-auto">
           <Step5Complete />
         </div>
@@ -256,10 +288,13 @@ export default function OnboardingWizard() {
     )
   }
 
+  // Avoid flashing the Farm step before we know whether this is add-units mode.
+  if (farmReady === undefined) return <div className="h-dvh bg-white" />
+
   return (
     <div className="h-dvh flex flex-col bg-white">
-      {/* Exit button shown only on step 0 */}
-      {currentStep === 0 && (
+      {/* Exit affordance on the first visible step */}
+      {(currentStep === 0 || (addMode && currentStep === 1)) && (
         <div className="flex items-center px-3 pt-safe-top pt-2">
           <button
             type="button"
@@ -271,11 +306,11 @@ export default function OnboardingWizard() {
           </button>
         </div>
       )}
-      <StepIndicator currentStep={currentStep} steps={STEP_LABELS} />
+      <StepIndicator currentStep={indicatorStep} steps={indicatorLabels} />
 
       {/* Step content */}
       <div className="flex-1 overflow-y-auto">
-        {currentStep === 0 && (
+        {currentStep === 0 && !addMode && (
           <Step1Farm ref={stepRef} onComplete={handleStep1Complete} />
         )}
         {currentStep === 1 && (
@@ -302,7 +337,7 @@ export default function OnboardingWizard() {
         <WizardNavButtons
           currentStep={currentStep}
           totalSteps={STEP_LABELS.length}
-          onBack={back}
+          onBack={handleBack}
           onNext={handleNext}
           onSkip={handleSkip}
           canSkip={currentStep === 2 || currentStep === 3}
