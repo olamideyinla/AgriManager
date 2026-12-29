@@ -114,3 +114,100 @@ export async function reconcilePhantomOrg(userId: string): Promise<PhantomHealRe
 
   return { healed: true, from: localOrgId, to: serverOrgId, rekeyed }
 }
+
+// Chain tables whose 42501 means an enterprise/record couldn't attach server-side.
+const CHAIN_RLS_TABLES = new Set([
+  'enterpriseInstances', 'layerDailyRecords', 'broilerDailyRecords', 'cattleDailyRecords',
+  'fishDailyRecords', 'pigDailyRecords', 'rabbitDailyRecords', 'customAnimalDailyRecords',
+  'cropActivityRecords',
+])
+
+const DAILY_RECORD_TABLES = [
+  'layerDailyRecords', 'broilerDailyRecords', 'cattleDailyRecords', 'fishDailyRecords',
+  'pigDailyRecords', 'rabbitDailyRecords', 'customAnimalDailyRecords', 'cropActivityRecords',
+]
+
+export interface ChainRecoverResult {
+  recovered: boolean
+  requeued?: number
+}
+
+/**
+ * Recover enterprises/records that the server rejects with 42501 even though the
+ * org, role and farm chain are valid — i.e. the enterprise's infrastructure (or
+ * its farm location) never actually reached the server, so the
+ * `infrastructure_id IN (… farm_locations WHERE organization_id = get_user_org_id())`
+ * check fails. Re-queues the WHOLE local chain (farm locations → infrastructures →
+ * enterprises → daily records) so the foundation re-pushes first (in SYNC_ORDER)
+ * and the dependent rows then pass. Upserts are idempotent, so rows already on the
+ * server are harmless no-ops; the genuinely-missing ones get created.
+ *
+ * Gated on an actual 42501 against a chain table, so it never churns for a
+ * healthy device. Idempotent — once the data lands the problems clear and it
+ * stops firing.
+ */
+export async function recoverRlsBlockedChain(userId: string): Promise<ChainRecoverResult> {
+  // Only act if something is genuinely RLS-blocked on a chain table.
+  let problems: { id: string; tableName: string; code?: string }[]
+  try {
+    problems = await db.syncProblems.toArray()
+  } catch {
+    return { recovered: false }
+  }
+  const hasChainRls = problems.some(p => p.code === '42501' && CHAIN_RLS_TABLES.has(p.tableName))
+  if (!hasChainRls) return { recovered: false }
+
+  const user = await db.appUsers.get(userId)
+  if (!user) return { recovered: false }
+  const orgId = user.organizationId
+
+  const ts = new Date().toISOString()
+  let requeued = 0
+  const clearProblem = async (tableName: string, id: string) => {
+    await db.syncProblems.delete(`${tableName}:${id}`)
+  }
+
+  // Foundation: re-push every farm location + infrastructure of this org, so a
+  // missing one lands before the enterprises that depend on it.
+  const locs = await db.farmLocations.where('organizationId').equals(orgId).toArray()
+  const locIds = new Set(locs.map(l => l.id))
+  for (const l of locs) {
+    await db.farmLocations.update(l.id, { syncStatus: 'pending', updatedAt: ts })
+    await clearProblem('farmLocations', l.id)
+    requeued++
+  }
+  const allInfra = await db.infrastructures.toArray()
+  const orgInfra = allInfra.filter(i => locIds.has(i.farmLocationId as string))
+  const orgInfraIds = new Set(orgInfra.map(i => i.id))
+  for (const i of orgInfra) {
+    await db.infrastructures.update(i.id as string, { syncStatus: 'pending', updatedAt: ts })
+    await clearProblem('infrastructures', i.id as string)
+    requeued++
+  }
+
+  // Enterprises under this org's infrastructure → re-push.
+  const allEnt = await db.enterpriseInstances.toArray()
+  const orgEnt = allEnt.filter(e => orgInfraIds.has(e.infrastructureId as string))
+  const orgEntIds = new Set(orgEnt.map(e => e.id))
+  for (const e of orgEnt) {
+    await db.enterpriseInstances.update(e.id as string, { syncStatus: 'pending', updatedAt: ts })
+    await clearProblem('enterpriseInstances', e.id as string)
+    requeued++
+  }
+
+  // Daily records belonging to those enterprises → re-push.
+  for (const tableName of DAILY_RECORD_TABLES) {
+    const t = table(tableName)
+    if (!t) continue
+    const rows = await t.toArray()
+    for (const r of rows) {
+      if (orgEntIds.has(r.enterpriseInstanceId as string) && r.syncStatus !== 'synced') {
+        await t.put({ ...r, syncStatus: 'pending', updatedAt: ts })
+        await clearProblem(tableName, r.id as string)
+        requeued++
+      }
+    }
+  }
+
+  return { recovered: true, requeued }
+}

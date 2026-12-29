@@ -5,7 +5,7 @@ import { db } from '../core/database/db'
 import { seedInitialData } from '../core/database/seed'
 import { cancelDebouncedPush } from '../core/sync/sync-triggers'
 import { ensureOrgBootstrapped } from '../core/sync/org-bootstrap'
-import { reconcilePhantomOrg } from '../core/sync/phantom-org-heal'
+import { reconcilePhantomOrg, recoverRlsBlockedChain } from '../core/sync/phantom-org-heal'
 import { syncEngine } from '../core/sync/sync-engine'
 import { toSupabaseRecord } from '../core/sync/table-config'
 import { nowIso } from '../shared/types/base'
@@ -92,6 +92,15 @@ async function bootstrapAndSync(userId: string): Promise<void> {
       console.warn(`[auth] healed phantom org ${heal.from} → ${heal.to} (${heal.rekeyed} rows re-keyed)`)
       const fresh = await loadAppUser(userId)
       if (fresh) useAuthStore.setState({ appUser: fresh })
+      syncEngine.fullSync().catch(console.error)
+      return
+    }
+    // Recover enterprises/records the server rejects (42501) because their farm
+    // chain never fully reached the server — re-queue the whole chain so the
+    // foundation re-pushes first and the dependent rows then pass.
+    const chain = await recoverRlsBlockedChain(userId).catch(() => ({ recovered: false as const }))
+    if (chain.recovered) {
+      console.warn(`[auth] re-queued RLS-blocked farm chain (${chain.requeued} rows)`)
       syncEngine.fullSync().catch(console.error)
       return
     }

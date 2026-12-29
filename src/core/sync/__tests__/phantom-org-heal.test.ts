@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { db } from '../../database/db'
-import { reconcilePhantomOrg } from '../phantom-org-heal'
+import { reconcilePhantomOrg, recoverRlsBlockedChain } from '../phantom-org-heal'
 import {
   createOrganization, createFarmLocation, createInfrastructure,
   createEnterpriseInstance, createLayerDailyRecord, createAppUser,
@@ -94,6 +94,55 @@ describe('reconcilePhantomOrg', () => {
     const result = await reconcilePhantomOrg(userId)
     expect(result.healed).toBe(false)
     expect((await db.appUsers.get(userId))?.organizationId).toBe('org-phantom')
+  })
+
+  describe('recoverRlsBlockedChain', () => {
+    const ORG = 'org-ok'
+
+    async function seedChain(userId: string, entSync: string) {
+      const org = createOrganization({ id: ORG, name: 'My Farm' })
+      const loc = createFarmLocation(ORG, { syncStatus: 'synced' })
+      const infra = createInfrastructure(loc.id, { syncStatus: 'synced' })
+      const ent = createEnterpriseInstance(infra.id, { name: 'Flock 1', enterpriseType: 'layers', syncStatus: entSync as never })
+      const rec = createLayerDailyRecord(ent.id, { syncStatus: 'error' })
+      await db.organizations.put(org)
+      await db.farmLocations.put(loc)
+      await db.infrastructures.put(infra)
+      await db.enterpriseInstances.put(ent)
+      await db.layerDailyRecords.put(rec)
+      await db.appUsers.put(createAppUser(ORG, userId, { role: 'owner', syncStatus: 'synced' }))
+      return { org, loc, infra, ent, rec }
+    }
+
+    it('re-queues the whole chain when an enterprise is RLS-blocked (42501)', async () => {
+      const userId = 'u-chain'
+      const { loc, infra, ent, rec } = await seedChain(userId, 'error')
+      await db.syncProblems.put({
+        id: `enterpriseInstances:${ent.id}`, tableName: 'enterpriseInstances', recordId: ent.id,
+        reason: 'new row violates row-level security policy for table "enterprise_instances"',
+        code: '42501', at: new Date().toISOString(),
+      })
+
+      const result = await recoverRlsBlockedChain(userId)
+
+      expect(result.recovered).toBe(true)
+      // whole chain re-queued so the foundation re-pushes first
+      expect((await db.farmLocations.get(loc.id))?.syncStatus).toBe('pending')
+      expect((await db.infrastructures.get(infra.id))?.syncStatus).toBe('pending')
+      expect((await db.enterpriseInstances.get(ent.id))?.syncStatus).toBe('pending')
+      expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('pending')
+      // the problem is cleared so it can re-attempt
+      expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
+    })
+
+    it('is a no-op when there is no 42501 on a chain table', async () => {
+      const userId = 'u-nochain'
+      const { infra } = await seedChain(userId, 'synced')
+      const result = await recoverRlsBlockedChain(userId)
+      expect(result.recovered).toBe(false)
+      // untouched
+      expect((await db.infrastructures.get(infra.id))?.syncStatus).toBe('synced')
+    })
   })
 
   it('does not act for non-owner roles', async () => {
