@@ -97,8 +97,8 @@ const PLANS = [
     features: ['Up to 3 enterprises', 'Daily production tracking', 'Financial entry & dashboard', 'Basic inventory (10 items)', 'Critical alerts', 'CSV export', 'Offline mode', '1 user'] },
   { name: 'Pro', priceM: '$10', priceY: '$100', sub: 'Most Popular', cta: 'Get Pro', href: '/auth/signup?plan=pro', popular: true,
     features: ['Up to 10 enterprises', 'Up to 10 team members', 'Exportable PDF & CSV reports', 'Decision tools & calculators', 'Labor & payroll tracking', 'Full alert suite', 'Unlimited inventory items', 'Batch comparison analysis', 'Accounts receivable'] },
-  { name: 'X', priceM: '$150', priceY: '$1,500', sub: 'For large operations', cta: 'Get X', href: '/auth/signup?plan=x', popular: false,
-    features: ['Everything in Pro', 'Unlimited enterprises & team', 'Advanced analytics', 'Priority support'] },
+  { name: 'X', priceM: '$1,500', priceY: '$1,500', sub: 'For large operations', cta: 'Contact Us', href: '/contact', popular: false, annual: true,
+    features: ['Unlimited enterprises & locations', 'Cross-location dashboard', 'Custom report builder', 'Scheduled email reports', 'Trend forecasting & analysis', 'API access & webhooks', 'Full audit trail', 'Priority support'] },
 ]
 export function Pricing() {
   const [yearly, setYearly] = useState(false)
@@ -121,7 +121,7 @@ export function Pricing() {
                 <h3 className="text-xl font-bold">{p.name}</h3>
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${p.popular ? 'bg-ag-subtle text-ag-700' : 'bg-white/10 text-white/80'}`}>{p.sub}</span>
               </div>
-              <p className="mt-4 text-4xl font-bold">{yearly ? p.priceY : p.priceM}<span className={`text-base font-normal ${p.popular ? 'text-ag-body' : 'text-white/60'}`}>{p.name === 'Free' ? '' : yearly ? '/yr' : '/mo'}</span></p>
+              <p className="mt-4 text-4xl font-bold">{yearly ? p.priceY : p.priceM}<span className={`text-base font-normal ${p.popular ? 'text-ag-body' : 'text-white/60'}`}>{p.name === 'Free' ? '' : p.annual ? '/yr' : yearly ? '/yr' : '/mo'}</span></p>
               <ul className="mt-6 flex-1 space-y-2.5 text-sm">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2"><Check size={16} className={`mt-0.5 shrink-0 ${p.popular ? 'text-ag-600' : 'text-ag-200'}`} />{f}</li>
