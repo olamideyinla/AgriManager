@@ -1,0 +1,25 @@
+/* Homepage-only styling that can't be expressed as a single Tailwind utility. */
+
+/* The reference hero/CTA sky gradient, reproduced exactly. */
+.hero-sky {
+  background:
+    radial-gradient(38% 46% at 50% 26%, #fff 30%, #0000),
+    radial-gradient(30% 44% at 4% 92%, #3f8f689e, #0000),
+    radial-gradient(30% 48% at 97% 84%, #3f8f6894, #0000),
+    radial-gradient(42% 50% at 8% 30%, #cfe9f8, #0000),
+    radial-gradient(42% 50% at 94% 26%, #d3ebf7, #0000),
+    linear-gradient(#f6fbfd, #dff1e7);
+}
+
+/* Scroll-reveal (one-way). Respects reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .ag-reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .ag-reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+}
