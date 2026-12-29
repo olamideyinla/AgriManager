@@ -10,6 +10,7 @@ import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useEffectiveAppUser } from '../../shared/hooks/useEffectiveUser'
 import { useUIStore } from '../../stores/ui-store'
+import { useSyncStore } from '../../stores/sync-store'
 import { db } from '../../core/database/db'
 import { useTodayEntryStatus } from '../../core/database/hooks/use-daily-records'
 import { useMonthlyFinancials } from '../../core/database/hooks/use-financials'
@@ -277,6 +278,9 @@ export default function DashboardPage() {
   const navigate = useNavigate()
   const userId   = useAuthStore(s => s.user?.id)
   const isOnline = useUIStore(s => s.isOnline)
+  // Accurate across ALL synced tables (RC-8): the engine's live pending count,
+  // not the 5-table subset the dashboard query happens to look at.
+  const pendingAll = useSyncStore(s => s.pendingCount)
 
   const data        = useDashboardData(userId)
   const alertCounts = useAlertCounts(userId)
@@ -357,7 +361,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-2.5">
-            <SyncPill pendingSync={data?.pendingSync ?? 0} isOnline={isOnline} />
+            <SyncPill pendingSync={Math.max(pendingAll, data?.pendingSync ?? 0)} isOnline={isOnline} />
             <button
               onClick={() => navigate('/alerts')}
               aria-label="Alerts"
