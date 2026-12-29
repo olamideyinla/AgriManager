@@ -319,7 +319,7 @@ export default function DashboardPage() {
         {data?.items && data.items.length > 0 && (
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Production</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Production Units</p>
               {(appUser?.role === 'owner' || appUser?.role === 'manager') && (
                 <button
                   onClick={() => navigate('/farm-setup')}
