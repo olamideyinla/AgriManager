@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import { Bell, TrendingUp, ShoppingCart, CreditCard, Package, BarChart3, CheckCircle, Clock, Stethoscope, Users2, ClipboardList, Wrench } from 'lucide-react'
+import { Bell, TrendingUp, ShoppingCart, CreditCard, Package, BarChart3, CheckCircle, Clock, Stethoscope, Users2, ClipboardList, Wrench, Plus } from 'lucide-react'
 import { format } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useEffectiveAppUser } from '../../shared/hooks/useEffectiveUser'
@@ -318,7 +318,17 @@ export default function DashboardPage() {
         {/* Enterprise key metrics */}
         {data?.items && data.items.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Production</p>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Production</p>
+              {(appUser?.role === 'owner' || appUser?.role === 'manager') && (
+                <button
+                  onClick={() => navigate('/farm-setup')}
+                  className="flex items-center gap-1 text-xs font-semibold text-primary-600 active:scale-95"
+                >
+                  <Plus size={14} /> Add
+                </button>
+              )}
+            </div>
             <div className="space-y-2">
               {data.items.map(({ enterprise, dayOfCycle, latestRecord }) => {
                 const stock = stockLabel(enterprise)

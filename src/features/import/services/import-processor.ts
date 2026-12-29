@@ -80,7 +80,12 @@ export async function processSetupImport(
   const existingAnimals = allAnimals.filter(a => a.organizationId === orgId)
 
   for (const loc of existingLocs) locationNameToId.set(loc.name.toLowerCase(), loc.id)
-  for (const inf of existingInfra) infraNameToId.set(inf.name.toLowerCase(), inf.id)
+  // Only index infrastructures that belong to THIS org, so an enterprise can
+  // never be linked to another org's house (which would fail RLS on sync).
+  const existingOrgLocIds = new Set(existingLocs.map(l => l.id))
+  for (const inf of existingInfra) {
+    if (existingOrgLocIds.has(inf.farmLocationId)) infraNameToId.set(inf.name.toLowerCase(), inf.id)
+  }
   for (const ent of existingEnts) entNameToId.set(ent.name.toLowerCase(), ent.id)
 
   const existingInvByKey = new Map(existingInvItems.map(i => [`${i.name.toLowerCase()}|${i.category}`, i]))
@@ -210,6 +215,13 @@ export async function processSetupImport(
       }
     }
 
+    // Fallback house for enterprises whose infrastructureName doesn't resolve.
+    // An enterprise MUST reference a real house in this org, or it can neither
+    // sync (RLS rejects it → 42501) nor display (it's not in the farm→house
+    // chain). infraNameToId now holds only this org's houses (existing +
+    // imported), so the first one is always a safe default.
+    const fallbackInfraId = infraNameToId.size > 0 ? [...infraNameToId.values()][0] : undefined
+
     for (const row of allowed) {
       const name = row['name'] as string
       const infraName = (row['infrastructureName'] as string | null)?.toLowerCase()
@@ -222,17 +234,24 @@ export async function processSetupImport(
         continue
       }
 
-      const infrastructureId = (infraName && infraNameToId.get(infraName)) ?? undefined
+      const matchedInfraId = infraName ? infraNameToId.get(infraName) : undefined
+      const infrastructureId = matchedInfraId ?? fallbackInfraId
 
       if (!infrastructureId) {
-        result.warnings.push(`Production unit "${name}": infrastructure "${row['infrastructureName']}" not found — created without infrastructure link`)
+        // No house exists to attach to — skip rather than create an orphaned,
+        // unsyncable record.
+        result.errors.push(`Production unit "${name}": no house/pen found to attach to — skipped. Add infrastructure first, then re-import.`)
+        continue
+      }
+      if (infraName && !matchedInfraId) {
+        result.warnings.push(`Production unit "${name}": house "${row['infrastructureName']}" not found — attached to an existing house instead.`)
       }
 
       const id = newId()
       try {
         await db.enterpriseInstances.add({
           id,
-          infrastructureId: infrastructureId ?? '',
+          infrastructureId,
           enterpriseType: row['enterpriseType'] as any,
           name,
           startDate: row['startDate'] as string,
