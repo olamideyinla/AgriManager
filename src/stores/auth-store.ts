@@ -5,6 +5,7 @@ import { db } from '../core/database/db'
 import { seedInitialData } from '../core/database/seed'
 import { cancelDebouncedPush } from '../core/sync/sync-triggers'
 import { ensureOrgBootstrapped } from '../core/sync/org-bootstrap'
+import { reconcilePhantomOrg } from '../core/sync/phantom-org-heal'
 import { syncEngine } from '../core/sync/sync-engine'
 import { toSupabaseRecord } from '../core/sync/table-config'
 import { nowIso } from '../shared/types/base'
@@ -83,6 +84,17 @@ async function loadAppUser(userId: string): Promise<AppUser | null> {
  */
 async function bootstrapAndSync(userId: string): Promise<void> {
   try {
+    // First, heal a phantom org if this device has one (local org id ≠ the real
+    // server org id → its data is RLS-rejected and trapped locally). Re-keys the
+    // local data onto the real org and re-queues it so the next sync lands it.
+    const heal = await reconcilePhantomOrg(userId).catch(() => ({ healed: false as const }))
+    if (heal.healed) {
+      console.warn(`[auth] healed phantom org ${heal.from} → ${heal.to} (${heal.rekeyed} rows re-keyed)`)
+      const fresh = await loadAppUser(userId)
+      if (fresh) useAuthStore.setState({ appUser: fresh })
+      syncEngine.fullSync().catch(console.error)
+      return
+    }
     if (await ensureOrgBootstrapped(userId)) {
       syncEngine.fullSync().catch(console.error)
     }
