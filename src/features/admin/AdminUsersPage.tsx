@@ -36,6 +36,19 @@ type RegisteredUserRow = {
   enterprises_count: number
 }
 
+type SyncHealthRow = {
+  user_id: string
+  email: string | null
+  full_name: string | null
+  organization_name: string | null
+  last_sync_at: string | null
+  pending_count: number
+  problem_count: number
+  last_problem_reason: string | null
+  last_problem_table: string | null
+  updated_at: string
+}
+
 type Engagement = 'active' | 'recent' | 'dormant' | 'never'
 
 /** How recently the user actually used the app, from their last sign-in. */
@@ -235,6 +248,7 @@ export default function AdminUsersPage() {
   const signOut = useAuthStore(s => s.signOut)
 
   const [users, setUsers]         = useState<RegisteredUserRow[]>([])
+  const [syncHealth, setSyncHealth] = useState<SyncHealthRow[]>([])
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState<string | null>(null)
   const [search, setSearch]       = useState('')
@@ -256,6 +270,14 @@ export default function AdminUsersPage() {
         if (err) { setError(err.message); setLoading(false); return }
         setUsers((data as RegisteredUserRow[]) ?? [])
         setLoading(false)
+      })
+
+    // Sync-health beacons (best-effort; missing RPC/table shouldn't break the page)
+    supabase
+      .rpc('admin_list_sync_health')
+      .then(({ data, error: err }) => {
+        if (cancelled || err) return
+        setSyncHealth((data as SyncHealthRow[]) ?? [])
       })
 
     return () => { cancelled = true }
@@ -363,6 +385,46 @@ export default function AdminUsersPage() {
                 They registered but their profile never reached the server — their farm data may be local-only on their device.
                 This usually points at the org bootstrap / sync path, not visibility.
               </p>
+            </div>
+          </div>
+        )}
+
+        {/* Sync health — users with records the server rejected or still pending */}
+        {syncHealth.some(h => h.problem_count > 0) && (
+          <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
+              <CloudOff size={16} className="text-red-500" />
+              <p className="text-sm font-semibold text-gray-800">
+                Sync health · {syncHealth.filter(h => h.problem_count > 0).length} need attention
+              </p>
+            </div>
+            <div className="divide-y divide-gray-50">
+              {syncHealth.filter(h => h.problem_count > 0).map(h => (
+                <div key={h.user_id} className="px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-800 truncate">
+                        {h.full_name || h.email || h.user_id}
+                      </p>
+                      <p className="text-xs text-gray-400 truncate">
+                        {h.email}{h.organization_name ? ` · ${h.organization_name}` : ''}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs font-semibold text-red-600 bg-red-50 rounded-full px-2 py-0.5">
+                      {h.problem_count} stuck
+                    </span>
+                  </div>
+                  {h.last_problem_reason && (
+                    <p className="text-[11px] text-amber-700 mt-1 line-clamp-2">
+                      {h.last_problem_table ? `${h.last_problem_table}: ` : ''}{h.last_problem_reason}
+                    </p>
+                  )}
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    Last sync {h.last_sync_at ? new Date(h.last_sync_at).toLocaleString() : 'never'}
+                    {h.pending_count > 0 ? ` · ${h.pending_count} pending` : ''}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         )}
