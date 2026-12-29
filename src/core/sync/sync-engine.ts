@@ -19,9 +19,34 @@ const PULL_PAGE_SIZE = 500
 // already broken server-side (the parent isn't there), so nulling it lets the
 // row sync instead of staying "stuck" forever. Only list FKs that are nullable
 // in the schema AND optional in the app model.
+// constraint = the `<column>_fkey` suffix of the Postgres FK (matched against the
+// error text); field = the camelCase column on the local record to null. Only
+// columns that are OPTIONAL in the model (nullable in the schema) are listed —
+// never a required FK, whose absence should stay quarantined for the user to fix.
 const OPTIONAL_FK_REPAIRS: Partial<Record<SyncTableName, { constraint: string; field: string }[]>> = {
   inventoryTransactions: [
     { constraint: 'enterprise_instance_id_fkey', field: 'enterpriseInstanceId' },
+    { constraint: 'supplier_id_fkey',            field: 'supplierId' },
+  ],
+  financialTransactions: [
+    { constraint: 'enterprise_instance_id_fkey', field: 'enterpriseInstanceId' },
+    { constraint: 'counterparty_id_fkey',        field: 'counterpartyId' },
+  ],
+  recurringTransactions: [
+    { constraint: 'enterprise_instance_id_fkey', field: 'enterpriseInstanceId' },
+  ],
+  purchaseOrders: [
+    { constraint: 'supplier_id_fkey',            field: 'supplierId' },
+  ],
+  purchaseOrderItems: [
+    { constraint: 'inventory_item_id_fkey',      field: 'inventoryItemId' },
+  ],
+  animalRecords: [
+    { constraint: 'sire_id_fkey',                field: 'sireId' },
+    { constraint: 'dam_id_fkey',                 field: 'damId' },
+  ],
+  reproductiveEvents: [
+    { constraint: 'animal_id_fkey',              field: 'animalId' },
   ],
 }
 
