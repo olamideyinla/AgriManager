@@ -1,7 +1,8 @@
 import type { ComponentType } from 'react'
 import { renderToString } from 'react-dom/server'
 import { StaticRouter, Routes, Route } from 'react-router-dom'
-import LandingPage from '../features/landing/LandingPage'
+import HomePage from '../features/landing/home/HomePage'
+import HowItWorksPage from '../features/landing/home/HowItWorksPage'
 import PrivacyPage from '../features/landing/PrivacyPage'
 import TermsPage from '../features/landing/TermsPage'
 import ContactPage from '../features/landing/ContactPage'
@@ -31,11 +32,12 @@ import { ARTICLES, nonEmptyCategories } from '../features/blog/content'
  * StaticRouter would leave params empty.
  */
 const PAGES: Record<string, { pattern: string; Component: ComponentType }> = {
-  '/':                     { pattern: '/',                 Component: LandingPage },
+  '/':                     { pattern: '/',                 Component: HomePage },
   '/privacy':              { pattern: '/privacy',          Component: PrivacyPage },
   '/terms':                { pattern: '/terms',            Component: TermsPage },
   '/contact':              { pattern: '/contact',          Component: ContactPage },
   '/features':             { pattern: '/features',         Component: FeaturesPage },
+  '/how-it-works':         { pattern: '/how-it-works',     Component: HowItWorksPage },
   '/about':                { pattern: '/about',            Component: AboutPage },
   '/pricing':              { pattern: '/pricing',          Component: PricingPage },
   '/demo':                 { pattern: '/demo',             Component: DemoPage },

@@ -16,6 +16,7 @@ import { ARTICLES, nonEmptyCategories } from '../features/blog/content'
 // tree the prerender produced, so hydrateRoot adopts the DOM instead of repainting
 // it — collapsing the hero-H1 LCP toward FCP.
 import HomePage from '../features/landing/home/HomePage'
+import HowItWorksPage from '../features/landing/home/HowItWorksPage'
 import PrivacyPage from '../features/landing/PrivacyPage'
 import TermsPage from '../features/landing/TermsPage'
 import ContactPage from '../features/landing/ContactPage'
@@ -46,6 +47,7 @@ export default function MarketingApp() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/solutions/:slug" element={<SolutionPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/pricing" element={<PricingPage />} />
