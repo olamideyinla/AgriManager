@@ -42,6 +42,19 @@ export interface SyncMeta {
   lastSyncedAt: string  // ISO 8601
 }
 
+// A record the server permanently rejected (bad FK / RLS / constraint / schema).
+// Quarantined so it can't jam the rest of sync; surfaced on /sync for the user to
+// retry or remove.
+export interface SyncProblem {
+  id: string            // `${tableName}:${recordId}`
+  tableName: string
+  recordId: string
+  reason: string        // human-readable error text
+  code?: string         // postgres error code if present (e.g. 42501, 22P02)
+  label?: string        // best-effort description of the record
+  at: string            // ISO 8601
+}
+
 export class AgriDatabase extends Dexie {
   organizations!: EntityTable<Organization, 'id'>
   farmLocations!: EntityTable<FarmLocation, 'id'>
@@ -64,6 +77,7 @@ export class AgriDatabase extends Dexie {
   conflicts!: EntityTable<ConflictRecord, 'id'>
   auditLog!: EntityTable<AuditRecord, 'id'>
   syncMeta!: EntityTable<SyncMeta, 'tableName'>
+  syncProblems!: EntityTable<SyncProblem, 'id'>
   healthProtocols!: EntityTable<HealthProtocol, 'id'>
   scheduledHealthEvents!: EntityTable<ScheduledHealthEvent, 'id'>
   workers!: EntityTable<Worker, 'id'>
@@ -298,6 +312,12 @@ export class AgriDatabase extends Dexie {
         '&id, machineId, date, [machineId+date]',
       usageLogs:
         '&id, machineId, date, [machineId+date]',
+    })
+
+    // v18 — quarantine table for records the server permanently rejected
+    this.version(18).stores({
+      syncProblems:
+        '&id, tableName, recordId, at',
     })
   }
 }

@@ -27,12 +27,14 @@ interface SyncState {
   status: SyncStatus
   lastSyncTime: Date | null
   pendingCount: number
+  problemCount: number
   errors: SyncError[]
   conflicts: ConflictRecord[]
   // Actions
   setStatus: (s: SyncStatus) => void
   setLastSyncTime: (d: Date) => void
   setPendingCount: (n: number) => void
+  setProblemCount: (n: number) => void
   addError: (e: SyncError) => void
   clearErrors: () => void
   setConflicts: (c: ConflictRecord[]) => void
@@ -44,12 +46,14 @@ export const useSyncStore = create<SyncState>((set) => ({
   status: 'idle',
   lastSyncTime: null,
   pendingCount: 0,
+  problemCount: 0,
   errors: [],
   conflicts: [],
 
   setStatus: (status) => set({ status }),
   setLastSyncTime: (lastSyncTime) => set({ lastSyncTime }),
   setPendingCount: (pendingCount) => set({ pendingCount }),
+  setProblemCount: (problemCount) => set({ problemCount }),
   addError: (e) => set((s) => ({ errors: [...s.errors.slice(-19), e] })),
   clearErrors: () => set({ errors: [] }),
   setConflicts: (conflicts) => set({ conflicts }),

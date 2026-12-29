@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { RefreshCw, ChevronLeft, AlertCircle, Trash2 } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { RefreshCw, ChevronLeft, AlertCircle, AlertTriangle, RotateCcw, Trash2 } from 'lucide-react'
 import { useSyncStore } from '../../stores/sync-store'
 import { syncEngine } from '../../core/sync/sync-engine'
 import { db } from '../../core/database/db'
@@ -54,6 +55,7 @@ export default function SyncStatusPage() {
   const resolveConflict = useSyncStore((s) => s.resolveConflict)
 
   const [tableCounts, setTableCounts] = useState<TableCounts>({})
+  const problems = useLiveQuery(() => db.syncProblems.orderBy('at').reverse().toArray(), []) ?? []
 
   useEffect(() => {
     loadConflicts()
@@ -62,6 +64,17 @@ export default function SyncStatusPage() {
 
   const handleSyncNow = () => {
     syncEngine.fullSync().catch(console.error)
+  }
+
+  const handleRetry = (tableName: string, recordId: string) => {
+    syncEngine.retryProblem(tableName as SyncTableName, recordId)
+      .then(() => syncEngine.fullSync())
+      .catch(console.error)
+  }
+
+  const handleRemove = (tableName: string, recordId: string) => {
+    if (!window.confirm('Delete this record permanently? This cannot be undone.')) return
+    syncEngine.removeProblem(tableName as SyncTableName, recordId).catch(console.error)
   }
 
   return (
@@ -99,6 +112,12 @@ export default function SyncStatusPage() {
             <span className="text-gray-500">Pending records</span>
             <span className="font-medium text-gray-800">{pendingCount}</span>
           </div>
+          {problems.length > 0 && (
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-500">Needs attention</span>
+              <span className="font-medium text-amber-700">{problems.length}</span>
+            </div>
+          )}
         </div>
 
         {/* Per-table counts */}
@@ -113,6 +132,51 @@ export default function SyncStatusPage() {
                 <span className="font-medium text-yellow-700">{count}</span>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Needs attention — records the server permanently rejected */}
+        {problems.length > 0 && (
+          <div className="card">
+            <div className="flex items-start gap-2 px-4 py-2 border-b border-gray-100">
+              <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                  Needs attention ({problems.length})
+                </p>
+                <p className="text-[11px] text-gray-400 leading-snug">
+                  These records couldn't be saved to the server. Everything else synced fine.
+                  Retry, or remove if no longer needed.
+                </p>
+              </div>
+            </div>
+            <div className="divide-y divide-gray-100">
+              {problems.map((p) => (
+                <div key={p.id} className="px-4 py-3 space-y-2">
+                  <div>
+                    <p className="text-xs font-medium text-gray-700">
+                      {p.label ?? p.recordId}
+                      <span className="text-gray-400 font-normal"> · {p.tableName}</span>
+                    </p>
+                    <p className="text-[11px] text-amber-700 mt-0.5">{p.reason}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleRetry(p.tableName, p.recordId)}
+                      className="flex items-center gap-1 py-1.5 px-3 text-xs font-medium border border-primary-300 text-primary-700 rounded-lg"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Retry
+                    </button>
+                    <button
+                      onClick={() => handleRemove(p.tableName, p.recordId)}
+                      className="flex items-center gap-1 py-1.5 px-3 text-xs font-medium border border-red-300 text-red-700 rounded-lg"
+                    >
+                      <Trash2 className="w-3 h-3" /> Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

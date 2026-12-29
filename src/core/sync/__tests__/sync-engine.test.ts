@@ -15,6 +15,7 @@ const {
   mockSetStatus,
   mockSetLastSyncTime,
   mockSetPendingCount,
+  mockSetProblemCount,
   mockAddError,
 } = vi.hoisted(() => {
   const mockUpsert = vi.fn().mockResolvedValue({ error: null })
@@ -35,6 +36,7 @@ const {
     mockSetStatus: vi.fn(),
     mockSetLastSyncTime: vi.fn(),
     mockSetPendingCount: vi.fn(),
+    mockSetProblemCount: vi.fn(),
     mockAddError: vi.fn(),
   }
 })
@@ -54,6 +56,7 @@ vi.mock('../../../stores/sync-store', () => ({
       setStatus: mockSetStatus,
       setLastSyncTime: mockSetLastSyncTime,
       setPendingCount: mockSetPendingCount,
+      setProblemCount: mockSetProblemCount,
       addError: mockAddError,
     }),
   },
@@ -137,7 +140,7 @@ describe('push', () => {
     expect(layerCalls.length).toBeGreaterThanOrEqual(2)
   })
 
-  it('isolates a failing table so the rest still sync', async () => {
+  it('quarantines a permanently-rejected record so the rest still sync', async () => {
     const { org, infra } = await seedOrgHierarchy()
     await db.organizations.put({ ...org, syncStatus: 'pending' })
     const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
@@ -145,31 +148,56 @@ describe('push', () => {
     const rec = createLayerDailyRecord(ent.id, { syncStatus: 'pending' })
     await db.layerDailyRecords.put(rec)
 
-    // organizations is pushed first — fail it with a non-retryable RLS error.
-    mockUpsert.mockResolvedValueOnce({ error: { message: 'row-level security', code: '42501' } })
+    // organizations is pushed first. Fail both its bulk push and the per-record
+    // retry with a non-retryable RLS error so it gets quarantined (not retried
+    // forever, and not blocking the rest).
+    mockUpsert
+      .mockResolvedValueOnce({ error: { message: 'row-level security', code: '42501' } })
+      .mockResolvedValueOnce({ error: { message: 'row-level security', code: '42501' } })
 
     const failed = await syncEngine.pushChanges()
 
-    expect(failed).toContain('organizations')
-    expect(mockAddError).toHaveBeenCalled()
-    // organizations stays pending, but the later layer record still synced
-    expect((await db.organizations.get(org.id))?.syncStatus).toBe('pending')
+    // The table is NOT reported failed — the bad record is isolated, not blocking.
+    expect(failed).not.toContain('organizations')
+    // The org is quarantined + logged; the later layer record still synced.
+    expect((await db.organizations.get(org.id))?.syncStatus).toBe('error')
+    expect(await db.syncProblems.get(`organizations:${org.id}`)).toBeTruthy()
     expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('synced')
   })
 
-  it('fullSync sets status to "error" when upsert fails', async () => {
+  it('fullSync stays out of "error" status when a record is quarantined', async () => {
     const { infra } = await seedOrgHierarchy()
     const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
-    await db.enterpriseInstances.put(ent)
-
+    await db.enterpriseInstances.put({ ...ent, syncStatus: 'synced' })
     await db.layerDailyRecords.put(
       createLayerDailyRecord(ent.id, { syncStatus: 'pending' })
     )
 
-    mockUpsert.mockResolvedValueOnce({ error: { message: 'DB error', status: 500 } })
+    mockUpsert
+      .mockResolvedValueOnce({ error: { message: 'check violation', code: '23514' } })
+      .mockResolvedValueOnce({ error: { message: 'check violation', code: '23514' } })
     await syncEngine.fullSync()
 
-    expect(mockSetStatus).toHaveBeenCalledWith('error')
+    expect(mockSetStatus).not.toHaveBeenCalledWith('error')
+    expect(mockSetStatus).toHaveBeenCalledWith('idle')
+  })
+
+  it('retryProblem re-queues a quarantined record and clears the problem', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
+    await db.enterpriseInstances.put({ ...ent, syncStatus: 'synced' })
+    const rec = createLayerDailyRecord(ent.id, { syncStatus: 'pending' })
+    await db.layerDailyRecords.put(rec)
+
+    mockUpsert
+      .mockResolvedValueOnce({ error: { message: 'invalid uuid', code: '22P02' } })
+      .mockResolvedValueOnce({ error: { message: 'invalid uuid', code: '22P02' } })
+    await syncEngine.pushChanges()
+    expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('error')
+
+    await syncEngine.retryProblem('layerDailyRecords', rec.id)
+    expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('pending')
+    expect(await db.syncProblems.get(`layerDailyRecords:${rec.id}`)).toBeFalsy()
   })
 
   // ── Network-error classification (mobile) ────────────────────────────────────
