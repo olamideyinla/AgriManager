@@ -6,11 +6,22 @@ import {
   createEnterpriseInstance, createLayerDailyRecord, createAppUser,
 } from '../../../test-utils/test-db'
 
-// ── Supabase mock: app_users.select().eq().maybeSingle() ───────────────────────
-const { mockMaybeSingle, mockFrom } = vi.hoisted(() => {
+// ── Supabase mock ──────────────────────────────────────────────────────────────
+// app_users → .select().eq().maybeSingle(); infrastructures → .select() resolves
+// to the configured server rows.
+const { mockMaybeSingle, mockFrom, infraHolder } = vi.hoisted(() => {
   const mockMaybeSingle = vi.fn()
-  const chain = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: (...a: unknown[]) => mockMaybeSingle(...a) }
-  return { mockMaybeSingle, mockFrom: vi.fn().mockReturnValue(chain) }
+  const infraHolder: { rows: { id: string }[] } = { rows: [] }
+  const appUsersChain: Record<string, unknown> = {}
+  appUsersChain.select = () => appUsersChain
+  appUsersChain.eq = () => appUsersChain
+  appUsersChain.maybeSingle = (...a: unknown[]) => mockMaybeSingle(...a)
+  const mockFrom = vi.fn((t: string) =>
+    t === 'infrastructures'
+      ? { select: () => Promise.resolve({ data: infraHolder.rows, error: null }) }
+      : appUsersChain,
+  )
+  return { mockMaybeSingle, mockFrom, infraHolder }
 })
 vi.mock('../../config/supabase', () => ({ supabase: { from: mockFrom } }))
 
@@ -18,6 +29,7 @@ const REAL_ORG = 'org-real-server'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  infraHolder.rows = []
   mockMaybeSingle.mockResolvedValue({ data: { organization_id: REAL_ORG }, error: null })
 })
 
@@ -114,9 +126,10 @@ describe('reconcilePhantomOrg', () => {
       return { org, loc, infra, ent, rec }
     }
 
-    it('re-queues the whole chain when an enterprise is RLS-blocked (42501)', async () => {
+    it('re-queues the chain and keeps a server-confirmed infra unchanged', async () => {
       const userId = 'u-chain'
       const { loc, infra, ent, rec } = await seedChain(userId, 'error')
+      infraHolder.rows = [{ id: infra.id }] // server confirms this infra exists
       await db.syncProblems.put({
         id: `enterpriseInstances:${ent.id}`, tableName: 'enterpriseInstances', recordId: ent.id,
         reason: 'new row violates row-level security policy for table "enterprise_instances"',
@@ -126,16 +139,40 @@ describe('reconcilePhantomOrg', () => {
       const result = await recoverRlsBlockedChain(userId)
 
       expect(result.recovered).toBe(true)
-      // whole chain re-queued so it re-pushes (foundation first via SYNC_ORDER)
       expect((await db.farmLocations.get(loc.id))?.syncStatus).toBe('pending')
-      expect((await db.infrastructures.get(infra.id))?.syncStatus).toBe('pending')
-      // the unit keeps its (valid) infrastructure — no churn/re-mint
+      // infra is on the server → unit keeps it, just re-queued
       const healedEnt = await db.enterpriseInstances.get(ent.id)
       expect(healedEnt?.syncStatus).toBe('pending')
       expect(healedEnt?.infrastructureId).toBe(infra.id)
-      // daily record re-queued; problem cleared
       expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('pending')
       expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
+    })
+
+    it('re-points a unit whose infra is NOT on the server to a confirmed one', async () => {
+      const userId = 'u-repoint'
+      const org = createOrganization({ id: ORG, name: 'My Farm' })
+      const loc = createFarmLocation(ORG, { syncStatus: 'synced' })
+      const goodInfra = createInfrastructure(loc.id, { name: 'Good House', syncStatus: 'synced' })
+      const phantomInfra = createInfrastructure(loc.id, { name: 'Phantom House', syncStatus: 'synced' })
+      const ent = createEnterpriseInstance(phantomInfra.id, { name: 'Flock 1', enterpriseType: 'layers', syncStatus: 'error' })
+      await db.organizations.put(org)
+      await db.farmLocations.put(loc)
+      await db.infrastructures.bulkPut([goodInfra, phantomInfra])
+      await db.enterpriseInstances.put(ent)
+      await db.appUsers.put(createAppUser(ORG, userId, { role: 'owner', syncStatus: 'synced' }))
+      // server has only the good infra; the phantom one never landed
+      infraHolder.rows = [{ id: goodInfra.id }]
+      await db.syncProblems.put({
+        id: `enterpriseInstances:${ent.id}`, tableName: 'enterpriseInstances', recordId: ent.id,
+        reason: 'violates row-level security policy for table "enterprise_instances"',
+        code: '42501', at: new Date().toISOString(),
+      })
+
+      const result = await recoverRlsBlockedChain(userId)
+
+      expect(result.recovered).toBe(true)
+      // unit is re-pointed off the phantom infra onto the server-confirmed one
+      expect((await db.enterpriseInstances.get(ent.id))?.infrastructureId).toBe(goodInfra.id)
     })
 
     it('is a no-op when there is no 42501 on a chain table', async () => {

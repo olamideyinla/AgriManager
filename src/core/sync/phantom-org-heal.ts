@@ -185,15 +185,32 @@ export async function recoverRlsBlockedChain(userId: string): Promise<ChainRecov
     requeued++
   }
 
-  // Enterprises under this org's infrastructure → simply re-queue them (and their
-  // infra re-pushed above). Their infrastructure already exists on the server and
-  // is valid, so re-pushing the SAME record inserts cleanly. (We deliberately do
-  // NOT mint new infra here — that churned fresh houses every reload.)
+  // Ask the SERVER which infrastructures actually exist (don't trust the local
+  // "synced" flag — churn left local infra marked synced that never landed). The
+  // RLS reject means the unit's infrastructure_id isn't among these.
+  let serverInfraIds = new Set<string>()
+  try {
+    const { data, error } = await supabase.from('infrastructures').select('id')
+    if (!error && Array.isArray(data)) serverInfraIds = new Set(data.map((r) => (r as { id: string }).id))
+  } catch { /* offline — fall back to re-queue only */ }
+  // A target infra that the server confirms AND belongs to this org locally, to
+  // re-attach any unit stranded on a phantom infra.
+  const target =
+    [...serverInfraIds].find((id) => orgInfraIds.has(id)) ?? [...serverInfraIds][0]
+
+  // Enterprises under this org → re-queue, and if a unit points at an infra the
+  // SERVER doesn't have, re-point it to a confirmed one so the insert passes.
   const allEnt = await db.enterpriseInstances.toArray()
-  const orgEnt = allEnt.filter(e => orgInfraIds.has(e.infrastructureId as string))
+  const orgEnt = allEnt.filter(
+    (e) => orgInfraIds.has(e.infrastructureId as string) || e.syncStatus === 'error',
+  )
   const orgEntIds = new Set(orgEnt.map(e => e.id))
   for (const e of orgEnt) {
-    await db.enterpriseInstances.update(e.id as string, { syncStatus: 'pending', updatedAt: ts })
+    const patch: Record<string, unknown> = { syncStatus: 'pending', updatedAt: ts }
+    if (target && serverInfraIds.size > 0 && !serverInfraIds.has(e.infrastructureId as string)) {
+      patch.infrastructureId = target
+    }
+    await db.enterpriseInstances.update(e.id as string, patch)
     await clearProblem('enterpriseInstances', e.id as string)
     requeued++
   }
