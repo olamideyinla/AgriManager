@@ -13,9 +13,9 @@ type Tab = 'attendance' | 'casual' | 'payroll' | 'workers'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'attendance', label: 'Attendance' },
+  { id: 'workers',    label: 'Workers' },
   { id: 'casual',     label: 'Casual' },
   { id: 'payroll',    label: 'Payroll' },
-  { id: 'workers',    label: 'Workers' },
 ]
 
 export default function LaborHomePage() {
