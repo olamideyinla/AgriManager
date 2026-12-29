@@ -15,7 +15,7 @@ export default function Footer() {
               <span aria-hidden className="text-2xl">🌾</span>
               <span className="text-xl font-bold tracking-tight">AgriManagerX</span>
             </a>
-            <p className="mt-3 text-sm text-white/60">The operational OS for growing farms. Run your livestock, crops, inventory, and reports from one place — even offline.</p>
+            <p className="mt-3 text-sm text-white/60">The operational OS for growing farms. Run your livestock, crops, inventory, and reports from one place, even offline.</p>
             <div className="mt-4 flex gap-2">
               <a href="https://twitter.com/agrimanagerx" aria-label="X (Twitter)" className="grid size-9 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20">
                 <img src="/newhome/media/logo-x.svg" alt="" className="size-4 object-contain invert" />

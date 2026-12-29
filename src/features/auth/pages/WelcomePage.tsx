@@ -1,83 +1,62 @@
 import { useNavigate } from 'react-router-dom'
-import { Users, HardHat } from 'lucide-react'
+import { Users, HardHat, BarChart3, Wallet, WifiOff } from 'lucide-react'
+import { HERO_SKY, authPrimaryBtn, authSecondaryBtn } from '../auth-styles'
+
+const FEATURES = [
+  { icon: BarChart3, text: 'Track daily production & health' },
+  { icon: Wallet, text: 'Monitor finances and inventory' },
+  { icon: WifiOff, text: 'Works offline, syncs when connected' },
+]
 
 export default function WelcomePage() {
   const navigate = useNavigate()
 
   return (
-    <div className="h-dvh flex flex-col bg-gradient-to-b from-primary-700 to-primary-900 px-6 safe-top safe-bottom">
-      {/* Branding */}
-      <div className="flex-1 flex flex-col items-center justify-center text-center">
-        <div className="bg-white/10 rounded-3xl p-6 mb-6">
-          <span className="text-6xl leading-none" role="img" aria-label="wheat">🌾</span>
-        </div>
-        <h1 className="text-4xl font-bold text-white mb-2">AgriManagerX</h1>
-        <p className="text-primary-200 text-base">Your complete farm operations companion</p>
+    <div className="min-h-dvh overflow-y-auto safe-top safe-bottom" style={HERO_SKY}>
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-10">
+        {/* Branding */}
+        <div className="flex flex-col items-center text-center">
+          <span className="grid size-16 place-items-center rounded-3xl bg-ag-600 text-4xl shadow-lg shadow-ag-900/10" aria-hidden>🌾</span>
+          <h1 className="mt-5 text-3xl font-bold tracking-tight text-ag-ink">AgriManagerX</h1>
+          <p className="mt-1.5 text-ag-body">Your complete farm operations companion</p>
 
-        <div className="mt-10 space-y-3 text-left w-full max-w-xs">
-          {[
-            { icon: '📊', text: 'Track daily production & health' },
-            { icon: '💰', text: 'Monitor finances and inventory' },
-            { icon: '📶', text: 'Works offline, syncs when connected' },
-          ].map(f => (
-            <div key={f.text} className="flex items-center gap-3 text-white/80 text-sm">
-              <span className="text-xl">{f.icon}</span>
-              <span>{f.text}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Role sections */}
-      <div className="pb-8 space-y-3">
-
-        {/* Farm Owner */}
-        <div className="bg-white/10 rounded-2xl p-4 border border-white/20">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-7 h-7 bg-accent/20 rounded-lg flex items-center justify-center">
-              <Users size={15} className="text-accent" />
-            </div>
-            <p className="text-sm font-semibold text-white">Farm Owner</p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              className="flex-1 bg-accent text-primary-900 font-semibold rounded-xl px-4 py-3 text-sm active:opacity-80 transition-opacity"
-              onClick={() => navigate('/auth/signin')}
-            >
-              Sign In
-            </button>
-            <button
-              className="flex-1 bg-white/15 text-white font-semibold rounded-xl px-4 py-3 text-sm border border-white/30 active:bg-white/25 transition-colors"
-              onClick={() => navigate('/auth/signup')}
-            >
-              Create Account
-            </button>
+          <div className="mt-7 w-full max-w-xs space-y-2.5 text-left">
+            {FEATURES.map(f => (
+              <div key={f.text} className="flex items-center gap-3 rounded-xl border border-ag-border bg-white/70 px-3.5 py-2.5 text-sm text-ag-ink">
+                <f.icon size={18} className="shrink-0 text-ag-600" />
+                <span>{f.text}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Divider */}
-        <div className="flex items-center gap-3 px-2">
-          <div className="flex-1 h-px bg-white/20" />
-          <span className="text-white/40 text-xs font-medium">or</span>
-          <div className="flex-1 h-px bg-white/20" />
-        </div>
-
-        {/* Farm Worker */}
-        <div className="bg-white/10 rounded-2xl p-4 border border-white/20">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-7 h-7 bg-white/20 rounded-lg flex items-center justify-center">
-              <HardHat size={15} className="text-white/80" />
+        {/* Role sections */}
+        <div className="mt-9 space-y-3">
+          <div className="rounded-3xl border border-ag-border bg-white/90 p-5 shadow-sm backdrop-blur">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="grid size-7 place-items-center rounded-lg bg-ag-subtle text-ag-600"><Users size={15} /></span>
+              <p className="text-sm font-bold text-ag-ink">Farm Owner</p>
             </div>
-            <p className="text-sm font-semibold text-white">Farm Worker</p>
+            <div className="flex gap-2.5">
+              <button onClick={() => navigate('/auth/signin')} className={authPrimaryBtn}>Sign In</button>
+              <button onClick={() => navigate('/auth/signup')} className={authSecondaryBtn}>Create Account</button>
+            </div>
           </div>
-          <button
-            className="w-full bg-white/15 text-white font-semibold rounded-xl px-4 py-3 text-sm border border-white/30 active:bg-white/25 transition-colors"
-            onClick={() => navigate('/auth/accept-invite')}
-          >
-            Worker Sign In
-          </button>
-        </div>
 
+          <div className="flex items-center gap-3 px-2">
+            <div className="h-px flex-1 bg-ag-border" />
+            <span className="text-xs font-medium text-ag-body">or</span>
+            <div className="h-px flex-1 bg-ag-border" />
+          </div>
+
+          <div className="rounded-3xl border border-ag-border bg-white/90 p-5 shadow-sm backdrop-blur">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="grid size-7 place-items-center rounded-lg bg-ag-subtle text-ag-600"><HardHat size={15} /></span>
+              <p className="text-sm font-bold text-ag-ink">Farm Worker</p>
+            </div>
+            <button onClick={() => navigate('/auth/accept-invite')} className={authSecondaryBtn}>Worker Sign In</button>
+          </div>
+        </div>
       </div>
     </div>
   )

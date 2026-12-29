@@ -36,7 +36,7 @@ export function Benefits() {
       <article className="flex flex-col rounded-3xl bg-ag-subtle/60 p-6 md:p-8">
         <Eye className="mb-3 size-7 text-ag-600" />
         <h3 className="text-xl font-bold text-ag-ink">See everything, instantly</h3>
-        <p className="mt-2 max-w-md text-ag-body">Every animal, field, and bag of feed — tracked in real time, visible in one dashboard.</p>
+        <p className="mt-2 max-w-md text-ag-body">Every animal, field, and bag of feed, tracked in real time and visible in one dashboard.</p>
         <div className="mt-5 rounded-2xl border border-appc-line bg-white p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between">
             <p className="font-semibold text-appc-ink">Wanjiku Farm</p>
@@ -76,7 +76,7 @@ export function Benefits() {
         <div className="max-w-md">
           <WifiOff className="mb-3 size-7 text-ag-200" />
           <h3 className="text-xl font-bold">Works where you work</h3>
-          <p className="mt-2 text-ag-100">Full offline mode. Record in the barn or the back field — it syncs when you’re back in signal.</p>
+          <p className="mt-2 text-ag-100">Full offline mode. Record in the barn or the back field, and it syncs when you’re back in signal.</p>
         </div>
         <div className="w-full space-y-2 md:max-w-sm">
           {[['Eggs', '935 eggs'], ['Feed', '120 kg'], ['Mortality', '1 bird']].map(([t, s]) => (
@@ -100,7 +100,7 @@ const PAINS = [
   { t: "Growth that stalls because you can't measure what's working", icon: TrendingDown },
 ]
 const GAINS = [
-  { t: 'Record once, see it everywhere — backed up automatically', icon: CloudUpload, bg: 'bg-code-sky/20 text-code-sky' },
+  { t: 'Record once, see it everywhere, backed up automatically', icon: CloudUpload, bg: 'bg-code-sky/20 text-code-sky' },
   { t: 'Alerts before problems become losses', icon: Bell, bg: 'bg-code-amber/20 text-code-amber' },
   { t: 'Daily records turned into weekly insight, per enterprise', icon: LineChart, bg: 'bg-code-coral/20 text-code-coral' },
   { t: 'Clear tasks for your team instead of verbal instructions', icon: ListChecks, bg: 'bg-white/15 text-white' },
@@ -154,7 +154,7 @@ export function Problem() {
         </div>
 
         <p className="mt-10 max-w-3xl text-pretty text-lg text-ag-body">
-          Not another app for one corner of the farm — a single system connecting your animals, your fields, your stores, and your people. Simple enough for every worker. Powerful enough for the owner.
+          Not another app for one corner of the farm, but a single system connecting your animals, your fields, your stores, and your people. Simple enough for every worker. Powerful enough for the owner.
         </p>
       </div>
     </section>
@@ -168,7 +168,7 @@ const MODULES = [
   { n: '03', t: 'Machinery & Equipment', d: 'Keep machines working. Know what they cost.', icon: Wrench },
   { n: '04', t: 'Inventory & Inputs', d: 'Never run out. Never over-order. Never lose track.', icon: Package },
   { n: '05', t: 'Reporting & KPIs', d: 'Your farm’s numbers. Without the spreadsheet nights.', icon: BarChart3 },
-  { n: '06', t: 'Mobile App — Offline-First', d: 'The whole farm in your pocket. Signal or no signal.', icon: Smartphone },
+  { n: '06', t: 'Mobile App: Offline-First', d: 'The whole farm in your pocket. Signal or no signal.', icon: Smartphone },
 ]
 export function Features() {
   return (
@@ -235,7 +235,7 @@ export function EnterpriseTypes() {
         <h2 id="enterprises-title" className="max-w-2xl text-balance text-display-md font-bold tracking-tight text-ag-ink">
           Farm management software for <span className="text-ag-600">every enterprise</span>
         </h2>
-        <p className="mt-3 max-w-2xl text-lg text-ag-body">Whatever you keep, there’s a version of AgriManagerX built around it — with the records, costs, and reports that matter for your enterprise.</p>
+        <p className="mt-3 max-w-2xl text-lg text-ag-body">Whatever you keep, there’s a version of AgriManagerX built around it, with the records, costs, and reports that matter for your enterprise.</p>
 
         <div className="mt-8 flex flex-wrap justify-center gap-2.5">
           {TYPES.map((t) => (
@@ -252,7 +252,7 @@ export function EnterpriseTypes() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-xl font-bold text-ag-ink">Free farm calculators</h3>
-                <p className="mt-1 text-ag-body">FCR, profitability, egg production &amp; more — no sign-up</p>
+                <p className="mt-1 text-ag-body">FCR, profitability, egg production &amp; more. No sign-up.</p>
               </div>
               <a href="/farm-calculators" aria-label="Open calculators" className="grid size-10 shrink-0 place-items-center rounded-full bg-ag-900 text-white transition-colors hover:bg-ag-800"><ArrowRight size={18} /></a>
             </div>

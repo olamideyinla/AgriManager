@@ -5,7 +5,7 @@ import { Flag } from './Flag'
 // ── How it works ────────────────────────────────────────────────────────────────
 const STEPS = [
   { n: '1', t: 'Set Up Your Farm', time: '5 min', d: 'Add your enterprises, infrastructure, and workers.' },
-  { n: '2', t: 'Record Daily Production', time: '2 min/day', d: 'Tap a few fields each morning — livestock, feed, harvest.' },
+  { n: '2', t: 'Record Daily Production', time: '2 min/day', d: 'Tap a few fields each morning: livestock, feed, harvest.' },
   { n: '3', t: 'See Your Farm Insights', time: 'Ongoing', d: 'Reports, charts, and smart alerts in real time.' },
 ]
 export function HowItWorks() {
@@ -69,19 +69,19 @@ export function Results() {
 // ── Testimonials ────────────────────────────────────────────────────────────────
 const QUOTES = [
   {
-    q: "I have three poultry houses and a fish pond. Before AgriManagerX, I was running between notebooks and WhatsApp groups trying to keep track. Now my workers enter everything on their phones and I see it all from my office. Last month I discovered my fish pond was actually more profitable than I thought — I'm expanding it.",
-    hl: 'Last month I discovered my fish pond was actually more profitable than I thought — I\'m expanding it.',
-    n: 'Chidi O.', r: 'Mixed farm, 8,000 birds + fish pond — Ibadan, Nigeria', cc: 'Nigeria',
+    q: "I have three poultry houses and a fish pond. Before AgriManagerX, I was running between notebooks and WhatsApp groups trying to keep track. Now my workers enter everything on their phones and I see it all from my office. Last month I discovered my fish pond was actually more profitable than I thought, so I'm expanding it.",
+    hl: 'Last month I discovered my fish pond was actually more profitable than I thought, so I\'m expanding it.',
+    n: 'Chidi O.', r: 'Mixed farm, 8,000 birds + fish pond · Ibadan, Nigeria', cc: 'Nigeria',
   },
   {
     q: 'For the first time, I actually know my cost per egg. I discovered my second flock was losing money and adjusted my feed supplier.',
     hl: 'For the first time, I actually know my cost per egg.',
-    n: 'James M.', r: 'Layer farmer, 10,000 birds — Kiambu, Kenya', cc: 'Kenya',
+    n: 'James M.', r: 'Layer farmer, 10,000 birds · Kiambu, Kenya', cc: 'Kenya',
   },
   {
     q: 'I used to guess how my batches were doing. Now I see the FCR and growth curve update every day. My last batch hit an EPEF of 340.',
     hl: 'My last batch hit an EPEF of 340.',
-    n: 'Grace N.', r: 'Broiler farmer — Arusha, Tanzania', cc: 'Tanzania',
+    n: 'Grace N.', r: 'Broiler farmer · Arusha, Tanzania', cc: 'Tanzania',
   },
 ]
 
@@ -150,7 +150,7 @@ export function Pricing() {
           </div>
           <h2 className="text-display-md font-bold tracking-tight">Simple, Transparent Pricing</h2>
           <p className="mt-2 text-lg text-ag-100">Start free. Upgrade when you’re ready.</p>
-          <p className="mt-3 inline-block rounded-full bg-ag-600/40 px-3 py-1 text-sm text-ag-100">Launch Offer — 50% Off Your First Year · Prices in USD</p>
+          <p className="mt-3 inline-block rounded-full bg-ag-600/40 px-3 py-1 text-sm text-ag-100">Launch Offer: 50% Off Your First Year · Prices in USD</p>
         </div>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {PLANS.map((p) => (
@@ -178,12 +178,12 @@ export function Pricing() {
 const FAQS = [
   { q: 'Does it work without internet?', a: 'Yes. AgriManagerX is offline-first. All data is stored locally on your phone and syncs to the cloud whenever you have a connection.' },
   { q: 'What types of farming does it support?', a: 'Poultry (layers & broilers), dairy & beef cattle, fish ponds, and annual/perennial crops. More enterprise types coming soon.' },
-  { q: 'How is this different from a spreadsheet?', a: 'AgriManagerX automatically calculates your FCR, production percentages, cost per egg, and profitability — things that would take hours in Excel. It also works offline on your phone, supports multiple users entering data simultaneously, runs payroll with correct tax deductions, generates professional invoices, and produces bank-ready PDF reports. A spreadsheet does none of that.' },
+  { q: 'How is this different from a spreadsheet?', a: 'AgriManagerX automatically calculates your FCR, production percentages, cost per egg, and profitability, all of which would take hours in Excel. It also works offline on your phone, supports multiple users entering data simultaneously, runs payroll with correct tax deductions, generates professional invoices, and produces bank-ready PDF reports. A spreadsheet does none of that.' },
   { q: 'Is my farm data private and secure?', a: 'Your data is encrypted in transit and at rest. Only you and your authorized team members can access it.' },
   { q: 'Can I export my data?', a: 'Yes. All reports are exportable as PDF or CSV. You own your data and can download it any time.' },
   { q: 'How do I add team members?', a: 'From the More menu → Team. Send an invite code by SMS or WhatsApp. Workers scan a QR code or enter the code to join your farm.' },
-  { q: 'Can my workers enter data on their own phones?', a: 'Yes. On the Pro plan, you create accounts for your workers in the app. Each worker logs in on their own phone, sees only their assigned houses or ponds, and enters production data and sales directly. Every entry is timestamped with who recorded it and when. You review everything from your own device — from anywhere.' },
-  { q: 'Is this cheaper than hiring an admin assistant?', a: "Significantly. An admin assistant costs ₦50,000–₦120,000 per month. AgriManagerX Pro costs ₦15,000 per month (₦120,000 for the full year with the launch discount). That's 80–92% cheaper — and unlike an assistant, the app works 24/7, never makes calculation errors, cannot collude with workers to falsify records, and your data never walks out the door if someone resigns." },
+  { q: 'Can my workers enter data on their own phones?', a: 'Yes. On the Pro plan, you create accounts for your workers in the app. Each worker logs in on their own phone, sees only their assigned houses or ponds, and enters production data and sales directly. Every entry is timestamped with who recorded it and when. You review everything from your own device, from anywhere.' },
+  { q: 'Is this cheaper than hiring an admin assistant?', a: "Significantly. An admin assistant costs ₦50,000 to ₦120,000 per month. AgriManagerX Pro costs ₦15,000 per month (₦120,000 for the full year with the launch discount). That's 80 to 92% cheaper, and unlike an assistant, the app works 24/7, never makes calculation errors, cannot collude with workers to falsify records, and your data never walks out the door if someone resigns." },
   { q: 'What happens if I cancel my Pro plan?', a: 'Your data stays intact and you drop back to the Free tier. No data is ever deleted.' },
 ]
 export function FAQ() {
@@ -212,7 +212,7 @@ export function FinalCTA() {
     <section aria-labelledby="get-started-title" className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
       <div className="hero-sky relative isolate overflow-hidden rounded-3xl px-6 py-20 text-center md:py-28">
         <h2 id="get-started-title" className="mx-auto max-w-2xl text-balance text-display-md font-bold tracking-tight text-ag-ink">Your farm has outgrown the notebook.</h2>
-        <p className="mx-auto mt-3 max-w-xl text-lg text-ag-body">Join farms across Africa and Asia running smarter, more profitable operations — for free.</p>
+        <p className="mx-auto mt-3 max-w-xl text-lg text-ag-body">Join farms across Africa and Asia running smarter, more profitable operations, for free.</p>
         <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a href="/auth/signup" className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-ag-600 px-7 text-base font-semibold text-white hover:bg-ag-700 sm:w-auto">Get Started Free <ArrowRight size={18} /></a>
           <a href="/demo" className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-ag-200 bg-white/70 px-7 text-base font-semibold text-ag-ink hover:bg-white sm:w-auto">Book a Demo</a>

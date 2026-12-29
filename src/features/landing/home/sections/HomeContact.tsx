@@ -27,7 +27,7 @@ function validate(v: FormValues, captcha: string, expected: number): FormErrors 
   if (!v.message.trim()) e.message = 'Please enter your message'
   else if (v.message.trim().length < 10) e.message = 'Message must be at least 10 characters'
   if (!captcha.trim()) e.captcha = 'Please answer the human check'
-  else if (parseInt(captcha.trim(), 10) !== expected) e.captcha = 'Incorrect answer — try again'
+  else if (parseInt(captcha.trim(), 10) !== expected) e.captcha = 'Incorrect answer. Please try again.'
   return e
 }
 

@@ -3,12 +3,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ChevronLeft, Eye, EyeOff, Loader2, Zap, Crown, Ticket } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Zap, Crown, Ticket } from 'lucide-react'
 import { useAuthStore } from '../../../stores/auth-store'
 import { supabase } from '../../../core/config/supabase'
 import { getCurrencyConfig } from '../../../core/config/currencies'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { trackEvent } from '../../../shared/utils/analytics'
+import { AuthShell } from '../AuthShell'
+import { authInput, authPrimaryBtn } from '../auth-styles'
 
 // ── Schemas ───────────────────────────────────────────────────────────────────
 
@@ -78,10 +80,10 @@ function StepIndicator({ current, total }: { current: number; total: number }) {
           key={i}
           className={`h-2 rounded-full transition-all duration-300 ${
             i < current
-              ? 'bg-primary-500 flex-1'
+              ? 'bg-ag-600 flex-1'
               : i === current
-              ? 'bg-primary-400 flex-[2]'
-              : 'bg-gray-200 flex-1'
+              ? 'bg-ag-400 flex-[2]'
+              : 'bg-ag-border flex-1'
           }`}
         />
       ))}
@@ -194,219 +196,198 @@ export default function SignUpPage() {
 
   const stepTitles = ['Your Details', 'Your Farm', 'Set Password']
 
+  const planBadge =
+    plan === 'pro' ? <span className="inline-flex items-center gap-1 rounded-full bg-ag-subtle px-2 py-0.5 text-xs font-bold text-ag-700"><Zap size={10} /> Pro</span>
+    : plan === 'x' ? <span className="inline-flex items-center gap-1 rounded-full bg-code-amber/15 px-2 py-0.5 text-xs font-bold text-code-amber"><Crown size={10} /> X</span>
+    : null
+
   return (
-    <div className="h-dvh flex flex-col bg-white safe-top safe-bottom">
-      {/* Header */}
-      <div className="flex items-center gap-2 px-4 pt-4 pb-3">
-        <button onClick={handleBack} className="touch-target text-gray-600 rounded-lg">
-          <ChevronLeft size={24} />
-        </button>
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-gray-900">Create Account</h1>
-            {plan === 'pro' && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-primary-700 bg-primary-100 px-2 py-0.5 rounded-full">
-                <Zap size={10} /> Pro
-              </span>
-            )}
-            {plan === 'x' && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
-                <Crown size={10} /> X
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-gray-500">{stepTitles[step]}</p>
-        </div>
-      </div>
-
-      {/* Step indicator */}
-      <div className="px-6 pb-4">
-        <StepIndicator current={step} total={3} />
-        <p className="text-xs text-gray-400 mt-1.5">Step {step + 1} of 3</p>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-6">
-        {/* Error banner */}
-        {error && (
-          <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        {/* ── Step 1: Personal details ── */}
-        {step === 0 && (
-          <form onSubmit={step1Form.handleSubmit(onStep1Submit)} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-              <input
-                {...step1Form.register('fullName')}
-                type="text"
-                autoComplete="name"
-                placeholder="John Farmer"
-                className="input-base"
-              />
-              {step1Form.formState.errors.fullName && (
-                <p className="mt-1 text-xs text-red-600">{step1Form.formState.errors.fullName.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email <span className="text-red-500">*</span>
-              </label>
-              <input
-                {...step1Form.register('email')}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                className="input-base"
-              />
-              {step1Form.formState.errors.email && (
-                <p className="mt-1 text-xs text-red-600">{step1Form.formState.errors.email.message}</p>
-              )}
-            </div>
-
-            {/* Partner Code — optional */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Partner / Referral Code{' '}
-                <span className="text-gray-400 font-normal">(optional)</span>
-              </label>
-              <div className="relative">
-                <Ticket size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  {...step1Form.register('partnerCode')}
-                  type="text"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  placeholder="e.g. JOHN-NG-47"
-                  className="input-base pl-9 uppercase placeholder:normal-case"
-                  onChange={e => {
-                    step1Form.setValue('partnerCode', e.target.value.toUpperCase())
-                  }}
-                />
-              </div>
-              <p className="mt-1 text-xs text-gray-400">
-                Enter the code from the person who referred you, if any.
-              </p>
-            </div>
-
-            <button type="submit" className="btn-primary w-full mt-2">Next</button>
-          </form>
-        )}
-
-        {/* ── Step 2: Farm details ── */}
-        {step === 1 && (
-          <form onSubmit={step2Form.handleSubmit(onStep2Submit)} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Farm Name</label>
-              <input
-                {...step2Form.register('farmName')}
-                type="text"
-                placeholder="My Farm"
-                className="input-base"
-              />
-              {step2Form.formState.errors.farmName && (
-                <p className="mt-1 text-xs text-red-600">{step2Form.formState.errors.farmName.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
-              <select {...step2Form.register('country')} className="input-base">
-                <option value="">Select your country…</option>
-                {COUNTRIES.map(c => (
-                  <option key={c.code} value={c.code}>{c.name}</option>
-                ))}
-              </select>
-              {step2Form.formState.errors.country && (
-                <p className="mt-1 text-xs text-red-600">{step2Form.formState.errors.country.message}</p>
-              )}
-              {(() => {
-                const selected = step2Form.watch('country')
-                if (!selected) return null
-                const cfg = getCurrencyConfig(selected)
-                return (
-                  <p className="mt-1 text-xs text-gray-500">
-                    Currency: <span className="font-medium text-gray-700">{cfg.code} ({cfg.symbol})</span>
-                  </p>
-                )
-              })()}
-            </div>
-
-            <button type="submit" className="btn-primary w-full mt-2">Next</button>
-          </form>
-        )}
-
-        {/* ── Step 3: Password ── */}
-        {step === 2 && (
-          <form onSubmit={step3Form.handleSubmit(onStep3Submit)} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-              <div className="relative">
-                <input
-                  {...step3Form.register('password')}
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  placeholder="At least 6 characters"
-                  className="input-base pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              {step3Form.formState.errors.password && (
-                <p className="mt-1 text-xs text-red-600">{step3Form.formState.errors.password.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
-              <div className="relative">
-                <input
-                  {...step3Form.register('confirmPassword')}
-                  type={showConfirm ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  placeholder="Re-enter password"
-                  className="input-base pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-                >
-                  {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              {step3Form.formState.errors.confirmPassword && (
-                <p className="mt-1 text-xs text-red-600">{step3Form.formState.errors.confirmPassword.message}</p>
-              )}
-            </div>
-
-            <button type="submit" disabled={isLoading} className="btn-primary w-full mt-2">
-              {isLoading
-                ? <Loader2 size={20} className="mx-auto animate-spin" />
-                : 'Create Account'}
-            </button>
-          </form>
-        )}
-
-        {/* Sign in link */}
-        <div className="mt-8 text-center pb-6">
-          <span className="text-sm text-gray-500">Already have an account? </span>
-          <button
-            onClick={() => navigate('/auth/signin')}
-            className="text-sm text-primary-600 font-medium"
-          >
+    <AuthShell
+      title="Create Account"
+      subtitle={`${stepTitles[step]} · Step ${step + 1} of 3`}
+      onBack={handleBack}
+      footer={
+        <>
+          Already have an account?{' '}
+          <button onClick={() => navigate('/auth/signin')} className="font-semibold text-ag-600 hover:underline">
             Sign In
           </button>
-        </div>
+        </>
+      }
+    >
+      {/* Plan badge + step indicator */}
+      {planBadge && <div className="mb-3">{planBadge}</div>}
+      <div className="mb-6">
+        <StepIndicator current={step} total={3} />
       </div>
-    </div>
+
+      {/* Error banner */}
+      {error && (
+        <div className="mb-4 rounded-xl border border-code-coral/30 bg-code-coral/10 px-4 py-3 text-sm text-ag-ink">
+          {error}
+        </div>
+      )}
+
+      {/* ── Step 1: Personal details ── */}
+      {step === 0 && (
+        <form onSubmit={step1Form.handleSubmit(onStep1Submit)} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Full Name</label>
+            <input
+              {...step1Form.register('fullName')}
+              type="text"
+              autoComplete="name"
+              placeholder="John Farmer"
+              className={authInput}
+            />
+            {step1Form.formState.errors.fullName && (
+              <p className="mt-1 text-xs text-code-coral">{step1Form.formState.errors.fullName.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-ag-ink">
+              Email <span className="text-code-coral">*</span>
+            </label>
+            <input
+              {...step1Form.register('email')}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              className={authInput}
+            />
+            {step1Form.formState.errors.email && (
+              <p className="mt-1 text-xs text-code-coral">{step1Form.formState.errors.email.message}</p>
+            )}
+          </div>
+
+          {/* Partner Code — optional */}
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-ag-ink">
+              Partner / Referral Code{' '}
+              <span className="font-normal text-ag-body">(optional)</span>
+            </label>
+            <div className="relative">
+              <Ticket size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ag-body" />
+              <input
+                {...step1Form.register('partnerCode')}
+                type="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                placeholder="e.g. JOHN-NG-47"
+                className={`${authInput} pl-9 uppercase placeholder:normal-case`}
+                onChange={e => {
+                  step1Form.setValue('partnerCode', e.target.value.toUpperCase())
+                }}
+              />
+            </div>
+            <p className="mt-1 text-xs text-ag-body">Enter the code from the person who referred you, if any.</p>
+          </div>
+
+          <button type="submit" className={`${authPrimaryBtn} mt-2`}>Next</button>
+        </form>
+      )}
+
+      {/* ── Step 2: Farm details ── */}
+      {step === 1 && (
+        <form onSubmit={step2Form.handleSubmit(onStep2Submit)} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Farm Name</label>
+            <input
+              {...step2Form.register('farmName')}
+              type="text"
+              placeholder="My Farm"
+              className={authInput}
+            />
+            {step2Form.formState.errors.farmName && (
+              <p className="mt-1 text-xs text-code-coral">{step2Form.formState.errors.farmName.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Country</label>
+            <select {...step2Form.register('country')} className={authInput}>
+              <option value="">Select your country…</option>
+              {COUNTRIES.map(c => (
+                <option key={c.code} value={c.code}>{c.name}</option>
+              ))}
+            </select>
+            {step2Form.formState.errors.country && (
+              <p className="mt-1 text-xs text-code-coral">{step2Form.formState.errors.country.message}</p>
+            )}
+            {(() => {
+              const selected = step2Form.watch('country')
+              if (!selected) return null
+              const cfg = getCurrencyConfig(selected)
+              return (
+                <p className="mt-1 text-xs text-ag-body">
+                  Currency: <span className="font-medium text-ag-ink">{cfg.code} ({cfg.symbol})</span>
+                </p>
+              )
+            })()}
+          </div>
+
+          <button type="submit" className={`${authPrimaryBtn} mt-2`}>Next</button>
+        </form>
+      )}
+
+      {/* ── Step 3: Password ── */}
+      {step === 2 && (
+        <form onSubmit={step3Form.handleSubmit(onStep3Submit)} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Password</label>
+            <div className="relative">
+              <input
+                {...step3Form.register('password')}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                placeholder="At least 6 characters"
+                className={`${authInput} pr-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(v => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ag-body"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            {step3Form.formState.errors.password && (
+              <p className="mt-1 text-xs text-code-coral">{step3Form.formState.errors.password.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Confirm Password</label>
+            <div className="relative">
+              <input
+                {...step3Form.register('confirmPassword')}
+                type={showConfirm ? 'text' : 'password'}
+                autoComplete="new-password"
+                placeholder="Re-enter password"
+                className={`${authInput} pr-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(v => !v)}
+                aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ag-body"
+              >
+                {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            {step3Form.formState.errors.confirmPassword && (
+              <p className="mt-1 text-xs text-code-coral">{step3Form.formState.errors.confirmPassword.message}</p>
+            )}
+          </div>
+
+          <button type="submit" disabled={isLoading} className={`${authPrimaryBtn} mt-2`}>
+            {isLoading ? <Loader2 size={20} className="animate-spin" /> : 'Create Account'}
+          </button>
+        </form>
+      )}
+    </AuthShell>
   )
 }
