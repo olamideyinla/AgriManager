@@ -49,6 +49,7 @@ class SyncEngine {
       const now = new Date()
       useSyncStore.getState().setLastSyncTime(now)
       await db.syncMeta.put({ tableName: '__lastSync__', lastSyncedAt: now.toISOString() })
+      await this._reportHealth(now)
       // A per-table push/pull failure (e.g. an RLS-blocked row, or a hard query
       // error) still surfaces as an error, but the rest synced. Transient network
       // errors are handled inside _withRetry (retry/background-sync) and are NOT
@@ -324,6 +325,38 @@ class SyncEngine {
       }
     } catch {
       // Background sync not supported — silently ignore
+    }
+  }
+
+  /**
+   * Report this user's sync health to the server (counts + last problem, no
+   * record contents) so an admin can see who is stuck. Best-effort: a failure
+   * here must never affect the sync itself.
+   */
+  private async _reportHealth(syncedAt: Date): Promise<void> {
+    try {
+      const { data } = await supabase.auth.getSession()
+      const uid = data.session?.user?.id
+      if (!uid) return
+      const profile = await db.appUsers.get(uid)
+      const problems = await db.syncProblems.orderBy('at').reverse().toArray()
+      const last = problems[0]
+      await supabase.from('sync_health').upsert(
+        {
+          user_id: uid,
+          organization_id: profile?.organizationId ?? null,
+          full_name: profile?.fullName ?? null,
+          last_sync_at: syncedAt.toISOString(),
+          pending_count: useSyncStore.getState().pendingCount,
+          problem_count: problems.length,
+          last_problem_reason: last?.reason ?? null,
+          last_problem_table: last?.tableName ?? null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' },
+      )
+    } catch (err) {
+      console.warn('[SyncEngine] health report failed (non-fatal):', err)
     }
   }
 
