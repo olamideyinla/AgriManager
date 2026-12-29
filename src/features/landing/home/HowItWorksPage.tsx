@@ -11,12 +11,13 @@ import {
 import HomeNav from './HomeNav'
 import Footer from './sections/Footer'
 
-// ── The 4-step spine ────────────────────────────────────────────────────────────
+// ── The 5-step spine ────────────────────────────────────────────────────────────
 const STEPS: { n: string; icon: LucideIcon; t: string; d: string }[] = [
-  { n: '1', icon: Wrench, t: 'Set up your farm', d: 'Map your locations, houses, and production units once, then invite your team.' },
-  { n: '2', icon: PenLine, t: 'Log daily', d: 'You and your workers tap in a few numbers each day, on any phone, online or off.' },
-  { n: '3', icon: BarChart3, t: 'See it roll up', d: 'Every entry flows into live dashboards, reports, and alerts automatically.' },
-  { n: '4', icon: Lightbulb, t: 'Decide and act', d: 'Spot what is working, cut what is not, and run the whole operation from one place.' },
+  { n: '1', icon: Wrench, t: 'Set up your farm', d: 'Map your locations, houses, and production units once in a short wizard.' },
+  { n: '2', icon: Users, t: 'Add your team & roles', d: 'Invite people and give each one exactly the access their job needs.' },
+  { n: '3', icon: PenLine, t: 'Log daily', d: 'You and your workers tap in a few numbers each day, on any phone, online or off.' },
+  { n: '4', icon: Stethoscope, t: 'Stay on schedule', d: 'Keep every flock and herd on its vaccination and treatment plan.' },
+  { n: '5', icon: BarChart3, t: 'See it roll up & act', d: 'Every entry flows into live dashboards, reports, and alerts you can act on.' },
 ]
 
 // ── Roles ─────────────────────────────────────────────────────────────────────────
@@ -149,7 +150,7 @@ export default function HowItWorksPage() {
 
         {/* The spine */}
         <section className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-20 lg:px-8">
-          <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {STEPS.map((s) => (
               <li key={s.n} className="rounded-2xl border border-ag-border bg-white p-6">
                 <div className="flex items-center justify-between">
@@ -202,7 +203,7 @@ export default function HowItWorksPage() {
         {/* 2. Roles */}
         <Section
           id="roles"
-          eyebrow="Step 1 · Roles"
+          eyebrow="Step 2 · Team & roles"
           title="Give everyone exactly the access they need"
           lead="Five roles, from full control to read only. People only ever see the units they are assigned to."
         >
@@ -232,7 +233,7 @@ export default function HowItWorksPage() {
         <Section
           id="daily"
           surface
-          eyebrow="Step 2 · Log daily"
+          eyebrow="Step 3 · Log daily"
           title="A few taps a day, from everyone's phone"
           lead="Capturing data is the habit the whole system runs on, so we made it fast, guided, and hard to forget."
         >
@@ -244,7 +245,7 @@ export default function HowItWorksPage() {
         {/* 4. Health */}
         <Section
           id="health"
-          eyebrow="Step 2 · Health records"
+          eyebrow="Step 4 · Health records"
           title="Keep every flock and herd on schedule"
           lead="Vaccinations, treatments, and withdrawal periods, tracked per batch so your records stay clean and compliant."
         >
@@ -257,7 +258,7 @@ export default function HowItWorksPage() {
         <Section
           id="reports"
           surface
-          eyebrow="Step 3 · See it roll up"
+          eyebrow="Step 5 · See it roll up"
           title="Every entry becomes insight automatically"
           lead="No spreadsheets to maintain. The dashboard, reports, and alerts update themselves as data comes in."
         >
@@ -279,7 +280,7 @@ export default function HowItWorksPage() {
         {/* 6. Money & people */}
         <Section
           id="money"
-          eyebrow="Step 4 · Money & people"
+          eyebrow="Built in · Money & people"
           title="The business side, built in"
           lead="Sales, expenses, invoices, labour, and payroll all live beside your production, so profit is never a guess."
         >
