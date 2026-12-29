@@ -23,6 +23,7 @@ const {
   const mockChain = {
     select: vi.fn().mockReturnThis(),
     gt: vi.fn().mockReturnThis(),
+    gte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     range: mockRange,
     upsert: mockUpsert,
@@ -317,9 +318,129 @@ describe('push', () => {
     expect(await db.syncProblems.get(`inventoryTransactions:${txn.id}`)).toBeTruthy()
   })
 
+  // ── Id-collision self-repair (re-mint) ───────────────────────────────────────
+
+  it('re-mints a silently-dropped record (0-row upsert) under a fresh id and re-keys children', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'pending' })
+    await db.enterpriseInstances.put(ent)
+    const rec = createLayerDailyRecord(ent.id, { syncStatus: 'synced' })
+    await db.layerDailyRecords.put(rec)
+
+    // chunk upsert: no error but 0 rows persisted → individual: same → re-mint: 1 row
+    mockUpsert
+      .mockResolvedValueOnce({ error: null, count: 0 })
+      .mockResolvedValueOnce({ error: null, count: 0 })
+      .mockResolvedValue({ error: null, count: 1 })
+
+    await syncEngine.pushChanges()
+
+    // old id removed; a new synced enterprise exists under a fresh id
+    expect(await db.enterpriseInstances.get(ent.id)).toBeUndefined()
+    const all = await db.enterpriseInstances.toArray()
+    const minted = all.find(e => e.name === ent.name)
+    expect(minted).toBeDefined()
+    expect(minted?.id).not.toBe(ent.id)
+    expect(minted?.syncStatus).toBe('synced')
+    // child re-keyed to the new parent, then pushed later in the SAME run
+    // (layerDailyRecords comes after enterpriseInstances in SYNC_ORDER)
+    const childAfter = await db.layerDailyRecords.get(rec.id)
+    expect(childAfter?.enterpriseInstanceId).toBe(minted?.id)
+    expect(childAfter?.syncStatus).toBe('synced')
+  })
+
+  it('re-mints on a 42501 RLS rejection (id owned by another org)', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'pending' })
+    await db.enterpriseInstances.put(ent)
+
+    const rls = { message: 'new row violates row-level security policy for table "enterprise_instances"', code: '42501' }
+    mockUpsert
+      .mockResolvedValueOnce({ error: rls })            // chunk
+      .mockResolvedValueOnce({ error: rls })            // individual
+      .mockResolvedValue({ error: null, count: 1 })     // re-mint insert
+
+    const failed = await syncEngine.pushChanges()
+
+    expect(failed).not.toContain('enterpriseInstances')
+    expect(await db.enterpriseInstances.get(ent.id)).toBeUndefined()
+    const minted = (await db.enterpriseInstances.toArray()).find(e => e.name === ent.name)
+    expect(minted?.syncStatus).toBe('synced')
+    expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
+  })
+
+  it('re-queues a previously-quarantined 42501 record so the re-mint path can run', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'error' })
+    await db.enterpriseInstances.put(ent)
+    await db.syncProblems.put({
+      id: `enterpriseInstances:${ent.id}`, tableName: 'enterpriseInstances', recordId: ent.id,
+      reason: 'new row violates row-level security policy', code: '42501', at: new Date().toISOString(),
+    })
+
+    mockUpsert.mockResolvedValue({ error: null, count: 1 })
+    await syncEngine.pushChanges()
+
+    expect((await db.enterpriseInstances.get(ent.id))?.syncStatus).toBe('synced')
+    expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
+  })
+
+  // ── RC-6: defer children whose parent hasn't landed ───────────────────────────
+
+  it('defers a daily record whose enterprise is not yet synced (no doomed 42501)', async () => {
+    const { infra } = await seedOrgHierarchy()
+    // enterprise still pending (not on server); its daily record also pending
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'pending' })
+    await db.enterpriseInstances.put(ent)
+    const rec = createLayerDailyRecord(ent.id, { syncStatus: 'pending' })
+    await db.layerDailyRecords.put(rec)
+
+    // Enterprise push fails (RLS), so it never becomes synced this run.
+    const rls = { message: 'row-level security', code: '42501' }
+    // enterprise: chunk + individual fail; re-mint also fails → stays error.
+    mockUpsert.mockResolvedValue({ error: rls })
+
+    await syncEngine.pushChanges()
+
+    // The daily record was NOT attempted (deferred) — it stays pending, not error,
+    // and is not quarantined, because its parent enterprise isn't synced.
+    expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('pending')
+    expect(await db.syncProblems.get(`layerDailyRecords:${rec.id}`)).toBeFalsy()
+  })
+
+  it('pushes a daily record once its enterprise is synced', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'synced' })
+    await db.enterpriseInstances.put(ent)
+    const rec = createLayerDailyRecord(ent.id, { syncStatus: 'pending' })
+    await db.layerDailyRecords.put(rec)
+
+    mockUpsert.mockResolvedValue({ error: null, count: 1 })
+    await syncEngine.pushChanges()
+
+    expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('synced')
+  })
+
   // ── Network-error classification (mobile) ────────────────────────────────────
   // These are the failures that previously turned mobile dashboards red: they
   // arrive as plain objects (not TypeError) and/or use browser-specific wording.
+
+  it('treats an auth Web-Lock steal (AbortError) as transient, retries, and does not surface', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
+    await db.enterpriseInstances.put(ent)
+    await db.layerDailyRecords.put(createLayerDailyRecord(ent.id, { syncStatus: 'pending' }))
+
+    const lockErr = Object.assign(new Error("Lock broken by another request with the 'steal' option."), { name: 'AbortError' })
+    // First push throws the lock-steal; the inline retry succeeds.
+    mockUpsert.mockRejectedValueOnce(lockErr).mockResolvedValue({ error: null })
+
+    const failed = await syncEngine.pushChanges()
+
+    expect(failed).not.toContain('layerDailyRecords')
+    expect(mockAddError).not.toHaveBeenCalled()
+    expect((await db.layerDailyRecords.get((await db.layerDailyRecords.toArray())[0].id))?.syncStatus).toBe('synced')
+  })
 
   it('treats iOS Safari "Load failed" as transient — no error status', async () => {
     const { infra } = await seedOrgHierarchy()

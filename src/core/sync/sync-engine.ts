@@ -52,6 +52,66 @@ const OPTIONAL_FK_REPAIRS: Partial<Record<SyncTableName, { constraint: string; f
 
 /** Postgres foreign_key_violation. */
 const FK_VIOLATION_CODE = '23503'
+/** Postgres insufficient_privilege (RLS rejection). */
+const RLS_VIOLATION_CODE = '42501'
+
+// ── Id-collision self-repair ────────────────────────────────────────────────────
+// Offline-first ids are client-minted, so a record's id can collide with a row
+// that already exists on the server under ANOTHER account/org (classic leftover
+// of the phantom-org era: an early partial sync parked rows under an org this
+// user can no longer touch). An upsert on such an id turns into an UPDATE of an
+// invisible row → 42501 (or a silent 0-row no-op), and the record can NEVER sync
+// under its current id — so we retry it under a FRESH id and re-key its local
+// children. Identity-critical tables (organizations, appUsers) are excluded.
+const REMINT_EXCLUDED = new Set<SyncTableName>(['organizations', 'appUsers'] as SyncTableName[])
+
+// RC-6: child table → its REQUIRED parent, as { table, fk } (camelCase). Used to
+// defer a child push until its parent row is confirmed synced, so a half-pushed
+// chain (parent not yet on the server) never fires a doomed 42501 on the child.
+// Only required single-parent relationships are listed.
+const PARENT_FK_MAP: Partial<Record<SyncTableName, { table: SyncTableName; fk: string }>> = {
+  infrastructures:            { table: 'farmLocations',      fk: 'farmLocationId' },
+  enterpriseInstances:        { table: 'infrastructures',    fk: 'infrastructureId' },
+  layerDailyRecords:          { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  broilerDailyRecords:        { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  cattleDailyRecords:         { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  fishDailyRecords:           { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  pigDailyRecords:            { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  rabbitDailyRecords:         { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  customAnimalDailyRecords:   { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  cropActivityRecords:        { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  animalRecords:              { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  purchaseOrderItems:         { table: 'purchaseOrders',      fk: 'purchaseOrderId' },
+  invoiceItems:               { table: 'invoices',            fk: 'invoiceId' },
+  invoicePayments:            { table: 'invoices',            fk: 'invoiceId' },
+}
+
+/** parent table → children that reference it, as [childTable, fkField] (camelCase). */
+const CHILD_FK_MAP: Partial<Record<SyncTableName, [SyncTableName, string][]>> = {
+  farmLocations: [['infrastructures', 'farmLocationId']],
+  infrastructures: [['enterpriseInstances', 'infrastructureId']],
+  enterpriseInstances: [
+    ['layerDailyRecords', 'enterpriseInstanceId'],
+    ['broilerDailyRecords', 'enterpriseInstanceId'],
+    ['cattleDailyRecords', 'enterpriseInstanceId'],
+    ['fishDailyRecords', 'enterpriseInstanceId'],
+    ['pigDailyRecords', 'enterpriseInstanceId'],
+    ['rabbitDailyRecords', 'enterpriseInstanceId'],
+    ['customAnimalDailyRecords', 'enterpriseInstanceId'],
+    ['cropActivityRecords', 'enterpriseInstanceId'],
+    ['batchCloseouts', 'enterpriseInstanceId'],
+    ['animalRecords', 'enterpriseInstanceId'],
+    ['enterpriseBudgets', 'enterpriseInstanceId'],
+    ['reproductiveEvents', 'enterpriseInstanceId'],
+    ['withdrawalRecords', 'enterpriseInstanceId'],
+  ] as [SyncTableName, string][],
+  inventoryItems: [['inventoryTransactions', 'inventoryItemId'] as [SyncTableName, string]],
+  purchaseOrders: [['purchaseOrderItems', 'purchaseOrderId'] as [SyncTableName, string]],
+  invoices: [
+    ['invoiceItems', 'invoiceId'],
+    ['invoicePayments', 'invoiceId'],
+  ] as [SyncTableName, string][],
+}
 
 // ── Type-safe db table accessor ────────────────────────────────────────────────
 
@@ -61,6 +121,7 @@ type SyncTable = {
   get(id: string): Promise<Record<string, unknown> | undefined>
   put(record: Record<string, unknown>): Promise<string | number>
   bulkPut(records: Record<string, unknown>[]): Promise<string | number>
+  delete(id: string): Promise<void>
 }
 
 function getDbTable(name: SyncTableName): SyncTable {
@@ -79,6 +140,23 @@ class SyncEngine {
       useSyncStore.getState().setStatus('offline')
       return
     }
+    // Cross-tab mutex: two tabs syncing at once fight over supabase-js's shared
+    // auth Web-Lock ("Lock broken … 'steal'"), aborting each other's pushes so
+    // nothing ever lands. Only one tab syncs at a time; the other simply skips
+    // (its data is the same IndexedDB anyway).
+    const locks = (navigator as Navigator & { locks?: LockManager }).locks
+    if (locks?.request) {
+      await locks.request('agrimanagerx-sync', { ifAvailable: true }, async (lock) => {
+        if (!lock) return // another tab holds the sync lock
+        await this._fullSyncInner()
+      })
+      return
+    }
+    await this._fullSyncInner()
+  }
+
+  private async _fullSyncInner(): Promise<void> {
+    if (this._running) return
     this._running = true
     useSyncStore.getState().setStatus('syncing')
 
@@ -181,19 +259,48 @@ class SyncEngine {
 
     if (pendingRecords.length === 0) return
 
+    // RC-6: defer any child whose required parent isn't confirmed on the server
+    // yet. Parents push earlier in SYNC_ORDER, so by now a landed parent is local
+    // `synced`; if it isn't (failed/quarantined/missing), pushing the child would
+    // just 42501. Leave it pending — it retries next run once the parent lands.
+    const parentRel = PARENT_FK_MAP[tableName]
+    if (parentRel) {
+      const parentTable = getDbTable(parentRel.table)
+      const kept: Record<string, unknown>[] = []
+      for (const rec of pendingRecords) {
+        const parentId = rec[parentRel.fk]
+        if (parentId == null) { kept.push(rec); continue } // optional/absent FK — not our gate
+        const parent = await parentTable.get(String(parentId))
+        if (parent && parent.syncStatus === 'synced') kept.push(rec)
+        // else: defer (stays pending, not quarantined)
+      }
+      pendingRecords = kept
+      if (pendingRecords.length === 0) return
+    }
+
     const supabaseTable = TABLE_SUPABASE_NAME[tableName]
 
     for (let i = 0; i < pendingRecords.length; i += PUSH_CHUNK_SIZE) {
       const chunk = pendingRecords.slice(i, i + PUSH_CHUNK_SIZE)
       const payload = chunk.map((r) => toSupabaseRecord(r))
 
-      const { error } = await supabase
+      // count:'exact' verifies the server actually persisted the rows. An upsert
+      // whose UPDATE arm is filtered out by RLS (id collision with another org's
+      // row) affects 0 rows but returns NO error — without the count check such
+      // records were wrongly marked "synced" while never existing server-side.
+      const { error, count } = await supabase
         .from(supabaseTable)
-        .upsert(payload, { onConflict: 'id' })
+        .upsert(payload, { onConflict: 'id', count: 'exact' })
 
-      if (!error) {
+      if (!error && (count == null || count >= chunk.length)) {
         await table.bulkPut(chunk.map((r) => ({ ...r, syncStatus: 'synced' as const })))
         await db.syncProblems.bulkDelete(chunk.map((r) => `${tableName}:${String(r.id)}`))
+        continue
+      }
+
+      if (!error) {
+        // Some rows silently dropped — isolate per record (repair/re-mint there).
+        await this._pushChunkIndividually(tableName, supabaseTable, chunk)
         continue
       }
 
@@ -219,30 +326,50 @@ class SyncEngine {
   ): Promise<void> {
     const table = getDbTable(tableName)
     for (const record of chunk) {
-      const { error } = await supabase
+      const { error, count } = await supabase
         .from(supabaseTable)
-        .upsert(toSupabaseRecord(record), { onConflict: 'id' })
+        .upsert(toSupabaseRecord(record), { onConflict: 'id', count: 'exact' })
 
-      if (!error) {
+      if (!error && (count == null || count > 0)) {
         await table.put({ ...record, syncStatus: 'synced' })
         await db.syncProblems.delete(`${tableName}:${String(record.id)}`)
         continue
       }
-      if (isNetworkError(error) || isAuthError(error)) throw error
+      if (error && (isNetworkError(error) || isAuthError(error))) throw error
+
+      const silentDrop = !error // upsert "succeeded" but persisted 0 rows
 
       // Orphaned optional FK (e.g. an inventory transaction pointing at a
       // production unit that never reached the server): null the dangling link
       // and retry once before giving up, so the row syncs instead of jamming.
-      const repaired = this._repairOrphanFk(tableName, record, error)
+      const repaired = error ? this._repairOrphanFk(tableName, record, error) : null
       if (repaired) {
-        const { error: retryError } = await supabase
+        const { error: retryError, count: retryCount } = await supabase
           .from(supabaseTable)
-          .upsert(toSupabaseRecord(repaired), { onConflict: 'id' })
-        if (!retryError) {
+          .upsert(toSupabaseRecord(repaired), { onConflict: 'id', count: 'exact' })
+        if (!retryError && (retryCount == null || retryCount > 0)) {
           await table.put({ ...repaired, syncStatus: 'synced' })
           await db.syncProblems.delete(`${tableName}:${String(record.id)}`)
           continue
         }
+      }
+
+      // Id collision: the record's id already exists on the server under a row
+      // this user can't see/update (phantom-org leftovers). The upsert then
+      // either 42501s on its UPDATE arm or no-ops (0 rows). Retry under a FRESH
+      // id and re-key local children so the whole chain stays consistent.
+      const errCode =
+        error && typeof error === 'object' ? String((error as Record<string, unknown>).code ?? '') : ''
+      if (silentDrop || errCode === RLS_VIOLATION_CODE) {
+        if (await this._remintAndRetry(tableName, supabaseTable, record)) continue
+      }
+
+      if (silentDrop) {
+        await this._quarantine(tableName, record, {
+          message: 'Server did not persist this record (its id appears to belong to another account). Re-minting a new id also failed — retry later.',
+          code: 'SILENT_DROP',
+        })
+        continue
       }
 
       await this._quarantine(tableName, record, error)
@@ -271,6 +398,52 @@ class SyncEngine {
   }
 
   /**
+   * Retry a permanently-rejected record under a FRESH client-minted id.
+   *
+   * Why this is safe and correct: ids are client-generated UUIDs with no business
+   * meaning. When a record's id collides with a server row owned by another
+   * account (phantom-org leftovers), the upsert can never succeed under that id —
+   * 42501 on the UPDATE arm, or a silent 0-row no-op. A fresh id turns it into a
+   * clean INSERT, which the RLS WITH CHECK evaluates on its own merits. Local
+   * children are re-keyed to the new id and re-queued; since children come after
+   * parents in SYNC_ORDER, they push right after in the same run.
+   */
+  private async _remintAndRetry(
+    tableName: SyncTableName,
+    supabaseTable: string,
+    record: Record<string, unknown>,
+  ): Promise<boolean> {
+    if (REMINT_EXCLUDED.has(tableName)) return false
+    const oldId = String(record.id)
+    const newId = crypto.randomUUID()
+    const fresh = { ...record, id: newId, updatedAt: new Date().toISOString() }
+
+    const { error, count } = await supabase
+      .from(supabaseTable)
+      .upsert(toSupabaseRecord(fresh), { onConflict: 'id', count: 'exact' })
+    if (error || count === 0) return false
+
+    const table = getDbTable(tableName)
+    await table.put({ ...fresh, syncStatus: 'synced' })
+    await table.delete(oldId)
+    await db.syncProblems.delete(`${tableName}:${oldId}`)
+
+    // Re-key local children to the new parent id and re-queue them.
+    for (const [childTable, fkField] of CHILD_FK_MAP[tableName] ?? []) {
+      const child = getDbTable(childTable)
+      if (!child) continue
+      const rows = await child.toArray()
+      for (const row of rows) {
+        if (row[fkField] === oldId) {
+          await child.put({ ...row, [fkField]: newId, syncStatus: 'pending', updatedAt: new Date().toISOString() })
+        }
+      }
+    }
+    console.warn(`[SyncEngine] re-minted ${tableName}:${oldId} → ${newId} (id collision)`)
+    return true
+  }
+
+  /**
    * Re-queue rows quarantined for an orphaned optional FK, after nulling that
    * link. Clears "stuck" inventory transactions that reference a production unit
    * the server never received (FK 23503). Runs before each push.
@@ -283,6 +456,17 @@ class SyncEngine {
       return
     }
     for (const p of problems) {
+      // RLS-rejected / silently-dropped rows: re-queue so this push's
+      // re-mint path can retry them under a fresh id.
+      if (p.code === RLS_VIOLATION_CODE || p.code === 'SILENT_DROP') {
+        const t = getDbTable(p.tableName as SyncTableName)
+        if (!t || REMINT_EXCLUDED.has(p.tableName as SyncTableName)) continue
+        const rec = await t.get(p.recordId)
+        if (!rec) { await db.syncProblems.delete(p.id); continue }
+        await t.put({ ...rec, syncStatus: 'pending' })
+        await db.syncProblems.delete(p.id)
+        continue
+      }
       if (p.code !== FK_VIOLATION_CODE) continue
       const repairs = OPTIONAL_FK_REPAIRS[p.tableName as SyncTableName]
       if (!repairs) continue
@@ -352,11 +536,16 @@ class SyncEngine {
     let totalFetched = 0
 
     while (true) {
+      // RC-9: `.gte` (not `.gt`) so rows sharing the exact cursor timestamp are
+      // never skipped at a page/sync boundary; the secondary `.order('id')` gives
+      // a stable total order so offset paging can't drop or duplicate ties. Rows
+      // re-fetched at the boundary are idempotent (dedup by id on write below).
       const { data, error } = await supabase
         .from(supabaseTable)
         .select('*')
-        .gt('updated_at', since)
-        .order('updated_at')
+        .gte('updated_at', since)
+        .order('updated_at', { ascending: true })
+        .order('id', { ascending: true })
         .range(offset, offset + PULL_PAGE_SIZE - 1)
 
       if (error) throw error
@@ -414,8 +603,12 @@ class SyncEngine {
         await fn()
         return
       }
-      // Network error — register background sync
+      // Transient: flaky network, or the Supabase auth Web-Lock stolen by another
+      // tab mid-request (AbortError "Lock broken … 'steal'"). Retry once inline —
+      // these usually clear immediately once the lock is released — then fall back
+      // to a background sync so a transient blip never surfaces as a hard error.
       if (isNetworkError(err)) {
+        try { await fn(); return } catch { /* still failing — defer */ }
         await this._registerBackgroundSync()
         return
       }
@@ -537,7 +730,7 @@ function isNetworkError(err: unknown): boolean {
     const e = err as Record<string, unknown>
     parts.push(String(e.message ?? ''), String(e.details ?? ''), String(e.name ?? ''))
   }
-  return /failed to fetch|load failed|network\s*error|networkerror|fetch failed|network request failed|err_network|err_internet|err_connection|connection (refused|reset|closed)|timed? ?out|timeout/i
+  return /failed to fetch|load failed|network\s*error|networkerror|fetch failed|network request failed|err_network|err_internet|err_connection|connection (refused|reset|closed)|timed? ?out|timeout|aborterror|was aborted|lock broken|'steal'/i
     .test(parts.join(' '))
 }
 

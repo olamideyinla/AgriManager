@@ -7,6 +7,11 @@ import { ToastContainer } from './shared/components/ToastContainer'
 import { UpdateBanner } from './shared/components/UpdateBanner'
 import { checkSubscriptionStatus } from './core/services/subscription-checker'
 import { postDueRecurringTransactions } from './core/services/recurring-poster'
+import { attachWritePushHooks } from './core/sync/sync-triggers'
+
+// Wire local writes → debounced sync once, before any write happens, on every
+// route (not just inside the app shell). See RC-3 in the sync forensic report.
+attachWritePushHooks()
 
 export default function App() {
   const initialize     = useAuthStore(s => s.initialize)
