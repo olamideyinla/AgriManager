@@ -265,6 +265,58 @@ describe('push', () => {
     expect(await db.syncProblems.get(`inventoryTransactions:${txn.id}`)).toBeFalsy()
   })
 
+  it('nulls an orphaned counterparty on a rejected financial transaction', async () => {
+    const { org } = await seedOrgHierarchy()
+    const now = new Date().toISOString()
+    const txn = {
+      id: crypto.randomUUID(), organizationId: org.id, date: '2024-02-01',
+      type: 'expense', category: 'feed', amount: 500, paymentMethod: 'cash',
+      counterpartyId: 'missing-contact', syncStatus: 'pending', createdAt: now, updatedAt: now,
+    }
+    await db.financialTransactions.put(txn as never)
+
+    const fkErr = {
+      code: '23503',
+      message:
+        'violates foreign key constraint "financial_transactions_counterparty_id_fkey"',
+    }
+    mockUpsert
+      .mockResolvedValueOnce({ error: fkErr })
+      .mockResolvedValueOnce({ error: fkErr })
+      .mockResolvedValue({ error: null })
+
+    await syncEngine.pushChanges()
+
+    const saved = await db.financialTransactions.get(txn.id)
+    expect(saved?.syncStatus).toBe('synced')
+    expect(saved?.counterpartyId).toBeUndefined()
+    expect(saved?.amount).toBe(500) // the record itself is preserved
+  })
+
+  it('does NOT null a required FK — a missing inventory item stays quarantined', async () => {
+    const now = new Date().toISOString()
+    const txn = {
+      id: crypto.randomUUID(), inventoryItemId: 'missing-item', type: 'out', quantity: 5,
+      date: '2024-01-10', recordedBy: 'u', syncStatus: 'pending', createdAt: now, updatedAt: now,
+    }
+    await db.inventoryTransactions.put(txn as never)
+
+    const fkErr = {
+      code: '23503',
+      message:
+        'violates foreign key constraint "inventory_transactions_inventory_item_id_fkey"',
+    }
+    // bulk + per-record both fail; no repair applies (inventory_item_id is required)
+    mockUpsert.mockResolvedValue({ error: fkErr })
+
+    await syncEngine.pushChanges()
+
+    const saved = await db.inventoryTransactions.get(txn.id)
+    expect(saved?.syncStatus).toBe('error')
+    expect(saved?.inventoryItemId).toBe('missing-item') // untouched
+    expect(await db.syncProblems.get(`inventoryTransactions:${txn.id}`)).toBeTruthy()
+  })
+
   // ── Network-error classification (mobile) ────────────────────────────────────
   // These are the failures that previously turned mobile dashboards red: they
   // arrive as plain objects (not TypeError) and/or use browser-specific wording.

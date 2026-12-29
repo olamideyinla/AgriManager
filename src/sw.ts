@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching'
+import { precacheAndRoute, cleanupOutdatedCaches, matchPrecache } from 'workbox-precaching'
 import { registerRoute } from 'workbox-routing'
-import { NetworkOnly, CacheFirst } from 'workbox-strategies'
+import { NetworkOnly, CacheFirst, NetworkFirst } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
 
 declare let self: ServiceWorkerGlobalScope & {
@@ -11,6 +11,31 @@ declare let self: ServiceWorkerGlobalScope & {
 // Background Sync API types (not yet in TypeScript's standard webworker lib)
 interface SyncEvent extends ExtendableEvent { readonly tag: string; readonly lastChance: boolean }
 interface PeriodicSyncEvent extends ExtendableEvent { readonly tag: string }
+
+// Navigation documents (the prerendered marketing pages + the app shell) use
+// NetworkFirst, registered BEFORE the precache route so it wins for navigations.
+// Reason: precaching HTML meant a returning visitor was served the *previous*
+// deploy's page from cache (the old homepage), and only got the new one after the
+// SW updated on a later load. NetworkFirst fetches the freshly deployed HTML when
+// online, so the page is never stale; the precached copy is the offline fallback.
+registerRoute(
+  ({ request }: { request: Request }) => request.mode === 'navigate',
+  new NetworkFirst({
+    cacheName: 'pages',
+    networkTimeoutSeconds: 3,
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 7 }),
+      {
+        // Offline (and not yet in the runtime 'pages' cache) → serve the
+        // precached document for this URL, falling back to the homepage shell.
+        handlerDidError: async ({ request }) =>
+          (await matchPrecache(request)) ??
+          (await matchPrecache('/index.html')) ??
+          Response.error(),
+      },
+    ],
+  }),
+)
 
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()

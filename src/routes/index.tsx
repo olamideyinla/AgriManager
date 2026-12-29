@@ -28,7 +28,7 @@ const PartnerToolkitPage    = lazy(() => import('../features/partners/portal/Par
 const PartnerNetworkPage    = lazy(() => import('../features/partners/portal/PartnerNetworkPage'))
 
 // Landing pages (public)
-const LandingPage  = lazy(() => import('../features/landing/LandingPage'))
+const HomePage     = lazy(() => import('../features/landing/home/HomePage'))
 const PrivacyPage  = lazy(() => import('../features/landing/PrivacyPage'))
 const TermsPage    = lazy(() => import('../features/landing/TermsPage'))
 const ContactPage  = lazy(() => import('../features/landing/ContactPage'))
@@ -228,7 +228,7 @@ export function AppRoutes() {
           <Route path="/admin/performance"        element={<AdminRoute><AdminPartnerPerformancePage /></AdminRoute>} />
 
           {/* Landing & public pages */}
-          <Route path="/" element={<GuestRoute><LandingPage /></GuestRoute>} />
+          <Route path="/" element={<GuestRoute><HomePage /></GuestRoute>} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/contact" element={<ContactPage />} />
