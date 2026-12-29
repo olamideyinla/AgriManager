@@ -52,6 +52,7 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
         {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-6">
           <Link to="/features" className={linkCls}>Features</Link>
+          <Link to="/how-it-works" className={linkCls}>How it Works</Link>
 
           {/* Solutions dropdown */}
           <div ref={solutionsRef} className="relative">
@@ -127,6 +128,7 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
       {menuOpen && (
         <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 flex flex-col gap-4">
           <Link to="/features" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Features</Link>
+          <Link to="/how-it-works" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">How it Works</Link>
           <div>
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Solutions</p>
             <div className="flex flex-col gap-3 pl-3 border-l-2 border-primary-100">
