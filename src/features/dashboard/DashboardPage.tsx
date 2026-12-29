@@ -319,7 +319,7 @@ export default function DashboardPage() {
         {data?.items && data.items.length > 0 && (
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Enterprises</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Production</p>
               {(appUser?.role === 'owner' || appUser?.role === 'manager') && (
                 <button
                   onClick={() => navigate('/farm-setup')}
@@ -367,10 +367,10 @@ export default function DashboardPage() {
             {appUser?.role === 'owner' || appUser?.role === 'manager' ? (
               data.hasFarm ? (
                 <>
-                  <p className="text-sm font-semibold text-gray-700 mb-1">No active enterprises</p>
+                  <p className="text-sm font-semibold text-gray-700 mb-1">No active production units</p>
                   <p className="text-xs text-gray-400 mb-4">Add a flock, herd, pond, or crop to start tracking.</p>
                   <button onClick={() => navigate('/farm-setup')} className="btn-primary text-sm">
-                    Add Enterprise
+                    Add production unit
                   </button>
                   <button
                     onClick={() => navigate('/settings/farms')}
@@ -382,7 +382,7 @@ export default function DashboardPage() {
               ) : (
                 <>
                   <p className="text-sm font-semibold text-gray-700 mb-1">Let's set up your farm</p>
-                  <p className="text-xs text-gray-400 mb-4">Add your farm, then your enterprises, to start tracking.</p>
+                  <p className="text-xs text-gray-400 mb-4">Add your farm, then your production units, to start tracking.</p>
                   <button onClick={() => navigate('/farm-setup')} className="btn-primary text-sm">
                     Set up Farm
                   </button>
@@ -390,7 +390,7 @@ export default function DashboardPage() {
               )
             ) : (
               <>
-                <p className="text-sm font-semibold text-gray-700 mb-1">No enterprises assigned</p>
+                <p className="text-sm font-semibold text-gray-700 mb-1">No production units assigned</p>
                 <p className="text-xs text-gray-400">Contact your farm owner to get access.</p>
               </>
             )}

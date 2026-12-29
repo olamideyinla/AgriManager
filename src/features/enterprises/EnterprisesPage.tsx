@@ -91,7 +91,7 @@ export default function EnterprisesPage() {
             <ArrowLeft size={22} />
           </button>
           <div className="flex-1">
-            <h1 className="text-white text-xl font-bold leading-tight">Enterprises</h1>
+            <h1 className="text-white text-xl font-bold leading-tight">Production</h1>
             <p className="text-white/70 text-sm">
               {activeCount} active enterprise{activeCount !== 1 ? 's' : ''}
             </p>
@@ -136,11 +136,11 @@ export default function EnterprisesPage() {
         ) : filtered?.length === 0 ? (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 text-center py-12">
             <p className="text-3xl mb-2">🐓</p>
-            <p className="text-sm font-semibold text-gray-700">No enterprises found</p>
+            <p className="text-sm font-semibold text-gray-700">No production units found</p>
             <p className="text-xs text-gray-400 mt-1">
               {filter === 'active'
-                ? 'Complete the farm setup to add enterprises.'
-                : 'No enterprises match this filter.'}
+                ? 'Complete the farm setup to add production units.'
+                : 'No production units match this filter.'}
             </p>
             {filter === 'active' && (
               <button

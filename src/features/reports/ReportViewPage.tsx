@@ -53,7 +53,7 @@ function exportPdf(reportData: AnyReport, reportType: string, title: string, cur
     const r = reportData as BatchCompletionReport
     autoTable(doc, {
       startY,
-      head: [['Enterprise', 'Type', 'Duration', 'Mortality%', 'Feed kg', 'Revenue', 'Costs', 'Net', 'Margin%']],
+      head: [['Production unit', 'Type', 'Duration', 'Mortality%', 'Feed kg', 'Revenue', 'Costs', 'Net', 'Margin%']],
       body: r.batches.map((b) => [
         b.enterpriseName, b.enterpriseType, b.durationDays + 'd',
         pct(b.mortalityPct), num(b.totalFeedKg, 1), fmtAmt(b.totalRevenue),
@@ -64,7 +64,7 @@ function exportPdf(reportData: AnyReport, reportType: string, title: string, cur
     const r = reportData as CrossEnterpriseReport
     autoTable(doc, {
       startY,
-      head: [['Rank', 'Enterprise', 'Type', 'Revenue', 'Costs', 'Net', 'Margin%', 'Days']],
+      head: [['Rank', 'Production unit', 'Type', 'Revenue', 'Costs', 'Net', 'Margin%', 'Days']],
       body: r.rankings.map((e) => [
         e.rank, e.name, e.enterpriseType, fmtAmt(e.totalRevenue),
         fmtAmt(e.totalCosts), fmtAmt(e.netProfit), pct(e.grossMarginPct), e.daysActive,
@@ -114,7 +114,7 @@ function exportPdf(reportData: AnyReport, reportType: string, title: string, cur
     const afterWorkers = (doc as any).lastAutoTable?.finalY ?? startY + 20
     autoTable(doc, {
       startY: afterWorkers + 8,
-      head: [['Enterprise', 'Permanent', 'Casual', 'Total']],
+      head: [['Production unit', 'Permanent', 'Casual', 'Total']],
       body: r.enterpriseRows.map((e) => [
         e.name, fmtAmt(e.permanentCost), fmtAmt(e.casualCost), fmtAmt(e.totalCost),
       ]),
@@ -123,7 +123,7 @@ function exportPdf(reportData: AnyReport, reportType: string, title: string, cur
     const r = reportData as MortalityAnalysisReport
     autoTable(doc, {
       startY,
-      head: [['Enterprise', 'Type', 'Initial', 'Current', 'Deaths', 'Mortality%', 'Survival%', 'Days']],
+      head: [['Production unit', 'Type', 'Initial', 'Current', 'Deaths', 'Mortality%', 'Survival%', 'Days']],
       body: r.rows.map((m) => [
         m.name, m.enterpriseType, num(m.initialStock), num(m.currentStock),
         num(m.mortalityCount), pct(m.mortalityPct), pct(m.survivalPct), m.recordDays,
@@ -175,7 +175,7 @@ function BatchTable({ r }: { r: BatchCompletionReport }) {
       <table className='w-full text-xs border-collapse'>
         <thead>
           <tr className='bg-gray-50'>
-            {['Enterprise','Type','Duration','Initial','Final','Mortality%','Feed kg','Revenue','Costs','Net','Margin%'].map((h) => (
+            {['Production unit','Type','Duration','Initial','Final','Mortality%','Feed kg','Revenue','Costs','Net','Margin%'].map((h) => (
               <th key={h} className='px-2 py-2 text-left font-semibold text-gray-600 border-b border-gray-200'>{h}</th>
             ))}
           </tr>
@@ -212,7 +212,7 @@ function CrossTable({ r }: { r: CrossEnterpriseReport }) {
       <table className='w-full text-xs border-collapse'>
         <thead>
           <tr className='bg-gray-50'>
-            {['Rank','Enterprise','Type','Revenue','Costs','Net Profit','Margin%','Days Active'].map((h) => (
+            {['Rank','Production unit','Type','Revenue','Costs','Net Profit','Margin%','Days Active'].map((h) => (
               <th key={h} className='px-2 py-2 text-left font-semibold text-gray-600 border-b border-gray-200'>{h}</th>
             ))}
           </tr>
@@ -413,11 +413,11 @@ function LaborTable({ r }: { r: LaborCostReport }) {
       {/* Enterprise rows */}
       {r.enterpriseRows.length > 0 && (
         <div className='overflow-x-auto'>
-          <p className='text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2'>By Enterprise</p>
+          <p className='text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2'>By Production unit</p>
           <table className='w-full text-xs border-collapse'>
             <thead>
               <tr className='bg-gray-50'>
-                {['Enterprise','Permanent','Casual','Total'].map((h) => (
+                {['Production unit','Permanent','Casual','Total'].map((h) => (
                   <th key={h} className='px-2 py-2 text-left font-semibold text-gray-600 border-b border-gray-200'>{h}</th>
                 ))}
               </tr>
@@ -441,7 +441,7 @@ function LaborTable({ r }: { r: LaborCostReport }) {
 
 function MortalityTable({ r }: { r: MortalityAnalysisReport }) {
   if (r.rows.length === 0)
-    return <p className='text-sm text-gray-500'>No livestock enterprises with records in this period.</p>
+    return <p className='text-sm text-gray-500'>No livestock production units with records in this period.</p>
   return (
     <div className='space-y-3'>
       {/* Summary row */}
@@ -463,7 +463,7 @@ function MortalityTable({ r }: { r: MortalityAnalysisReport }) {
         <table className='w-full text-xs border-collapse'>
           <thead>
             <tr className='bg-gray-50'>
-              {['Enterprise','Type','Initial','Current','Deaths','Mortality%','Survival%','Days'].map((h) => (
+              {['Production unit','Type','Initial','Current','Deaths','Mortality%','Survival%','Days'].map((h) => (
                 <th key={h} className='px-2 py-2 text-left font-semibold text-gray-600 border-b border-gray-200'>{h}</th>
               ))}
             </tr>

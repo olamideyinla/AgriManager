@@ -55,7 +55,7 @@ function exportPDF(plan: BatchPlan, orgName: string, fmt: (n: number) => string)
   doc.setFontSize(11)
   doc.text(`${orgName} · ${new Date().toLocaleDateString()}`, 14, 28)
   doc.setFontSize(10)
-  doc.text(`Enterprise: ${plan.enterpriseType} · Stock: ${plan.stockCount.toLocaleString()} · Start: ${plan.startDate}`, 14, 35)
+  doc.text(`Production unit: ${plan.enterpriseType} · Stock: ${plan.stockCount.toLocaleString()} · Start: ${plan.startDate}`, 14, 35)
 
   autoTable(doc, {
     startY: 42,
@@ -174,7 +174,7 @@ export default function BatchPlanner() {
       <div className="px-4 py-4 space-y-4">
         {/* Enterprise type */}
         <div className="card p-4 space-y-3">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Enterprise Type</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Production Type</p>
           <div className="grid grid-cols-2 gap-2">
             {SUPPORTED_TYPES.map(t => (
               <button key={t.value}
@@ -222,7 +222,7 @@ export default function BatchPlanner() {
         {/* Save as plan */}
         {infrastructures && infrastructures.length > 0 && (
           <div className="card p-4 space-y-3">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Save as Planned Enterprise</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Save as Planned Production unit</p>
             <select value={infrastructureId} onChange={e => setInfrastructureId(e.target.value)} className="input text-sm">
               <option value="">Select infrastructure…</option>
               {infrastructures.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}

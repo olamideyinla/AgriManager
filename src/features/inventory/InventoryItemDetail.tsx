@@ -165,7 +165,7 @@ function ConsumptionPie({ transactions, unit }: { transactions: InventoryTransac
 
     const byEnt = new Map<string, number>()
     for (const t of outTxns) {
-      const key = t.enterpriseInstanceId ? (entMap.get(t.enterpriseInstanceId) ?? 'Enterprise') : 'General'
+      const key = t.enterpriseInstanceId ? (entMap.get(t.enterpriseInstanceId) ?? 'Production unit') : 'General'
       byEnt.set(key, (byEnt.get(key) ?? 0) + t.quantity)
     }
     return [...byEnt.entries()]
@@ -299,7 +299,7 @@ export default function InventoryItemDetail() {
 
         {/* Consumption pie */}
         <div className="card">
-          <p className="text-sm font-semibold text-gray-700 mb-1">Consumption by Enterprise</p>
+          <p className="text-sm font-semibold text-gray-700 mb-1">Consumption by Production unit</p>
           <p className="text-xs text-gray-400 mb-3">Where this item has been issued</p>
           <ConsumptionPie transactions={transactions} unit={item.unitOfMeasurement} />
         </div>

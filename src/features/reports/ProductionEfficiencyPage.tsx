@@ -313,8 +313,8 @@ export default function ProductionEfficiencyPage() {
 
         {rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <p className="text-sm font-semibold text-gray-600 mb-1">No active enterprises</p>
-            <p className="text-xs text-gray-400">Add enterprises and daily records to see efficiency metrics</p>
+            <p className="text-sm font-semibold text-gray-600 mb-1">No active production units</p>
+            <p className="text-xs text-gray-400">Add production units and daily records to see efficiency metrics</p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -323,7 +323,7 @@ export default function ProductionEfficiencyPage() {
               <table className="w-full text-left">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-100">
-                    <th className="px-3 py-2"><ThCol label="Enterprise" k="name" sortKey={sortKey} onSort={handleSort} /></th>
+                    <th className="px-3 py-2"><ThCol label="Production unit" k="name" sortKey={sortKey} onSort={handleSort} /></th>
                     <th className="px-3 py-2"><ThCol label="Days" k="days" sortKey={sortKey} onSort={handleSort} /></th>
                     <th className="px-3 py-2"><ThCol label="FCR" k="fcr" sortKey={sortKey} onSort={handleSort} /></th>
                     <th className="px-3 py-2"><ThCol label="Mort%" k="mortalityPct" sortKey={sortKey} onSort={handleSort} /></th>

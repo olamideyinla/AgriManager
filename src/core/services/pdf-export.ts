@@ -588,7 +588,7 @@ export function createFarmPnLReport(opts: {
       if (entMap.size > 0) {
         autoTable(doc, {
           startY: y,
-          head: [['Enterprise', 'Income', 'Expenses', 'Net']],
+          head: [['Production unit', 'Income', 'Expenses', 'Net']],
           body: Array.from(entMap.entries()).map(([id, v]) => [
             enterpriseNames.get(id) ?? id.slice(0, 8),
             fmtAmt(v.income), fmtAmt(v.expenses),

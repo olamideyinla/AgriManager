@@ -21,7 +21,7 @@ const TIER_BADGE: Record<TierSlug, { icon: typeof Check; color: string; bg: stri
 // ── Plan feature lists for display ────────────────────────────────────────────
 
 const FREE_DISPLAY_FEATURES = [
-  'Up to 3 enterprises',
+  'Up to 3 production units',
   'Daily production entry',
   'Basic financial tracking',
   'Basic inventory (10 items)',
@@ -33,7 +33,7 @@ const FREE_DISPLAY_FEATURES = [
 ]
 
 const PRO_DISPLAY_FEATURES = [
-  'Up to 10 enterprises',
+  'Up to 10 production units',
   'Up to 10 team members',
   'Exportable PDF & CSV reports',
   'Accounts receivable',
@@ -47,7 +47,7 @@ const PRO_DISPLAY_FEATURES = [
 ]
 
 const X_DISPLAY_FEATURES = [
-  'Unlimited enterprises & locations',
+  'Unlimited production units & locations',
   'Cross-location dashboard',
   'Custom report builder',
   'Scheduled email reports',

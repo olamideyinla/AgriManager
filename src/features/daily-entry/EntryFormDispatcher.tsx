@@ -80,7 +80,7 @@ export default function EntryFormDispatcher() {
   if (data === null) {
     return (
       <div className="flex items-center justify-center h-dvh bg-gray-50 text-gray-500 text-sm">
-        Enterprise not found.
+        Production unit not found.
       </div>
     )
   }

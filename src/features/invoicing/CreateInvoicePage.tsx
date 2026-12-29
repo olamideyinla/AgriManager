@@ -323,7 +323,7 @@ export default function CreateInvoicePage() {
 
           {/* Enterprise link */}
           {enterprises && enterprises.length > 0 && (
-            <Section title="Link to Enterprise">
+            <Section title="Link to Production unit">
               <div className="relative">
                 <select {...register('enterpriseInstanceId')} className="input-base appearance-none pr-8">
                   <option value="">— none —</option>

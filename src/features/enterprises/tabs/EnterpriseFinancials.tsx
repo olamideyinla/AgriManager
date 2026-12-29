@@ -195,7 +195,7 @@ export function EnterpriseFinancials({ enterprise }: Props) {
       <div className="p-4 text-center">
         <p className="text-4xl mb-2">💰</p>
         <p className="text-sm text-gray-500 font-medium">No financial records yet</p>
-        <p className="text-xs text-gray-400 mt-1">Link sales and expenses to this enterprise in Financials</p>
+        <p className="text-xs text-gray-400 mt-1">Link sales and expenses to this production unit in Financials</p>
         <button
           onClick={() => navigate('/financials')}
           className="mt-4 btn-primary text-sm"

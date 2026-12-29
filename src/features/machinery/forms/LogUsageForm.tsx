@@ -133,7 +133,7 @@ export default function LogUsageForm() {
               <input type="text" placeholder="e.g. Pumping water to fish ponds" {...register('purpose', { required: true })} className="input-base" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Enterprise</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Production unit</label>
               <select {...register('enterpriseId')} className="input-base bg-white">
                 <option value="">Farm / General</option>
                 {enterprises.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}

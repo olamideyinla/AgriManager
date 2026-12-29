@@ -210,7 +210,7 @@ export async function processSetupImport(
       const existing = existingEnts.length
       const canAdd = Math.max(0, limits.maxEnterprises - existing)
       if (allowed.length > canAdd) {
-        result.warnings.push(`Only ${canAdd} of ${allowed.length} enterprises imported (plan limit: ${limits.maxEnterprises})`)
+        result.warnings.push(`Only ${canAdd} of ${allowed.length} production units imported (plan limit: ${limits.maxEnterprises})`)
         allowed = allowed.slice(0, canAdd)
       }
     }
@@ -230,7 +230,7 @@ export async function processSetupImport(
 
       // Duplicate check (same name + same infra)
       if (entNameToId.has(name.toLowerCase())) {
-        result.warnings.push(`Enterprise "${name}" already exists — skipped`)
+        result.warnings.push(`Production unit "${name}" already exists — skipped`)
         continue
       }
 
@@ -240,11 +240,11 @@ export async function processSetupImport(
       if (!infrastructureId) {
         // No house exists to attach to — skip rather than create an orphaned,
         // unsyncable record.
-        result.errors.push(`Enterprise "${name}": no house/pen found to attach to — skipped. Add infrastructure first, then re-import.`)
+        result.errors.push(`Production unit "${name}": no house/pen found to attach to — skipped. Add infrastructure first, then re-import.`)
         continue
       }
       if (infraName && !matchedInfraId) {
-        result.warnings.push(`Enterprise "${name}": house "${row['infrastructureName']}" not found — attached to an existing house instead.`)
+        result.warnings.push(`Production unit "${name}": house "${row['infrastructureName']}" not found — attached to an existing house instead.`)
       }
 
       const id = newId()
@@ -269,7 +269,7 @@ export async function processSetupImport(
         entNameToId.set(name.toLowerCase(), id)
         result.created.enterprises++
       } catch (e) {
-        result.errors.push(`Failed to create enterprise "${name}": ${e instanceof Error ? e.message : String(e)}`)
+        result.errors.push(`Failed to create production unit "${name}": ${e instanceof Error ? e.message : String(e)}`)
       }
     }
   }
@@ -454,7 +454,7 @@ export async function processSetupImport(
         const entName = (row['enterpriseName'] as string | null)?.toLowerCase()
         const enterpriseInstanceId = entName ? entNameToId.get(entName) : undefined
         if (!enterpriseInstanceId) {
-          result.errors.push(`Cannot create animal "${tagId}": enterprise "${row['enterpriseName']}" not found`)
+          result.errors.push(`Cannot create animal "${tagId}": production unit "${row['enterpriseName']}" not found`)
           continue
         }
 

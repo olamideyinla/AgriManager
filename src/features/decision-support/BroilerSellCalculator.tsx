@@ -187,7 +187,7 @@ export default function BroilerSellCalculator() {
         <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
           <p className="text-4xl mb-3">🐔</p>
           <p className="text-gray-500 text-sm">No active broiler batches found.</p>
-          <p className="text-gray-400 text-xs mt-1">Start a broiler enterprise to use this tool.</p>
+          <p className="text-gray-400 text-xs mt-1">Start a broiler production unit to use this tool.</p>
         </div>
       </div>
     )

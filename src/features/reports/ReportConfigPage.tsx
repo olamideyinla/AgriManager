@@ -22,7 +22,7 @@ const ENTERPRISE_REPORT_TYPES = new Set(['batch_completion', 'cross_enterprise']
 
 const REPORT_TITLES: Record<string, string> = {
   batch_completion: 'Batch Completion',
-  cross_enterprise: 'Cross-Enterprise',
+  cross_enterprise: 'Cross-Production unit',
   farm_pnl: 'Farm P&L',
   cash_flow: 'Cash Flow',
   inventory_status: 'Inventory Status',
@@ -195,7 +195,7 @@ export default function ReportConfigPage() {
         {/* Enterprise info -- only for batch/cross reports */}
         {isEnterpriseReport && enterprises.length > 0 && (
           <div className='bg-white rounded-2xl border border-gray-100 shadow-sm p-4'>
-            <h2 className='text-sm font-semibold text-gray-700 mb-2'>Enterprises</h2>
+            <h2 className='text-sm font-semibold text-gray-700 mb-2'>Production</h2>
             <p className='text-xs text-gray-500 mb-2'>All {enterprises.length} enterprises included.</p>
             <div className='space-y-1'>
               {enterprises.slice(0, 5).map((e) => (

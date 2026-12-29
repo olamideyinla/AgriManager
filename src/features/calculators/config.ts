@@ -186,7 +186,7 @@ export const CALCULATORS: Calculator[] = [
       'It uses the categories provided; group any costs that do not fit under "other".',
     ],
     faqs: [
-      { q: 'What is a healthy profit margin for a poultry farm?', a: 'It varies widely by enterprise and market. The more useful question is whether your margin is improving over time and how it compares across your own batches.' },
+      { q: 'What is a healthy profit margin for a poultry farm?', a: 'It varies widely by production unit and market. The more useful question is whether your margin is improving over time and how it compares across your own batches.' },
       { q: 'What is the difference between margin and ROI here?', a: 'Margin is profit as a share of revenue; return on cost is profit as a share of what you spent. Both are useful — ROI highlights how hard your money is working.' },
       { q: 'How do I improve profitability?', a: 'Lower feed cost per unit, reduce mortality, and get better prices. You cannot manage what you do not measure, so tracking per-batch economics is the starting point.' },
     ],

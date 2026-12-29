@@ -334,9 +334,9 @@ function OverviewTab() {
 
       {/* Enterprise profitability */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-        <h3 className="text-sm font-semibold text-gray-700 mb-3">Enterprise Profitability</h3>
+        <h3 className="text-sm font-semibold text-gray-700 mb-3">Production unit Profitability</h3>
         {entProfit.length === 0 ? (
-          <p className="text-xs text-gray-400 text-center py-4">No active enterprises</p>
+          <p className="text-xs text-gray-400 text-center py-4">No active production units</p>
         ) : entProfit.map(ent => (
           <div key={ent.id} className="flex items-center gap-2 py-2.5 border-b border-gray-100 last:border-0">
             <div className="flex-1 min-w-0">

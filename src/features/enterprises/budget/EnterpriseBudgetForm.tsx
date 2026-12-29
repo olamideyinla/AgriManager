@@ -129,7 +129,7 @@ export default function EnterpriseBudgetForm() {
           <p className="text-white font-semibold text-lg leading-tight">
             {existing ? 'Edit Budget' : 'Set Budget'}
           </p>
-          <p className="text-white/60 text-xs">{enterprise?.name ?? 'Enterprise budget & targets'}</p>
+          <p className="text-white/60 text-xs">{enterprise?.name ?? 'Production unit budget & targets'}</p>
         </div>
       </div>
 

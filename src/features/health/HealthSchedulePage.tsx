@@ -183,7 +183,7 @@ export default function HealthSchedulePage() {
             <p className="text-sm font-semibold text-gray-700">No health events</p>
             <p className="text-xs text-gray-400 mt-1">
               {filter === 'all'
-                ? 'Events are auto-generated when you create enterprises'
+                ? 'Events are auto-generated when you create production units'
                 : `No ${filter.replace('_', ' ')} events`}
             </p>
           </div>

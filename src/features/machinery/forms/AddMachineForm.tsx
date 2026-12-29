@@ -305,7 +305,7 @@ export default function AddMachineForm() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1.5">Enterprises using this machine</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1.5">Production using this machine</label>
               <Controller
                 control={control}
                 name="assignedEnterpriseIds"
@@ -326,7 +326,7 @@ export default function AddMachineForm() {
                         </button>
                       )
                     })}
-                    {enterprises.length === 0 && <p className="text-xs text-gray-400">No active enterprises yet</p>}
+                    {enterprises.length === 0 && <p className="text-xs text-gray-400">No active production units yet</p>}
                   </div>
                 )}
               />

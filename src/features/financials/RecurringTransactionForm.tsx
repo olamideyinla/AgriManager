@@ -302,9 +302,9 @@ export default function RecurringTransactionForm() {
         {/* Enterprise (optional) */}
         {activeEnterprises.length > 0 && (
           <div>
-            <label className={labelClass}>Enterprise (optional)</label>
+            <label className={labelClass}>Production unit (optional)</label>
             <select {...register('enterpriseId')} className={inputClass}>
-              <option value="">— Not enterprise-specific —</option>
+              <option value="">— Not production unit-specific —</option>
               {activeEnterprises.map(e => (
                 <option key={e.id} value={e.id}>{e.name}</option>
               ))}

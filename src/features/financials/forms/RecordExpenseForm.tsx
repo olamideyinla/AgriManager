@@ -170,7 +170,7 @@ export default function RecordExpenseForm() {
         {/* Enterprise + Payee */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
           <div>
-            <label className="text-xs font-semibold text-gray-600 mb-1.5 block">Enterprise (optional)</label>
+            <label className="text-xs font-semibold text-gray-600 mb-1.5 block">Production unit (optional)</label>
             <select {...register('enterpriseId')}
               className="input-base bg-white">
               <option value="">Farm / General</option>
