@@ -187,7 +187,7 @@ const BOTTOM_NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   supervisor: [
     { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard', alertBadge: true },
     { to: '/daily-entry', icon: PenLine,          label: 'Entry' },
-    { to: '/enterprises', icon: Building2,         label: 'Records' },
+    { to: '/production', icon: Building2,         label: 'Records' },
     { to: '/more',        icon: MoreHorizontal,    label: 'More' },
   ],
   worker: [
@@ -209,7 +209,7 @@ const SIDEBAR_NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   owner: [
     { to: '/dashboard',               icon: LayoutDashboard, label: 'Dashboard',      alertBadge: true },
     { to: '/daily-entry',             icon: PenLine,          label: 'Daily Entry' },
-    { to: '/enterprises',             icon: Building2,        label: 'Enterprises',    dividerBefore: true },
+    { to: '/production',             icon: Building2,        label: 'Production Units', dividerBefore: true },
     { to: '/financials',              icon: Wallet,           label: 'Financials' },
     { to: '/invoicing',               icon: Receipt,          label: 'Invoicing' },
     { to: '/reports',                 icon: FileText,         label: 'Reports' },
@@ -226,7 +226,7 @@ const SIDEBAR_NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   manager: [
     { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard',      alertBadge: true },
     { to: '/daily-entry', icon: PenLine,          label: 'Daily Entry' },
-    { to: '/enterprises', icon: Building2,        label: 'Enterprises',    dividerBefore: true },
+    { to: '/production', icon: Building2,        label: 'Production Units', dividerBefore: true },
     { to: '/financials',  icon: Wallet,           label: 'Financials' },
     { to: '/invoicing',   icon: Receipt,          label: 'Invoicing' },
     { to: '/reports',     icon: FileText,         label: 'Reports' },
@@ -241,7 +241,7 @@ const SIDEBAR_NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   supervisor: [
     { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard',      alertBadge: true },
     { to: '/daily-entry', icon: PenLine,          label: 'Daily Entry' },
-    { to: '/enterprises', icon: Building2,        label: 'Records',        dividerBefore: true },
+    { to: '/production', icon: Building2,        label: 'Records',        dividerBefore: true },
     { to: '/health',      icon: Stethoscope,      label: 'Health Schedule' },
     { to: '/labor',       icon: HardHat,          label: 'Labour' },
     { to: '/alerts',      icon: Bell,             label: 'Alerts',         dividerBefore: true },

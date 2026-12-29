@@ -303,8 +303,10 @@ export function AppRoutes() {
           <Route path="/alerts" element={<ProtectedRoute><AlertsPage /></ProtectedRoute>} />
           <Route path="/alerts/settings" element={<ProtectedRoute><AlertSettingsPage /></ProtectedRoute>} />
 
-          {/* Enterprises — outside shell */}
-          <Route path="/enterprises" element={<ProtectedRoute><EnterprisesPage /></ProtectedRoute>} />
+          {/* Production units — outside shell */}
+          <Route path="/production" element={<ProtectedRoute><EnterprisesPage /></ProtectedRoute>} />
+          {/* Back-compat: old /enterprises list URL → /production */}
+          <Route path="/enterprises" element={<Navigate to="/production" replace />} />
           <Route path="/enterprises/:id" element={<ProtectedRoute><EnterpriseDetailPage /></ProtectedRoute>} />
 
           {/* Enterprise record forms — outside shell (specific before :id) */}

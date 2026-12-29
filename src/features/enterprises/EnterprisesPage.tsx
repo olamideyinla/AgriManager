@@ -91,9 +91,9 @@ export default function EnterprisesPage() {
             <ArrowLeft size={22} />
           </button>
           <div className="flex-1">
-            <h1 className="text-white text-xl font-bold leading-tight">Production</h1>
+            <h1 className="text-white text-xl font-bold leading-tight">Production Units</h1>
             <p className="text-white/70 text-sm">
-              {activeCount} active enterprise{activeCount !== 1 ? 's' : ''}
+              {activeCount} active production unit{activeCount !== 1 ? 's' : ''}
             </p>
           </div>
           {canManage && (

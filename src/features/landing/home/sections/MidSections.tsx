@@ -1,9 +1,15 @@
-import { ArrowRight, Eye, PiggyBank, WifiOff, Bird, Sprout, Wrench, Package, BarChart3, Smartphone } from 'lucide-react'
+import {
+  ArrowRight, Eye, PiggyBank, WifiOff, Bird, Sprout, Wrench, Package, BarChart3, Smartphone,
+  Files, EyeOff, CalendarX, Gauge, TrendingDown, CloudUpload, Bell, LineChart, ListChecks, Landmark,
+  Egg, Drumstick, Fish, Beef, Wheat, Calculator,
+} from 'lucide-react'
+import AfricaMap from './AfricaMap'
+import { Flag } from './Flag'
 
 // ── Numbers band ────────────────────────────────────────────────────────────────
 const STATS = [
   { v: '100+', l: 'Farms' },
-  { v: '4', l: 'Countries' },
+  { v: '10', l: 'Countries' },
   { v: '100K+', l: 'Records Logged' },
   { v: '98%', l: 'Offline Reliable' },
 ]
@@ -86,15 +92,69 @@ export function Benefits() {
 }
 
 // ── Problem ─────────────────────────────────────────────────────────────────────
+const PAINS = [
+  { t: 'Records scattered across notebooks, spreadsheets, and memory', icon: Files },
+  { t: "Losses you can't see until the end of the season", icon: EyeOff },
+  { t: 'Feed ordered late, vaccinations missed, services overdue', icon: CalendarX },
+  { t: 'Decisions made blind because the numbers arrive too late', icon: Gauge },
+  { t: "Growth that stalls because you can't measure what's working", icon: TrendingDown },
+]
+const GAINS = [
+  { t: 'Record once, see it everywhere — backed up automatically', icon: CloudUpload, bg: 'bg-code-sky/20 text-code-sky' },
+  { t: 'Alerts before problems become losses', icon: Bell, bg: 'bg-code-amber/20 text-code-amber' },
+  { t: 'Daily records turned into weekly insight, per enterprise', icon: LineChart, bg: 'bg-code-coral/20 text-code-coral' },
+  { t: 'Clear tasks for your team instead of verbal instructions', icon: ListChecks, bg: 'bg-white/15 text-white' },
+  { t: 'Real numbers for the bank, the buyer, and your next season', icon: Landmark, bg: 'bg-code-green/20 text-code-green' },
+]
 export function Problem() {
   return (
     <section aria-labelledby="problem-title" className="bg-ag-surface">
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center md:px-6 md:py-24">
-        <h2 id="problem-title" className="text-balance text-display-md font-bold tracking-tight text-ag-ink">
+      <div className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24 lg:px-8">
+        <h2 id="problem-title" className="max-w-3xl text-balance text-display-md font-bold tracking-tight text-ag-ink">
           Your farm is running you. It should be the other way around.
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-pretty text-lg text-ag-body">
-          Growing farms are too big for paper and WhatsApp, but too lean for enterprise software built for the West. AgriManagerX is the simple, offline-first middle ground — built for how farms in Africa and Asia actually run.
+        <p className="mt-4 max-w-2xl text-pretty text-lg text-ag-body">
+          Growing farms are too big for paper and too complex for spreadsheets. Hard work without visibility means losses nobody sees coming.
+        </p>
+
+        <div className="relative mt-12 grid gap-4 md:grid-cols-2 md:gap-6">
+          {/* Sound familiar */}
+          <article className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-ag-border md:p-8">
+            <h3 className="text-xl font-bold text-ag-ink">Sound familiar?</h3>
+            <ul className="mt-4 divide-y divide-ag-border">
+              {PAINS.map((p) => (
+                <li key={p.t} className="flex items-start gap-3 py-3.5">
+                  <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-code-coral/15 text-code-coral"><p.icon size={18} /></span>
+                  <span className="text-ag-body">{p.t}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          {/* One operating system */}
+          <article className="rounded-3xl bg-ag-700 p-6 text-white md:p-8">
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-ag-700"><Sprout size={18} /></span>
+              <h3 className="text-xl font-bold leading-snug">AgriManagerX: one operating system for the whole farm</h3>
+            </div>
+            <ul className="mt-4 divide-y divide-white/10">
+              {GAINS.map((g) => (
+                <li key={g.t} className="flex items-start gap-3 py-3.5">
+                  <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl ${g.bg}`}><g.icon size={18} /></span>
+                  <span className="text-ag-100">{g.t}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          {/* Connecting arrow (desktop) */}
+          <span className="absolute left-1/2 top-1/2 hidden size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-code-amber text-white shadow-lg md:grid">
+            <ArrowRight size={20} />
+          </span>
+        </div>
+
+        <p className="mt-10 max-w-3xl text-pretty text-lg text-ag-body">
+          Not another app for one corner of the farm — a single system connecting your animals, your fields, your stores, and your people. Simple enough for every worker. Powerful enough for the owner.
         </p>
       </div>
     </section>
@@ -140,24 +200,122 @@ export function Features() {
 
 // ── Enterprise types ────────────────────────────────────────────────────────────
 const TYPES = [
-  ['Poultry farm management software', '🐔'], ['Layer farm management software', '🥚'],
-  ['Broiler farm management software', '🍗'], ['Fish farm management software', '🐟'],
-  ['Cattle and livestock management software', '🐄'], ['Pig farm management software', '🐖'],
-  ['Crop farm management software', '🌾'], ['Farm accounting software', '💰'],
-  ['Farm inventory management software', '📦'], ['Farm production reporting software', '📊'],
+  { t: 'Poultry farm management software', icon: Bird, c: 'bg-code-amber/15 text-code-amber' },
+  { t: 'Layer farm management software', icon: Egg, c: 'bg-code-sky/15 text-code-sky' },
+  { t: 'Broiler farm management software', icon: Drumstick, c: 'bg-code-coral/15 text-code-coral' },
+  { t: 'Fish farm management software', icon: Fish, c: 'bg-code-sky/15 text-code-sky' },
+  { t: 'Cattle and livestock management software', icon: Beef, c: 'bg-code-coral/15 text-code-coral' },
+  { t: 'Pig farm management software', icon: PiggyBank, c: 'bg-pink-100 text-pink-500' },
+  { t: 'Crop farm management software', icon: Wheat, c: 'bg-code-green/15 text-code-green' },
+  { t: 'Farm accounting software', icon: Calculator, c: 'bg-ag-subtle text-ag-600' },
+  { t: 'Farm inventory management software', icon: Package, c: 'bg-code-amber/15 text-code-amber' },
+  { t: 'Farm production reporting software', icon: BarChart3, c: 'bg-code-sky/15 text-code-sky' },
 ]
+
+const CALC_ROWS = [
+  ['Eggs produced in the period', '84,000'],
+  ['Feed cost', '5,040,000'],
+  ['Labour cost', '1,008,000'],
+  ['Other cost (meds, energy, packaging)', '1,092,000'],
+]
+
+const GUIDES = [
+  { cat: 'Poultry Farming', t: 'Reducing Mortality in Broiler Production', icon: Bird, c: 'bg-code-amber/15 text-code-amber' },
+  { cat: 'Fish Farming', t: 'Catfish vs Tilapia: Which Should You Farm?', icon: Fish, c: 'bg-code-sky/15 text-code-sky' },
+  { cat: 'Crop Farming', t: 'Which of Your Fields Actually Make Money?', icon: Sprout, c: 'bg-code-green/15 text-code-green' },
+  { cat: 'Farm Accounting', t: 'Farm Bookkeeping Basics (Without an Accountant)', icon: Calculator, c: 'bg-code-coral/15 text-code-coral' },
+]
+
+const COUNTRIES = ['Nigeria', 'Ghana', 'Kenya', 'Uganda', 'Tanzania', 'South Africa']
+
 export function EnterpriseTypes() {
   return (
     <section aria-labelledby="enterprises-title" className="bg-ag-surface">
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center md:px-6 md:py-24">
-        <h2 id="enterprises-title" className="text-balance text-display-md font-bold tracking-tight text-ag-ink">Farm management software for every enterprise</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-lg text-ag-body">Whatever you keep, there’s a version of AgriManagerX built around it — with the records, costs, and reports that matter for your enterprise.</p>
+      <div className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24 lg:px-8">
+        <h2 id="enterprises-title" className="max-w-2xl text-balance text-display-md font-bold tracking-tight text-ag-ink">
+          Farm management software for <span className="text-ag-600">every enterprise</span>
+        </h2>
+        <p className="mt-3 max-w-2xl text-lg text-ag-body">Whatever you keep, there’s a version of AgriManagerX built around it — with the records, costs, and reports that matter for your enterprise.</p>
+
         <div className="mt-8 flex flex-wrap justify-center gap-2.5">
-          {TYPES.map(([t, e]) => (
-            <a key={t} href="/features" className="inline-flex items-center gap-2 rounded-full border border-ag-border bg-white px-4 py-2.5 text-sm font-medium text-ag-ink shadow-sm transition-colors hover:border-ag-200 hover:bg-ag-subtle">
-              <span aria-hidden>{e}</span> {t}
+          {TYPES.map((t) => (
+            <a key={t.t} href="/features" className="inline-flex items-center gap-2 rounded-full border border-ag-border bg-white py-2 pl-2 pr-4 text-sm font-medium text-ag-ink shadow-sm transition-colors hover:border-ag-200 hover:bg-ag-subtle">
+              <span className={`grid size-7 place-items-center rounded-full ${t.c}`}><t.icon size={15} /></span> {t.t}
             </a>
           ))}
+        </div>
+
+        {/* Calculators + Guides */}
+        <div className="mt-12 grid gap-4 lg:grid-cols-2 lg:gap-6">
+          {/* Free farm calculators */}
+          <article className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-ag-border md:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-xl font-bold text-ag-ink">Free farm calculators</h3>
+                <p className="mt-1 text-ag-body">FCR, profitability, egg production &amp; more — no sign-up</p>
+              </div>
+              <a href="/farm-calculators" aria-label="Open calculators" className="grid size-10 shrink-0 place-items-center rounded-full bg-ag-900 text-white transition-colors hover:bg-ag-800"><ArrowRight size={18} /></a>
+            </div>
+            <div className="mt-6 grid gap-3 rounded-2xl border border-ag-border p-4 sm:grid-cols-2">
+              <div className="space-y-3">
+                {CALC_ROWS.map(([l, v]) => (
+                  <div key={l}>
+                    <p className="text-xs text-ag-body">{l}</p>
+                    <div className="mt-1 rounded-lg border border-ag-border bg-ag-surface px-3 py-2 text-sm font-semibold text-ag-ink">{v}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-col justify-center rounded-2xl bg-ag-700 p-5 text-white">
+                <p className="text-sm text-ag-100">Cost per crate</p>
+                <p className="mt-1 text-3xl font-bold">₦2,550</p>
+                <div className="mt-4 space-y-2 border-t border-white/10 pt-3 text-sm">
+                  <div className="flex items-center justify-between"><span className="text-ag-100">Cost per egg</span><span className="font-semibold">₦85</span></div>
+                  <div className="flex items-center justify-between"><span className="text-ag-100">Crates produced</span><span className="font-semibold">2,800</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Farming guides */}
+          <article className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-ag-border md:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-xl font-bold text-ag-ink">Farming guides</h3>
+                <p className="mt-1 text-ag-body">Practical how-tos on feed, profit, and record keeping</p>
+              </div>
+              <a href="/blog" aria-label="Open guides" className="grid size-10 shrink-0 place-items-center rounded-full bg-ag-900 text-white transition-colors hover:bg-ag-800"><ArrowRight size={18} /></a>
+            </div>
+            <ul className="mt-6 divide-y divide-ag-border rounded-2xl border border-ag-border px-4">
+              {GUIDES.map((g) => (
+                <li key={g.t}>
+                  <a href="/blog" className="flex items-center gap-3 py-3.5 transition-colors hover:text-ag-700">
+                    <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${g.c}`}><g.icon size={18} /></span>
+                    <span>
+                      <span className="block text-xs text-ag-body">{g.cat}</span>
+                      <span className="block font-semibold text-ag-ink">{g.t}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </article>
+        </div>
+
+        {/* Available across Africa */}
+        <div className="mt-14 grid items-center gap-8 md:grid-cols-2">
+          <div>
+            <h3 className="text-display-xs font-bold tracking-tight text-ag-ink">
+              Available <span className="text-ag-600">across Africa:</span>
+            </h3>
+            <div className="mt-6 grid max-w-md grid-cols-2 gap-3 sm:grid-cols-3">
+              {COUNTRIES.map((n) => (
+                <span key={n} className="inline-flex items-center gap-2 rounded-full border border-ag-border bg-white px-3 py-2 text-sm font-medium text-ag-ink shadow-sm">
+                  <Flag country={n} className="size-5 rounded-full ring-1 ring-ag-border" /> {n}
+                </span>
+              ))}
+            </div>
+          </div>
+          <AfricaMap />
         </div>
       </div>
     </section>

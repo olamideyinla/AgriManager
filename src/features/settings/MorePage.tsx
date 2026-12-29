@@ -39,10 +39,10 @@ function compressImage(file: File, maxSize = 256): Promise<string> {
 
 // Paths that appear in the desktop sidebar per role — hide from More on lg+ screens
 const SIDEBAR_PATHS_BY_ROLE: Record<UserRole, ReadonlySet<string>> = {
-  owner:      new Set(['/enterprises', '/financials', '/invoicing', '/payroll', '/reports', '/inventory', '/health', '/labor', '/decision', '/team', '/settings/task-templates', '/alerts', '/settings/reminders']),
-  manager:    new Set(['/enterprises', '/financials', '/invoicing', '/payroll', '/reports', '/inventory', '/health', '/labor', '/decision', '/alerts', '/settings/reminders']),
-  supervisor: new Set(['/enterprises', '/health', '/labor', '/alerts', '/settings/reminders']),
-  worker:     new Set(['/enterprises', '/settings/reminders']),
+  owner:      new Set(['/production', '/financials', '/invoicing', '/payroll', '/reports', '/inventory', '/health', '/labor', '/decision', '/team', '/settings/task-templates', '/alerts', '/settings/reminders']),
+  manager:    new Set(['/production', '/financials', '/invoicing', '/payroll', '/reports', '/inventory', '/health', '/labor', '/decision', '/alerts', '/settings/reminders']),
+  supervisor: new Set(['/production', '/health', '/labor', '/alerts', '/settings/reminders']),
+  worker:     new Set(['/production', '/settings/reminders']),
   viewer:     new Set(['/reports', '/alerts']),
 }
 
@@ -152,7 +152,7 @@ export default function MorePage() {
     { icon: ClipboardList, label: 'Task Templates',  to: '/settings/task-templates',   permission: 'users:manage' as const },
     { icon: BellRing,      label: 'Reminders',       to: '/settings/reminders',        permission: null },
     { icon: Bell,          label: 'Alerts',           to: '/alerts',                    permission: null },
-    { icon: Building2,     label: 'Production',      to: '/enterprises',               permission: null },
+    { icon: Building2,     label: 'Production Units', to: '/production',               permission: null },
     { icon: BarChart2,     label: 'Financials',       to: '/financials',                permission: 'financial:read' as const },
     { icon: Database,      label: 'Data Management',  to: '/settings/data-management',  permission: null },
     { icon: RefreshCw,     label: 'Sync',             to: '/sync',                      permission: null },

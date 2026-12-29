@@ -157,14 +157,14 @@ describe('DashboardPage', () => {
     }, { timeout: 3000 })
   })
 
-  it('shows empty state when no active enterprises', async () => {
+  it('shows empty state when no active production units', async () => {
     const { user } = await seedOrgHierarchy()
     useAuthStore.setState({ user: { id: user.id } as any, userId: user.id, appUser: user } as any)
 
     renderDashboard()
 
     await waitFor(() => {
-      expect(screen.getByText(/No active enterprises/i)).toBeInTheDocument()
+      expect(screen.getByText(/No active production units/i)).toBeInTheDocument()
     }, { timeout: 3000 })
   })
 })
