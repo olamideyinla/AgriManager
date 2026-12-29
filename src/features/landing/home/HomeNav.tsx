@@ -3,6 +3,7 @@ import { ChevronDown, Menu, X, ArrowRight } from 'lucide-react'
 
 const NAV = [
   { label: 'Features', href: '/features' },
+  { label: 'How it Works', href: '/how-it-works' },
   { label: 'Solutions', href: '/features', dropdown: true },
   { label: 'Calculators', href: '/farm-calculators' },
   { label: 'Guides', href: '/blog' },

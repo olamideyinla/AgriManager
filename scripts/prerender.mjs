@@ -64,6 +64,13 @@ const ROUTES = [
       'Six farm management modules in one platform: livestock, crops, machinery, inventory, reporting, and an offline-first mobile app.',
   },
   {
+    path: '/how-it-works',
+    out: 'dist/how-it-works/index.html',
+    title: 'How AgriManagerX Works | Farm Management, Teams, Health & Reports',
+    description:
+      'See how AgriManagerX works end to end: farm setup, team roles and permissions, daily logging, health records, reports and alerts, finances, and offline sync.',
+  },
+  {
     path: '/about',
     out: 'dist/about/index.html',
     title: 'About Us — AgriManagerX',

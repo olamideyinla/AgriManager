@@ -33,6 +33,7 @@ const PrivacyPage  = lazy(() => import('../features/landing/PrivacyPage'))
 const TermsPage    = lazy(() => import('../features/landing/TermsPage'))
 const ContactPage  = lazy(() => import('../features/landing/ContactPage'))
 const FeaturesPage = lazy(() => import('../features/landing/FeaturesPage'))
+const HowItWorksPage = lazy(() => import('../features/landing/home/HowItWorksPage'))
 const SolutionPage = lazy(() => import('../features/landing/SolutionPage'))
 const AboutPage    = lazy(() => import('../features/landing/AboutPage'))
 const PricingPage  = lazy(() => import('../features/landing/PricingPage'))
@@ -232,6 +233,7 @@ export function AppRoutes() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/solutions/:slug" element={<SolutionPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/pricing" element={<PricingPage />} />
@@ -303,8 +305,10 @@ export function AppRoutes() {
           <Route path="/alerts" element={<ProtectedRoute><AlertsPage /></ProtectedRoute>} />
           <Route path="/alerts/settings" element={<ProtectedRoute><AlertSettingsPage /></ProtectedRoute>} />
 
-          {/* Enterprises — outside shell */}
-          <Route path="/enterprises" element={<ProtectedRoute><EnterprisesPage /></ProtectedRoute>} />
+          {/* Production units — outside shell */}
+          <Route path="/production" element={<ProtectedRoute><EnterprisesPage /></ProtectedRoute>} />
+          {/* Back-compat: old /enterprises list URL → /production */}
+          <Route path="/enterprises" element={<Navigate to="/production" replace />} />
           <Route path="/enterprises/:id" element={<ProtectedRoute><EnterpriseDetailPage /></ProtectedRoute>} />
 
           {/* Enterprise record forms — outside shell (specific before :id) */}

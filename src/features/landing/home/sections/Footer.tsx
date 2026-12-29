@@ -1,5 +1,5 @@
 const COLS = [
-  { h: 'Product', links: [['Features', '/features'], ['Livestock Operations', '/features#livestock'], ['Crop & Field Management', '/features#crops'], ['Machinery & Assets', '/features#machinery'], ['Pricing', '/pricing']] },
+  { h: 'Product', links: [['Features', '/features'], ['How it Works', '/how-it-works'], ['Livestock Operations', '/features#livestock'], ['Crop & Field Management', '/features#crops'], ['Machinery & Assets', '/features#machinery'], ['Pricing', '/pricing']] },
   { h: 'Company', links: [['About Us', '/about'], ['Book a Demo', '/demo'], ['Partner Program', '/partners'], ['Apply to Partner', '/partners/apply']] },
   { h: 'Contact', links: [['Contact Us', '/contact'], ['WhatsApp Support', 'https://wa.me/2348035014742'], ['FAQ', '/faq']] },
   { h: 'Legal', links: [['Privacy Policy', '/privacy'], ['Terms of Service', '/terms']] },
@@ -15,7 +15,7 @@ export default function Footer() {
               <span aria-hidden className="text-2xl">🌾</span>
               <span className="text-xl font-bold tracking-tight">AgriManagerX</span>
             </a>
-            <p className="mt-3 text-sm text-white/60">The operational OS for growing farms. Run your livestock, crops, inventory, and reports from one place — even offline.</p>
+            <p className="mt-3 text-sm text-white/60">The operational OS for growing farms. Run your livestock, crops, inventory, and reports from one place, even offline.</p>
             <div className="mt-4 flex gap-2">
               <a href="https://twitter.com/agrimanagerx" aria-label="X (Twitter)" className="grid size-9 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20">
                 <img src="/newhome/media/logo-x.svg" alt="" className="size-4 object-contain invert" />

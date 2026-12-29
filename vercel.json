@@ -15,6 +15,7 @@
   "rewrites": [
     { "source": "/dashboard/:path*", "destination": "/app.html" },
     { "source": "/daily-entry/:path*", "destination": "/app.html" },
+    { "source": "/production/:path*", "destination": "/app.html" },
     { "source": "/enterprises/:path*", "destination": "/app.html" },
     { "source": "/inventory/:path*", "destination": "/app.html" },
     { "source": "/financials/:path*", "destination": "/app.html" },

@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ChevronLeft, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useAuthStore } from '../../../stores/auth-store'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
+import { AuthShell } from '../AuthShell'
+import { authInput, authPrimaryBtn } from '../auth-styles'
 
 // ── Schema ────────────────────────────────────────────────────────────────────
 
@@ -36,94 +38,73 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="h-dvh flex flex-col bg-white safe-top safe-bottom">
-      {/* Header */}
-      <div className="flex items-center gap-2 px-4 pt-4 pb-2">
-        <button
-          onClick={() => navigate('/auth/welcome')}
-          className="touch-target text-gray-600 rounded-lg"
-        >
-          <ChevronLeft size={24} />
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">Sign In</h1>
-          <p className="text-xs text-gray-400">Farm owner / manager account</p>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-6 pt-6">
-        {/* Error banner */}
-        {error && (
-          <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input
-              {...register('email')}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              className="input-base"
-            />
-            {errors.email && (
-              <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-            <div className="relative">
-              <input
-                {...register('password')}
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                placeholder="••••••"
-                className="input-base pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(v => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {errors.password && (
-              <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/auth/forgot-password')}
-            className="text-sm text-primary-600 font-medium"
-          >
-            Forgot password?
-          </button>
-
-          <button type="submit" disabled={isLoading} className="btn-primary w-full">
-            {isLoading
-              ? <Loader2 size={20} className="mx-auto animate-spin" />
-              : 'Sign In'}
-          </button>
-        </form>
-
-        {/* Sign up link */}
-        <div className="mt-8 text-center pb-6">
-          <span className="text-sm text-gray-500">Don't have an account? </span>
-          <button
-            onClick={() => navigate('/auth/signup')}
-            className="text-sm text-primary-600 font-medium"
-          >
+    <AuthShell
+      title="Welcome back"
+      subtitle="Sign in to your farm owner or manager account."
+      onBack={() => navigate('/auth/welcome')}
+      footer={
+        <>
+          Don't have an account?{' '}
+          <button onClick={() => navigate('/auth/signup')} className="font-semibold text-ag-600 hover:underline">
             Create one
           </button>
+        </>
+      }
+    >
+      {error && (
+        <div className="mb-4 rounded-xl border border-code-coral/30 bg-code-coral/10 px-4 py-3 text-sm text-ag-ink">
+          {error}
         </div>
-      </div>
-    </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div>
+          <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Email</label>
+          <input
+            {...register('email')}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            className={authInput}
+          />
+          {errors.email && <p className="mt-1 text-xs text-code-coral">{errors.email.message}</p>}
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Password</label>
+          <div className="relative">
+            <input
+              {...register('password')}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="••••••"
+              className={`${authInput} pr-10`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(v => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ag-body"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+          {errors.password && <p className="mt-1 text-xs text-code-coral">{errors.password.message}</p>}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate('/auth/forgot-password')}
+          className="text-sm font-semibold text-ag-600 hover:underline"
+        >
+          Forgot password?
+        </button>
+
+        <button type="submit" disabled={isLoading} className={authPrimaryBtn}>
+          {isLoading ? <Loader2 size={20} className="animate-spin" /> : 'Sign In'}
+        </button>
+      </form>
+    </AuthShell>
   )
 }

@@ -91,9 +91,9 @@ export default function EnterprisesPage() {
             <ArrowLeft size={22} />
           </button>
           <div className="flex-1">
-            <h1 className="text-white text-xl font-bold leading-tight">Production</h1>
+            <h1 className="text-white text-xl font-bold leading-tight">Production Units</h1>
             <p className="text-white/70 text-sm">
-              {activeCount} active enterprise{activeCount !== 1 ? 's' : ''}
+              {activeCount} active production unit{activeCount !== 1 ? 's' : ''}
             </p>
           </div>
           {canManage && (
@@ -102,7 +102,7 @@ export default function EnterprisesPage() {
               className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-semibold px-3 py-2 rounded-xl transition-colors"
             >
               <PlusCircle size={16} />
-              Update Farm
+              Add Units
             </button>
           )}
         </div>

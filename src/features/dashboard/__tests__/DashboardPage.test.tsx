@@ -81,10 +81,10 @@ describe('DashboardPage', () => {
 
     renderDashboard()
 
-    // When enterprise has today's entry, it gets emerald background
+    // When enterprise has today's entry, its chip gets the green "done" background
     await waitFor(() => {
-      const emeraldBtns = document.querySelectorAll('.bg-emerald-50')
-      expect(emeraldBtns.length).toBeGreaterThan(0)
+      const doneChips = document.querySelectorAll('[class*="bg-code-green/10"]')
+      expect(doneChips.length).toBeGreaterThan(0)
     }, { timeout: 3000 })
   })
 
@@ -102,8 +102,8 @@ describe('DashboardPage', () => {
     renderDashboard()
 
     await waitFor(() => {
-      const amberBtns = document.querySelectorAll('.bg-amber-50')
-      expect(amberBtns.length).toBeGreaterThan(0)
+      const pendingChips = document.querySelectorAll('[class*="bg-code-amber/10"]')
+      expect(pendingChips.length).toBeGreaterThan(0)
     }, { timeout: 3000 })
   })
 
@@ -157,14 +157,14 @@ describe('DashboardPage', () => {
     }, { timeout: 3000 })
   })
 
-  it('shows empty state when no active enterprises', async () => {
+  it('shows empty state when no active production units', async () => {
     const { user } = await seedOrgHierarchy()
     useAuthStore.setState({ user: { id: user.id } as any, userId: user.id, appUser: user } as any)
 
     renderDashboard()
 
     await waitFor(() => {
-      expect(screen.getByText(/No active enterprises/i)).toBeInTheDocument()
+      expect(screen.getByText(/No active production units/i)).toBeInTheDocument()
     }, { timeout: 3000 })
   })
 })

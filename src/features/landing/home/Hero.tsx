@@ -127,7 +127,7 @@ export default function Hero() {
         </h1>
 
         <p className="mx-auto mt-5 max-w-2xl text-pretty text-[1.0625rem] leading-7 text-ag-body">
-          AgriManagerX is the free, offline-first farm management app for poultry, livestock, fish, and crops — one simple platform your whole team can use, even without internet.
+          AgriManagerX is the free, offline-first farm management app for poultry, livestock, fish, and crops. One simple platform your whole team can use, even without internet.
         </p>
 
         <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">

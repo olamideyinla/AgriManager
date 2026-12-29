@@ -7,11 +7,12 @@ import { useSubscriptionStore } from '../../stores/subscription-store'
 import { tierHasFeature } from '../../core/config/tiers'
 import { useUIStore } from '../../stores/ui-store'
 import type { Theme, FontSize } from '../../stores/ui-store'
-import { Bell, BarChart2, Building2, LogOut, ChevronRight, RefreshCw, Users, ClipboardList, BrainCircuit, Database, Stethoscope, Users2, BellRing, CreditCard, FileText, Banknote, Settings, UserCircle, ShoppingCart, ImageIcon, Wrench, MapPin } from 'lucide-react'
+import { Bell, BarChart2, Building2, LogOut, ChevronRight, RefreshCw, Users, ClipboardList, BrainCircuit, Database, Stethoscope, Users2, BellRing, CreditCard, FileText, Banknote, Settings, UserCircle, ShoppingCart, ImageIcon, Wrench, MapPin, Package } from 'lucide-react'
 import { PermissionGate } from '../../shared/components/PermissionGate'
 import { db } from '../../core/database/db'
 import type { UserRole } from '../../shared/types'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
+import { BOTTOM_NAV_BY_ROLE } from '../../shared/layouts/MobileShell'
 
 // ── Logo helpers ───────────────────────────────────────────────────────────────
 
@@ -39,10 +40,10 @@ function compressImage(file: File, maxSize = 256): Promise<string> {
 
 // Paths that appear in the desktop sidebar per role — hide from More on lg+ screens
 const SIDEBAR_PATHS_BY_ROLE: Record<UserRole, ReadonlySet<string>> = {
-  owner:      new Set(['/enterprises', '/financials', '/invoicing', '/payroll', '/reports', '/inventory', '/health', '/labor', '/decision', '/team', '/settings/task-templates', '/alerts', '/settings/reminders']),
-  manager:    new Set(['/enterprises', '/financials', '/invoicing', '/payroll', '/reports', '/inventory', '/health', '/labor', '/decision', '/alerts', '/settings/reminders']),
-  supervisor: new Set(['/enterprises', '/health', '/labor', '/alerts', '/settings/reminders']),
-  worker:     new Set(['/enterprises', '/settings/reminders']),
+  owner:      new Set(['/production', '/financials', '/invoicing', '/payroll', '/reports', '/inventory', '/health', '/labor', '/decision', '/team', '/settings/task-templates', '/alerts', '/settings/reminders']),
+  manager:    new Set(['/production', '/financials', '/invoicing', '/payroll', '/reports', '/inventory', '/health', '/labor', '/decision', '/alerts', '/settings/reminders']),
+  supervisor: new Set(['/production', '/health', '/labor', '/alerts', '/settings/reminders']),
+  worker:     new Set(['/production', '/settings/reminders']),
   viewer:     new Set(['/reports', '/alerts']),
 }
 
@@ -152,7 +153,8 @@ export default function MorePage() {
     { icon: ClipboardList, label: 'Task Templates',  to: '/settings/task-templates',   permission: 'users:manage' as const },
     { icon: BellRing,      label: 'Reminders',       to: '/settings/reminders',        permission: null },
     { icon: Bell,          label: 'Alerts',           to: '/alerts',                    permission: null },
-    { icon: Building2,     label: 'Production',      to: '/enterprises',               permission: null },
+    { icon: Building2,     label: 'Production Units', to: '/production',               permission: null },
+    { icon: Package,       label: 'Inventory',        to: '/inventory',                 permission: null },
     { icon: BarChart2,     label: 'Financials',       to: '/financials',                permission: 'financial:read' as const },
     { icon: Database,      label: 'Data Management',  to: '/settings/data-management',  permission: null },
     { icon: RefreshCw,     label: 'Sync',             to: '/sync',                      permission: null },
@@ -160,11 +162,14 @@ export default function MorePage() {
     { icon: ClipboardList, label: 'Activity Log',     to: '/settings/activity-log',     permission: 'users:manage' as const },
   ]
 
-  // On desktop the sidebar is visible, so hide items already shown there
-  const sidebarPaths = isDesktop && appUser
-    ? SIDEBAR_PATHS_BY_ROLE[appUser.role] ?? new Set<string>()
+  // Hide items already reachable from the primary nav: the sidebar on desktop,
+  // the bottom bar on mobile. Keeps "More" to genuinely secondary destinations.
+  const hiddenPaths = appUser
+    ? isDesktop
+      ? SIDEBAR_PATHS_BY_ROLE[appUser.role] ?? new Set<string>()
+      : new Set(BOTTOM_NAV_BY_ROLE[appUser.role].map(i => i.to))
     : new Set<string>()
-  const items = allItems.filter(i => !sidebarPaths.has(i.to))
+  const items = allItems.filter(i => !hiddenPaths.has(i.to))
 
   return (
     <div className="px-4 pt-4 pb-8 fade-in space-y-4">
@@ -308,9 +313,9 @@ export default function MorePage() {
           const btn = (
             <button key={to} onClick={() => navigate(to)}
               className="w-full flex items-center gap-3 py-3 text-left">
-              <Icon className="w-5 h-5 text-gray-500 dark:text-gray-400 shrink-0" />
-              <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
-              <ChevronRight className="w-4 h-4 text-gray-400" />
+              <Icon className="w-5 h-5 text-gray-700 dark:text-gray-200 shrink-0" />
+              <span className="flex-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{label}</span>
+              <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             </button>
           )
           if (permission) {

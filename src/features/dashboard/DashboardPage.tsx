@@ -1,7 +1,12 @@
+import type { ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import { Bell, TrendingUp, ShoppingCart, CreditCard, Package, BarChart3, CheckCircle, Clock, Stethoscope, Users2, ClipboardList, Wrench, Plus } from 'lucide-react'
-import { format } from 'date-fns'
+import {
+  Bell, TrendingUp, TrendingDown, ShoppingCart, CreditCard, CheckCircle,
+  Clock, Stethoscope, Users2, ClipboardList, Wrench, Plus, PenLine,
+  FileText, UserPlus, Receipt, ArrowRight, WifiOff,
+} from 'lucide-react'
+import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useEffectiveAppUser } from '../../shared/hooks/useEffectiveUser'
 import { useUIStore } from '../../stores/ui-store'
@@ -189,21 +194,79 @@ function useAlertCounts(userId: string | undefined) {
   }, [userId])
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Design-system primitives (mirrors the homepage dashboard preview) ──────────
+
+const CARD = 'rounded-2xl border border-ag-border bg-white shadow-sm'
 
 function SyncPill({ pendingSync, isOnline }: { pendingSync: number; isOnline: boolean }) {
   if (!isOnline) return (
-    <span className="text-xs px-2.5 py-1 rounded-full bg-gray-200 text-gray-600 font-medium">Offline</span>
+    <span className="inline-flex items-center gap-1 rounded-full bg-ag-surface px-2.5 py-1 text-xs font-medium text-ag-body">
+      <WifiOff size={12} /> Offline
+    </span>
   )
   if (pendingSync === 0) return (
-    <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium flex items-center gap-1">
-      <CheckCircle size={11} /> All synced
+    <span className="inline-flex items-center gap-1 rounded-full bg-code-green/15 px-2.5 py-1 text-xs font-medium text-code-green">
+      <CheckCircle size={12} /> All synced
     </span>
   )
   return (
-    <span className="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-medium">
+    <span className="inline-flex items-center gap-1 rounded-full bg-code-amber/15 px-2.5 py-1 text-xs font-medium text-code-amber">
       ↑ {pendingSync} pending
     </span>
+  )
+}
+
+type Delta = { text: string; up: boolean } | null
+
+function StatCard({ label, value, delta, sub }: { label: string; value: string; delta?: Delta; sub?: string }) {
+  return (
+    <div className="rounded-xl border border-appc-line bg-appc-panel p-4">
+      <p className="truncate text-xs text-appc-muted">{label}</p>
+      <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-appc-ink sm:text-2xl">{value}</p>
+      {delta ? (
+        <p className={`mt-1 flex items-center gap-1 text-xs font-medium ${delta.up ? 'text-appc-up' : 'text-code-coral'}`}>
+          {delta.up ? <TrendingUp size={12} /> : <TrendingDown size={12} />} {delta.text}
+        </p>
+      ) : sub ? (
+        <p className="mt-1 truncate text-xs text-appc-faint">{sub}</p>
+      ) : null}
+    </div>
+  )
+}
+
+function Panel({ title, desc, action, children, className = '' }: {
+  title: string; desc?: string; action?: ReactNode; children: ReactNode; className?: string
+}) {
+  return (
+    <section className={`${CARD} p-5 md:p-6 ${className}`}>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-ag-ink">{title}</h2>
+          {desc && <p className="mt-0.5 text-sm text-ag-body">{desc}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+// Compact status card (alerts, health, attendance, team, machinery)
+function StatusCard({ icon, tint, title, badge, sub, onClick }: {
+  icon: ReactNode; tint: string; title: string; badge?: number; sub: ReactNode; onClick: () => void
+}) {
+  return (
+    <button onClick={onClick} className={`flex w-full items-center gap-3 ${CARD} p-3.5 text-left transition-shadow hover:shadow-md`}>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tint}`}>{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-ag-ink">
+          {title}
+          {badge != null && <span className="rounded-full bg-ag-600 px-1.5 py-0.5 text-[0.65rem] font-bold text-white">{badge}</span>}
+        </p>
+        <div className="mt-0.5 text-xs text-ag-body">{sub}</div>
+      </div>
+      <ArrowRight size={16} className="shrink-0 text-ag-200" />
+    </button>
   )
 }
 
@@ -225,11 +288,15 @@ export default function DashboardPage() {
 
   const now     = new Date()
   const isTeamRole = appUser?.role === 'owner' || appUser?.role === 'manager' || appUser?.role === 'supervisor'
+  const isManager  = appUser?.role === 'owner' || appUser?.role === 'manager'
+  const isWorker   = appUser?.role === 'worker'
   const teamTaskStatus = useTeamDailyStatus(isTeamRole ? appUser?.organizationId : undefined, format(now, 'yyyy-MM-dd'))
   const machinerySummary = useMachineryDashboardSummary(appUser?.organizationId)
   const year    = now.getFullYear()
   const month   = now.getMonth() + 1
   const financials = useMonthlyFinancials(year, month)
+  const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 }
+  const lastFinancials = useMonthlyFinancials(prev.y, prev.m)
 
   const totalAlerts    = (alertCounts?.critical ?? 0) + (alertCounts?.high ?? 0)
   const pendingEntries = entryStatus?.filter(s => !s.hasEntryToday) ?? []
@@ -239,303 +306,335 @@ export default function DashboardPage() {
     : null
   const teamTasksDoneCount = teamTaskStatus?.filter(w => w.pct === 100).length ?? 0
 
+  const firstName  = appUser?.fullName?.split(' ')[0] ?? ''
+  const initial    = firstName.charAt(0).toUpperCase() || 'U'
+  const activeUnits = data?.items.length ?? 0
+  const entriesTotal = entryStatus?.length ?? 0
+  const entriesDone  = entriesTotal - pendingEntries.length
+
+  // Real month-over-month net delta
+  const netDelta: Delta = financials && lastFinancials
+    ? {
+        text: `${financials.net - lastFinancials.net >= 0 ? '+' : '−'}${fmt(Math.abs(financials.net - lastFinancials.net))} vs last month`,
+        up: financials.net - lastFinancials.net >= 0,
+      }
+    : null
+
+  // Real activity feed — most-recent production records across units
+  const activity = (data?.items ?? [])
+    .filter(i => i.latestRecord?.date)
+    .sort((a, b) => String(b.latestRecord.date).localeCompare(String(a.latestRecord.date)))
+    .slice(0, 5)
+    .map(i => ({
+      ent: i.enterprise,
+      when: i.latestRecord.date as string,
+      metric: productionMetric(i.enterprise, i.latestRecord, i.dayOfCycle),
+    }))
+
+  // Quick actions — mirror the homepage preview, gated by role / feature
+  const quickActions = [
+    { icon: <PenLine size={18} />, label: 'Record Production', desc: 'Eggs, feed, mortality', path: '/daily-entry', tint: 'bg-sky-50 text-code-sky', show: true },
+    { icon: <FileText size={18} />, label: 'Generate Report', desc: 'Share weekly results', path: '/reports', tint: 'bg-violet-50 text-violet-500', show: !isWorker },
+    { icon: <UserPlus size={18} />, label: 'Invite Team', desc: 'Add workers by code', path: '/team', tint: 'bg-emerald-50 text-code-green', show: isManager },
+    { icon: <Receipt size={18} />, label: 'Create Invoice', desc: 'Bill your buyers', path: '/invoicing', tint: 'bg-amber-50 text-code-amber', show: !isWorker },
+    { icon: <ShoppingCart size={18} />, label: 'Record Sale', desc: 'Log income', path: '/financials?type=sale', tint: 'bg-emerald-50 text-code-green', show: isWorker },
+    { icon: <CreditCard size={18} />, label: 'Record Expense', desc: 'Log a cost', path: '/financials?type=expense', tint: 'bg-amber-50 text-code-amber', show: isWorker },
+  ].filter(a => a.show)
+
+  const isLoading = data === undefined
+
   return (
-    <div className="h-full overflow-y-auto bg-gray-50 content-with-nav fade-in">
-      {/* Greeting header */}
-      <div className="bg-primary-600 px-4 pt-4 pb-5 safe-top">
-        <div className="flex items-start justify-between gap-3">
+    <div className="fade-in min-h-full bg-ag-surface">
+      <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6 lg:px-8">
+
+        {/* ── Header ───────────────────────────────────────────────────── */}
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-white/70 text-sm">{format(now, 'EEEE, d MMMM yyyy')}</p>
-            <h1 className="text-white text-xl font-bold mt-0.5 leading-tight">
-              {greeting()}, {appUser?.fullName.split(' ')[0] ?? '…'}
-            </h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ag-ink">Dashboard</h1>
+            <p className="mt-0.5 text-sm text-ag-body">
+              {greeting()}{firstName ? `, ${firstName}` : ''}.{' '}
+              {data?.farmName ? <>Here is <span className="font-medium text-ag-ink">{data.farmName}</span>.</> : null}
+            </p>
           </div>
-          <SyncPill pendingSync={data?.pendingSync ?? 0} isOnline={isOnline} />
+          <div className="flex items-center gap-2.5">
+            <SyncPill pendingSync={data?.pendingSync ?? 0} isOnline={isOnline} />
+            <button
+              onClick={() => navigate('/alerts')}
+              aria-label="Alerts"
+              className="relative grid size-9 place-items-center rounded-full border border-ag-border bg-white text-ag-body transition-colors hover:bg-ag-subtle"
+            >
+              <Bell size={17} />
+              {totalAlerts > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-code-coral px-1 text-[0.6rem] font-bold text-white">
+                  {totalAlerts}
+                </span>
+              )}
+            </button>
+            <span className="grid size-9 place-items-center rounded-full bg-ag-600 text-sm font-bold text-white" aria-hidden>
+              {initial}
+            </span>
+          </div>
+        </header>
+
+        {/* ── KPI row ──────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {isLoading ? (
+            [...Array(5)].map((_, i) => <div key={i} className="h-[92px] animate-pulse rounded-xl border border-appc-line bg-appc-panel" />)
+          ) : (
+            <>
+              <StatCard label="Active Units" value={String(activeUnits)} sub={pendingEntries.length > 0 ? `${pendingEntries.length} need entry today` : 'All tracked'} />
+              <StatCard label="Today's Entries" value={entriesTotal ? `${entriesDone}/${entriesTotal}` : '—'} sub={pendingEntries.length > 0 ? `${pendingEntries.length} pending` : entriesTotal ? 'All recorded' : 'No units yet'} />
+              <StatCard label={`${format(now, 'MMMM')} Net`} value={fmt(financials?.net ?? 0)} delta={netDelta} sub={financials ? undefined : '—'} />
+              <StatCard label={`${format(now, 'MMMM')} Income`} value={fmt(financials?.income ?? 0)} sub={format(now, 'MMMM yyyy')} />
+              <StatCard label="Open Alerts" value={String(totalAlerts)} sub={alertCounts?.critical ? `${alertCounts.critical} critical` : totalAlerts ? `${totalAlerts} high priority` : 'All clear'} />
+            </>
+          )}
         </div>
-      </div>
 
-      <div className="space-y-4 px-4 pt-4 pb-4">
-        {/* Alerts banner */}
-        {totalAlerts > 0 && (
-          <button
-            onClick={() => navigate('/alerts')}
-            className="w-full flex items-center gap-3 bg-red-50 border border-red-200 rounded-2xl p-3.5 active:bg-red-100 transition-colors text-left"
-          >
-            <div className="w-9 h-9 bg-red-100 rounded-xl flex items-center justify-center flex-shrink-0">
-              <Bell size={18} className="text-red-600" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-red-700">
-                {totalAlerts} alert{totalAlerts > 1 ? 's' : ''} need attention
-              </p>
-              <p className="text-xs text-red-500">
-                {alertCounts?.critical ? `${alertCounts.critical} critical` : ''}
-                {alertCounts?.critical && alertCounts.high ? ', ' : ''}
-                {alertCounts?.high ? `${alertCounts.high} high priority` : ''}
-              </p>
-            </div>
-            <span className="text-red-400 text-sm">→</span>
-          </button>
-        )}
-
-        {/* Today's entry status */}
-        {entryStatus !== undefined && entryStatus.length > 0 && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-bold text-gray-800">Today's Entries</p>
-              {pendingEntries.length > 0 && (
-                <button
-                  onClick={() => navigate('/daily-entry')}
-                  className="text-xs text-primary-600 font-semibold bg-primary-50 px-2.5 py-1 rounded-full active:bg-primary-100"
-                >
-                  Enter Data →
-                </button>
-              )}
-            </div>
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-0.5">
-              {entryStatus.map(s => (
-                <button
-                  key={s.enterpriseId}
-                  onClick={() => navigate(`/enterprises/${s.enterpriseId}`)}
-                  className={`flex-shrink-0 flex flex-col items-center gap-1 p-2.5 rounded-xl w-16 border transition-colors active:scale-95 ${
-                    s.hasEntryToday ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'
-                  }`}
-                >
-                  <span className="text-2xl">{TYPE_ICON[s.enterpriseType]}</span>
-                  <p className="text-xs font-semibold text-gray-800 text-center leading-tight truncate w-full">
-                    {s.enterpriseName.split(' ')[0]}
-                  </p>
-                  {s.hasEntryToday
-                    ? <CheckCircle size={12} className="text-emerald-600" />
-                    : <Clock size={12} className="text-amber-500" />
-                  }
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Enterprise key metrics */}
-        {data?.items && data.items.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Production Units</p>
-              {(appUser?.role === 'owner' || appUser?.role === 'manager') && (
-                <button
-                  onClick={() => navigate('/farm-setup')}
-                  className="flex items-center gap-1 text-xs font-semibold text-primary-600 active:scale-95"
-                >
-                  <Plus size={14} /> Add
-                </button>
-              )}
-            </div>
-            <div className="space-y-2">
-              {data.items.map(({ enterprise, dayOfCycle, latestRecord }) => {
-                const stock = stockLabel(enterprise)
-                return (
-                  <button
-                    key={enterprise.id}
-                    onClick={() => navigate(`/enterprises/${enterprise.id}`)}
-                    className="w-full bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 active:scale-[0.99] transition-transform text-left"
-                  >
-                    <span className="text-3xl flex-shrink-0">{TYPE_ICON[enterprise.enterpriseType]}</span>
-                    <div className="flex-1 min-w-0">
-                      {/* Name */}
-                      <p className="text-xs text-gray-400 font-medium truncate">{enterprise.name}</p>
-                      {/* Type + stock count */}
-                      <p className="text-sm font-semibold mt-0.5 leading-snug">
-                        <span className="text-primary-600">{TYPE_LABEL[enterprise.enterpriseType]}</span>
-                        {stock ? <span className="text-gray-400 font-normal"> · {stock}</span> : null}
-                      </p>
-                      {/* Production metric */}
-                      <p className="text-sm font-bold text-gray-900 leading-tight mt-0.5">
-                        {productionMetric(enterprise, latestRecord, dayOfCycle)}
-                      </p>
-                    </div>
-                    <TrendingUp size={16} className="text-gray-300 flex-shrink-0" />
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Empty state */}
+        {/* ── Empty state (no farm / no units) ─────────────────────────── */}
         {data !== undefined && data !== null && data.items.length === 0 && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
-            <p className="text-4xl mb-2">🌱</p>
-            {appUser?.role === 'owner' || appUser?.role === 'manager' ? (
+          <div className={`${CARD} p-10 text-center`}>
+            <p className="mb-2 text-4xl">🌱</p>
+            {isManager ? (
               data.hasFarm ? (
                 <>
-                  <p className="text-sm font-semibold text-gray-700 mb-1">No active production units</p>
-                  <p className="text-xs text-gray-400 mb-4">Add a flock, herd, pond, or crop to start tracking.</p>
-                  <button onClick={() => navigate('/farm-setup')} className="btn-primary text-sm">
-                    Add production unit
+                  <p className="text-base font-semibold text-ag-ink">No active production units</p>
+                  <p className="mx-auto mt-1 max-w-sm text-sm text-ag-body">Add a flock, herd, pond, or crop to start tracking.</p>
+                  <button onClick={() => navigate('/farm-setup')} className="mt-5 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ag-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-ag-700">
+                    <Plus size={16} /> Add production unit
                   </button>
-                  <button
-                    onClick={() => navigate('/settings/farms')}
-                    className="block mx-auto mt-3 text-xs font-semibold text-primary-600"
-                  >
+                  <button onClick={() => navigate('/settings/farms')} className="mx-auto mt-3 block text-xs font-semibold text-ag-600 hover:underline">
                     Set up an additional farm
                   </button>
                 </>
               ) : (
                 <>
-                  <p className="text-sm font-semibold text-gray-700 mb-1">Let's set up your farm</p>
-                  <p className="text-xs text-gray-400 mb-4">Add your farm, then your production units, to start tracking.</p>
-                  <button onClick={() => navigate('/farm-setup')} className="btn-primary text-sm">
+                  <p className="text-base font-semibold text-ag-ink">Let's set up your farm</p>
+                  <p className="mx-auto mt-1 max-w-sm text-sm text-ag-body">Add your farm, then your production units, to start tracking.</p>
+                  <button onClick={() => navigate('/farm-setup')} className="mt-5 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ag-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-ag-700">
                     Set up Farm
                   </button>
                 </>
               )
             ) : (
               <>
-                <p className="text-sm font-semibold text-gray-700 mb-1">No production units assigned</p>
-                <p className="text-xs text-gray-400">Contact your farm owner to get access.</p>
+                <p className="text-base font-semibold text-ag-ink">No production units assigned</p>
+                <p className="mt-1 text-sm text-ag-body">Contact your farm owner to get access.</p>
               </>
             )}
           </div>
         )}
 
-        {/* Financial snapshot */}
-        {financials && (financials.income > 0 || financials.expenses > 0) && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-semibold text-gray-700">{format(now, 'MMMM')} Financials</p>
-              <button onClick={() => navigate('/financials')} className="text-xs text-primary-600 font-medium">
-                View details →
-              </button>
+        {/* ── Alerts banner ────────────────────────────────────────────── */}
+        {totalAlerts > 0 && (
+          <button
+            onClick={() => navigate('/alerts')}
+            className="flex w-full items-center gap-3 rounded-2xl border border-code-coral/30 bg-code-coral/10 p-4 text-left transition-colors hover:bg-code-coral/15"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-code-coral/15 text-code-coral"><Bell size={18} /></span>
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-ag-ink">{totalAlerts} alert{totalAlerts > 1 ? 's' : ''} need{totalAlerts > 1 ? '' : 's'} attention</p>
+              <p className="text-xs text-ag-body">
+                {alertCounts?.critical ? `${alertCounts.critical} critical` : ''}
+                {alertCounts?.critical && alertCounts.high ? ', ' : ''}
+                {alertCounts?.high ? `${alertCounts.high} high priority` : ''}
+              </p>
             </div>
-            <div className="flex items-stretch divide-x divide-gray-100">
-              {[
-                { label: 'Income',   value: financials.income,   color: 'text-emerald-600' },
-                { label: 'Expenses', value: financials.expenses, color: 'text-red-500' },
-                { label: 'Net',      value: financials.net,      color: financials.net >= 0 ? 'text-emerald-600' : 'text-red-500' },
-              ].map(({ label, value, color }) => (
-                <div key={label} className="flex-1 text-center px-2">
-                  <p className={`text-lg font-bold ${color}`}>
-                    {fmt(value)}
-                  </p>
-                  <p className="text-xs text-gray-500">{label}</p>
+            <ArrowRight size={16} className="text-code-coral" />
+          </button>
+        )}
+
+        {/* ── Main grid ────────────────────────────────────────────────── */}
+        {data?.items && data.items.length > 0 && (
+          <div className="grid gap-5 lg:grid-cols-3">
+
+            {/* Left column (2/3) */}
+            <div className="space-y-5 lg:col-span-2">
+
+              {/* Production units */}
+              <Panel
+                title="Production Units"
+                desc="Live status across your farm."
+                action={isManager ? (
+                  <button onClick={() => navigate('/farm-setup')} className="inline-flex items-center gap-1 rounded-full border border-ag-border px-3 py-1.5 text-xs font-semibold text-ag-ink transition-colors hover:bg-ag-subtle">
+                    <Plus size={13} /> Add
+                  </button>
+                ) : undefined}
+              >
+                <div className="divide-y divide-ag-border">
+                  {data.items.map(({ enterprise, dayOfCycle, latestRecord }) => {
+                    const stock = stockLabel(enterprise)
+                    return (
+                      <button
+                        key={enterprise.id}
+                        onClick={() => navigate(`/enterprises/${enterprise.id}`)}
+                        className="flex w-full items-center gap-3 py-3 text-left transition-colors first:pt-0 last:pb-0 hover:bg-ag-subtle/40"
+                      >
+                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ag-subtle text-2xl">{TYPE_ICON[enterprise.enterpriseType]}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-medium text-appc-faint">{enterprise.name}</p>
+                          <p className="truncate text-sm font-semibold leading-snug">
+                            <span className="text-ag-600">{TYPE_LABEL[enterprise.enterpriseType]}</span>
+                            {stock ? <span className="font-normal text-appc-muted"> · {stock}</span> : null}
+                          </p>
+                          <p className="mt-0.5 truncate text-sm font-bold text-ag-ink">{productionMetric(enterprise, latestRecord, dayOfCycle)}</p>
+                        </div>
+                        <ArrowRight size={16} className="shrink-0 text-ag-200" />
+                      </button>
+                    )
+                  })}
                 </div>
+              </Panel>
+
+              {/* Today's entries strip */}
+              {entryStatus !== undefined && entryStatus.length > 0 && (
+                <Panel
+                  title="Today's Entries"
+                  desc="Tap a unit to record today's data."
+                  action={pendingEntries.length > 0 ? (
+                    <button onClick={() => navigate('/daily-entry')} className="inline-flex items-center gap-1 rounded-full bg-ag-subtle px-3 py-1.5 text-xs font-semibold text-ag-700 transition-colors hover:bg-ag-100">
+                      Enter data <ArrowRight size={13} />
+                    </button>
+                  ) : undefined}
+                >
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {entryStatus.map(s => (
+                      <button
+                        key={s.enterpriseId}
+                        onClick={() => navigate(`/enterprises/${s.enterpriseId}`)}
+                        className={`flex w-16 shrink-0 flex-col items-center gap-1 rounded-xl border p-2.5 transition-colors ${
+                          s.hasEntryToday ? 'border-code-green/30 bg-code-green/10' : 'border-code-amber/30 bg-code-amber/10'
+                        }`}
+                      >
+                        <span className="text-2xl">{TYPE_ICON[s.enterpriseType]}</span>
+                        <p className="w-full truncate text-center text-xs font-semibold text-ag-ink">{s.enterpriseName.split(' ')[0]}</p>
+                        {s.hasEntryToday ? <CheckCircle size={12} className="text-code-green" /> : <Clock size={12} className="text-code-amber" />}
+                      </button>
+                    ))}
+                  </div>
+                </Panel>
+              )}
+
+              {/* Activity feed */}
+              <Panel title="Activity Feed" desc="Latest records across your farm.">
+                {activity.length > 0 ? (
+                  <div className="divide-y divide-ag-border">
+                    {activity.map(({ ent, when, metric }) => (
+                      <button
+                        key={ent.id}
+                        onClick={() => navigate(`/enterprises/${ent.id}`)}
+                        className="flex w-full items-start gap-3 py-3 text-left first:pt-0 last:pb-0 transition-colors hover:bg-ag-subtle/40"
+                      >
+                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ag-subtle text-base">{TYPE_ICON[ent.enterpriseType]}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-ag-ink">{ent.name}</p>
+                          <p className="truncate text-xs text-ag-body">{metric}</p>
+                        </div>
+                        <span className="shrink-0 text-xs text-appc-faint">
+                          {(() => { try { return formatDistanceToNow(parseISO(when), { addSuffix: true }) } catch { return '' } })()}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="py-4 text-center text-sm text-ag-body">No records yet. Entries will appear here as your team logs production.</p>
+                )}
+              </Panel>
+            </div>
+
+            {/* Right column (1/3) */}
+            <div className="space-y-5">
+
+              {/* Quick actions */}
+              <Panel title="Quick Actions" desc="Record work or share results with one tap.">
+                <div className="grid grid-cols-2 gap-2.5">
+                  {quickActions.map(a => (
+                    <button
+                      key={a.label}
+                      onClick={() => navigate(a.path)}
+                      className="rounded-xl border border-ag-border p-3 text-left transition-shadow hover:shadow-md"
+                    >
+                      <span className={`mb-2 grid size-8 place-items-center rounded-lg ${a.tint}`}>{a.icon}</span>
+                      <p className="text-sm font-semibold leading-tight text-ag-ink">{a.label}</p>
+                      <p className="mt-0.5 text-xs text-appc-faint">{a.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </Panel>
+
+              {/* Financial snapshot */}
+              {financials && (financials.income > 0 || financials.expenses > 0) && (
+                <Panel
+                  title={`${format(now, 'MMMM')} Financials`}
+                  action={<button onClick={() => navigate('/financials')} className="text-xs font-semibold text-ag-600 hover:underline">Details →</button>}
+                >
+                  <div className="space-y-2.5">
+                    {[
+                      { label: 'Income',   value: financials.income,   color: 'text-code-green' },
+                      { label: 'Expenses', value: financials.expenses, color: 'text-code-coral' },
+                      { label: 'Net',      value: financials.net,      color: financials.net >= 0 ? 'text-code-green' : 'text-code-coral' },
+                    ].map(({ label, value, color }, i) => (
+                      <div key={label} className={`flex items-center justify-between gap-3 ${i === 2 ? 'border-t border-ag-border pt-2.5' : ''}`}>
+                        <span className="text-sm text-ag-body">{label}</span>
+                        <span className={`truncate text-base font-bold tabular-nums ${color}`}>{fmt(value)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Panel>
+              )}
+
+              {/* Budget widget (existing component, preserved) */}
+              {appUser?.organizationId && <BudgetWidget orgId={appUser.organizationId} />}
+
+              {/* Status cards */}
+              {attendanceSummary?.unrecorded && (
+                <StatusCard
+                  icon={<Users2 size={18} />} tint="bg-orange-50 text-orange-500" title="Attendance not recorded"
+                  sub={`${attendanceSummary.permanentCount} permanent worker${attendanceSummary.permanentCount !== 1 ? 's' : ''} pending`}
+                  onClick={() => navigate('/labor')}
+                />
+              )}
+              {dueHealthEvents.length > 0 && (
+                <StatusCard
+                  icon={<Stethoscope size={18} />} tint="bg-teal-50 text-teal-500" title="Health alerts" badge={dueHealthEvents.length}
+                  sub={dueHealthEvents.slice(0, 2).map(e => e.name).join(' · ')}
+                  onClick={() => navigate('/health')}
+                />
+              )}
+              {isTeamRole && teamTaskStatus !== undefined && teamTaskStatus.length > 0 && (
+                <StatusCard
+                  icon={<ClipboardList size={18} />} tint="bg-indigo-50 text-indigo-500" title="Team tasks"
+                  sub={`${teamTaskAvgPct}% avg · ${teamTasksDoneCount}/${teamTaskStatus.length} workers done`}
+                  onClick={() => navigate('/team/tasks')}
+                />
+              )}
+              {machinerySummary && machinerySummary.totalMachines > 0 && (
+                <FeatureGate feature="machinery_equipment">
+                  <StatusCard
+                    icon={<Wrench size={18} />} tint="bg-slate-100 text-slate-500" title="Machinery"
+                    sub={<>{machinerySummary.activeCount} machine{machinerySummary.activeCount !== 1 ? 's' : ''} active{machinerySummary.maintenanceDueCount > 0 ? <span className="font-medium text-code-amber"> · {machinerySummary.maintenanceDueCount} maintenance due</span> : null}</>}
+                    onClick={() => navigate('/machinery')}
+                  />
+                </FeatureGate>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Quick actions on empty state (so new users can still act) */}
+        {data !== undefined && data !== null && data.items.length === 0 && (
+          <Panel title="Quick Actions" desc="Record work or share results with one tap.">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {quickActions.map(a => (
+                <button key={a.label} onClick={() => navigate(a.path)} className="rounded-xl border border-ag-border p-3 text-left transition-shadow hover:shadow-md">
+                  <span className={`mb-2 grid size-8 place-items-center rounded-lg ${a.tint}`}>{a.icon}</span>
+                  <p className="text-sm font-semibold leading-tight text-ag-ink">{a.label}</p>
+                  <p className="mt-0.5 text-xs text-appc-faint">{a.desc}</p>
+                </button>
               ))}
             </div>
-          </div>
+          </Panel>
         )}
-
-        {/* Budget widget */}
-        {appUser?.organizationId && (
-          <BudgetWidget orgId={appUser.organizationId} />
-        )}
-
-        {/* Attendance reminder card */}
-        {attendanceSummary?.unrecorded && (
-          <button
-            onClick={() => navigate('/labor')}
-            className="w-full flex items-center gap-3 bg-orange-50 border border-orange-200 rounded-2xl p-3.5 active:bg-orange-100 transition-colors text-left"
-          >
-            <div className="w-9 h-9 bg-orange-100 rounded-xl flex items-center justify-center flex-shrink-0">
-              <Users2 size={18} className="text-orange-600" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-orange-700">Attendance not recorded</p>
-              <p className="text-xs text-orange-500">
-                {attendanceSummary.permanentCount} permanent worker{attendanceSummary.permanentCount !== 1 ? 's' : ''} pending
-              </p>
-            </div>
-            <span className="text-orange-400 text-sm">→</span>
-          </button>
-        )}
-
-        {/* Health alerts card */}
-        {dueHealthEvents.length > 0 && (
-          <button
-            onClick={() => navigate('/health')}
-            className="w-full flex items-center gap-3 bg-teal-50 border border-teal-200 rounded-2xl p-3.5 active:bg-teal-100 transition-colors text-left"
-          >
-            <div className="w-9 h-9 bg-teal-100 rounded-xl flex items-center justify-center flex-shrink-0">
-              <Stethoscope size={18} className="text-teal-600" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-teal-700">
-                Health Alerts <span className="bg-teal-600 text-white text-xs rounded-full px-1.5 py-0.5 ml-1">{dueHealthEvents.length}</span>
-              </p>
-              <div className="mt-1 space-y-0.5">
-                {dueHealthEvents.slice(0, 2).map(e => (
-                  <p key={e.id} className="text-xs text-teal-600 truncate">○ {e.name}</p>
-                ))}
-              </div>
-            </div>
-            <span className="text-teal-400 text-sm">→</span>
-          </button>
-        )}
-
-        {/* Team tasks card — visible to owner/manager/supervisor */}
-        {isTeamRole && teamTaskStatus !== undefined && teamTaskStatus.length > 0 && (
-          <button
-            onClick={() => navigate('/team/tasks')}
-            className="w-full flex items-center gap-3 bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 active:bg-indigo-100 transition-colors text-left"
-          >
-            <div className="w-9 h-9 bg-indigo-100 rounded-xl flex items-center justify-center flex-shrink-0">
-              <ClipboardList size={18} className="text-indigo-600" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-indigo-700">Team Tasks</p>
-              <p className="text-xs text-indigo-500">
-                {teamTaskAvgPct}% avg · {teamTasksDoneCount}/{teamTaskStatus.length} workers done
-              </p>
-            </div>
-            <span className="text-indigo-400 text-sm">→</span>
-          </button>
-        )}
-
-        {/* Machinery summary card */}
-        {machinerySummary && machinerySummary.totalMachines > 0 && (
-          <FeatureGate feature="machinery_equipment">
-            <button
-              onClick={() => navigate('/machinery')}
-              className="w-full flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 active:bg-slate-100 transition-colors text-left"
-            >
-              <div className="w-9 h-9 bg-slate-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Wrench size={18} className="text-slate-600" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-slate-700">Machinery</p>
-                <p className="text-xs text-slate-500">
-                  {machinerySummary.activeCount} machine{machinerySummary.activeCount !== 1 ? 's' : ''} active
-                  {machinerySummary.maintenanceDueCount > 0 && (
-                    <span className="text-amber-600 font-medium"> · {machinerySummary.maintenanceDueCount} maintenance due</span>
-                  )}
-                </p>
-              </div>
-              <span className="text-slate-400 text-sm">→</span>
-            </button>
-          </FeatureGate>
-        )}
-
-        {/* Quick actions */}
-        <div>
-          <p className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Quick Actions</p>
-          <div className={`grid gap-2 ${appUser?.role === 'worker' ? 'grid-cols-2' : 'grid-cols-4'}`}>
-            {[
-              { icon: <ShoppingCart size={20} />, label: 'Sale',      path: '/financials?type=sale' },
-              { icon: <CreditCard size={20} />,   label: 'Expense',   path: '/financials?type=expense' },
-              ...(appUser?.role !== 'worker' ? [
-                { icon: <Package size={20} />,    label: 'Inventory', path: '/inventory' },
-                { icon: <BarChart3 size={20} />,  label: 'Reports',   path: '/reports' },
-              ] : []),
-            ].map(({ icon, label, path }) => (
-              <button
-                key={label}
-                onClick={() => navigate(path)}
-                className="flex flex-col items-center gap-1.5 bg-white border border-gray-100 rounded-2xl py-3 px-2 shadow-sm active:scale-95 transition-transform"
-              >
-                <div className="text-primary-600">{icon}</div>
-                <span className="text-xs font-semibold text-gray-700">{label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   )

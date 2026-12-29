@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ChevronLeft, Loader2, KeyRound, AlertCircle } from 'lucide-react'
+import { Loader2, KeyRound, AlertCircle } from 'lucide-react'
 import { useAuthStore } from '../../../stores/auth-store'
+import { AuthShell } from '../AuthShell'
+import { authInput, authPrimaryBtn } from '../auth-styles'
 
 // ── Schemas ───────────────────────────────────────────────────────────────────
 
@@ -56,81 +58,62 @@ export default function AcceptInvitePage() {
   const stepNumber = step === 'phone' ? 1 : 2
 
   return (
-    <div className="h-dvh flex flex-col bg-white safe-top safe-bottom">
-      {/* Header */}
-      <div className="flex items-center gap-2 px-4 pt-4 pb-2">
-        <button
-          onClick={() => {
-            if (step === 'phone') navigate('/auth/welcome')
-            else { clearError(); setStep('phone') }
-          }}
-          className="touch-target text-gray-600 rounded-lg"
-        >
-          <ChevronLeft size={24} />
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">Worker Sign In</h1>
-          <p className="text-xs text-gray-400">Step {stepNumber} of 2</p>
+    <AuthShell
+      title="Worker Sign In"
+      subtitle={`Step ${stepNumber} of 2`}
+      onBack={() => {
+        if (step === 'phone') navigate('/auth/welcome')
+        else { clearError(); setStep('phone') }
+      }}
+    >
+      <div ref={scrollRef}>
+        {/* Step progress */}
+        <div className="mb-6 flex gap-1.5">
+          {[1, 2].map(n => (
+            <div key={n} className={`h-1 flex-1 rounded-full transition-colors ${n <= stepNumber ? 'bg-ag-600' : 'bg-ag-border'}`} />
+          ))}
         </div>
-      </div>
 
-      {/* Step progress */}
-      <div className="flex gap-1.5 px-6 mb-6">
-        {[1, 2].map(n => (
-          <div
-            key={n}
-            className={`h-1 flex-1 rounded-full transition-colors ${
-              n <= stepNumber ? 'bg-primary-600' : 'bg-gray-200'
-            }`}
-          />
-        ))}
-      </div>
-
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6">
         {/* ── Step 1: Phone number ─────────────────────────────────────────── */}
         {step === 'phone' && (
           <form onSubmit={phoneForm.handleSubmit(onPhoneSubmit)} className="space-y-5">
             <div>
-              <h2 className="text-base font-semibold text-gray-800 mb-0.5">Enter your phone number</h2>
-              <p className="text-sm text-gray-500 mb-4">
-                Use the phone number your farm owner registered you with.
-              </p>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+              <h2 className="mb-0.5 text-base font-semibold text-ag-ink">Enter your phone number</h2>
+              <p className="mb-4 text-sm text-ag-body">Use the phone number your farm owner registered you with.</p>
+              <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Phone Number</label>
               <input
                 {...phoneForm.register('phone')}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
                 placeholder="0712 345 678"
-                className="input-base text-lg"
+                className={`${authInput} text-lg`}
               />
               {phoneForm.formState.errors.phone && (
-                <p className="mt-1 text-xs text-red-600">{phoneForm.formState.errors.phone.message}</p>
+                <p className="mt-1 text-xs text-code-coral">{phoneForm.formState.errors.phone.message}</p>
               )}
             </div>
 
-            <button type="submit" className="btn-primary w-full">
-              Next
-            </button>
+            <button type="submit" className={authPrimaryBtn}>Next</button>
           </form>
         )}
 
         {/* ── Step 2: Invite code ───────────────────────────────────────────── */}
         {step === 'code' && (
           <form onSubmit={codeForm.handleSubmit(onCodeSubmit)} className="space-y-5">
-            <div className="flex flex-col items-center text-center mb-6">
-              <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mb-3">
-                <KeyRound size={28} className="text-primary-600" />
+            <div className="mb-2 flex flex-col items-center text-center">
+              <div className="mb-3 grid size-16 place-items-center rounded-2xl bg-ag-subtle">
+                <KeyRound size={28} className="text-ag-600" />
               </div>
-              <h2 className="text-base font-semibold text-gray-800">Enter your access code</h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <h2 className="text-base font-semibold text-ag-ink">Enter your access code</h2>
+              <p className="mt-1 text-sm text-ag-body">
                 New workers: use the code from your invitation message.<br />
                 Returning workers: use the same code you joined with.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Access Code</label>
+              <label className="mb-1.5 block text-sm font-semibold text-ag-ink">Access Code</label>
               <input
                 {...codeForm.register('inviteCode')}
                 type="text"
@@ -138,28 +121,27 @@ export default function AcceptInvitePage() {
                 autoComplete="off"
                 maxLength={10}
                 placeholder="e.g. XK7R4M"
-                className="input-base text-center text-2xl tracking-widest uppercase"
+                className={`${authInput} text-center text-2xl uppercase tracking-widest`}
                 onChange={e => codeForm.setValue('inviteCode', e.target.value.toUpperCase())}
               />
               {codeForm.formState.errors.inviteCode && (
-                <p className="mt-1 text-xs text-red-600">{codeForm.formState.errors.inviteCode.message}</p>
+                <p className="mt-1 text-xs text-code-coral">{codeForm.formState.errors.inviteCode.message}</p>
               )}
             </div>
 
-            {/* Error shown inline — always visible without scrolling */}
             {error && (
-              <div className="flex items-start gap-2.5 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
-                <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-code-coral/30 bg-code-coral/10 px-4 py-3 text-sm text-ag-ink">
+                <AlertCircle size={16} className="mt-0.5 flex-shrink-0 text-code-coral" />
                 <span>{error}</span>
               </div>
             )}
 
-            <button type="submit" disabled={isLoading} className="btn-primary w-full">
-              {isLoading ? <Loader2 size={20} className="mx-auto animate-spin" /> : 'Join Farm'}
+            <button type="submit" disabled={isLoading} className={authPrimaryBtn}>
+              {isLoading ? <Loader2 size={20} className="animate-spin" /> : 'Join Farm'}
             </button>
           </form>
         )}
       </div>
-    </div>
+    </AuthShell>
   )
 }
