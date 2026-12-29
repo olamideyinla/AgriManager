@@ -15,7 +15,7 @@ import { ARTICLES, nonEmptyCategories } from '../features/blog/content'
 // full page, which is a guaranteed hydration mismatch. Eager pages render the same
 // tree the prerender produced, so hydrateRoot adopts the DOM instead of repainting
 // it — collapsing the hero-H1 LCP toward FCP.
-import LandingPage from '../features/landing/LandingPage'
+import NewHomePage from '../features/landing/NewHomePage'
 import PrivacyPage from '../features/landing/PrivacyPage'
 import TermsPage from '../features/landing/TermsPage'
 import ContactPage from '../features/landing/ContactPage'
@@ -41,7 +41,7 @@ export default function MarketingApp() {
       <BrowserRouter>
         <ScrollToTop />
         <Routes>
-          <Route path="/" element={<RedirectIfAuthed><LandingPage /></RedirectIfAuthed>} />
+          <Route path="/" element={<RedirectIfAuthed><NewHomePage /></RedirectIfAuthed>} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/contact" element={<ContactPage />} />
