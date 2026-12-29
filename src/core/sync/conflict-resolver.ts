@@ -26,9 +26,16 @@ export const conflictResolver = {
    *
    * Rules:
    * 1. If timestamps differ → newer updatedAt wins.
-   * 2. If timestamps are equal and a numeric field differs → flag as conflict
+   * 2. If timestamps are equal and ANY field differs → flag as conflict
    *    (store ConflictRecord, mark syncStatus='conflict', return 'conflict_flagged').
-   * 3. If timestamps are equal and no numeric field differs → remote wins (idempotent).
+   *    (RC-7: previously only numeric fields were flagged, so a same-timestamp
+   *    divergence in a text/boolean field was silently lost to remote.)
+   * 3. If timestamps are equal and nothing differs → remote wins (idempotent).
+   *
+   * NOTE: when timestamps DIFFER, the newer record still wins wholesale. A true
+   * field-level merge of concurrent edits requires tracking a last-synced base
+   * version per record; that is deliberately out of scope here and tracked as
+   * follow-up work.
    */
   async resolveConflict(
     tableName: string,
@@ -44,8 +51,8 @@ export const conflictResolver = {
     if (localTs > remoteTs) return 'local'
     if (remoteTs > localTs) return 'remote'
 
-    // Same timestamp — look for differing numeric fields
-    const conflictingFields = findDifferingNumericFields(localRecord, remoteRecord)
+    // Same timestamp — look for ANY differing field (text, number, boolean)
+    const conflictingFields = findDifferingFields(localRecord, remoteRecord)
 
     if (conflictingFields.length === 0) return 'remote'
 
@@ -73,7 +80,7 @@ export const conflictResolver = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function findDifferingNumericFields(
+function findDifferingFields(
   local: Record<string, unknown>,
   remote: Record<string, unknown>,
 ): string[] {
@@ -82,11 +89,14 @@ function findDifferingNumericFields(
 
   for (const key of Object.keys(remote)) {
     if (skipKeys.has(key)) continue
-    if (typeof remote[key] === 'number' && typeof local[key] === 'number') {
-      if (remote[key] !== local[key]) {
-        fields.push(key)
-      }
-    }
+    // Treat null/undefined as equal (serialisation can swap them), and compare
+    // primitives only (string/number/boolean) — objects/arrays are skipped to
+    // avoid false conflicts from reference/serialisation differences.
+    const r = remote[key] == null ? null : remote[key]
+    const l = local[key] == null ? null : local[key]
+    const isPrim = (v: unknown) => v === null || ['string', 'number', 'boolean'].includes(typeof v)
+    if (!isPrim(r) || !isPrim(l)) continue
+    if (r !== l) fields.push(key)
   }
 
   return fields

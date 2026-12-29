@@ -23,6 +23,7 @@ const {
   const mockChain = {
     select: vi.fn().mockReturnThis(),
     gt: vi.fn().mockReturnThis(),
+    gte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     range: mockRange,
     upsert: mockUpsert,
@@ -382,6 +383,42 @@ describe('push', () => {
 
     expect((await db.enterpriseInstances.get(ent.id))?.syncStatus).toBe('synced')
     expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
+  })
+
+  // ── RC-6: defer children whose parent hasn't landed ───────────────────────────
+
+  it('defers a daily record whose enterprise is not yet synced (no doomed 42501)', async () => {
+    const { infra } = await seedOrgHierarchy()
+    // enterprise still pending (not on server); its daily record also pending
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'pending' })
+    await db.enterpriseInstances.put(ent)
+    const rec = createLayerDailyRecord(ent.id, { syncStatus: 'pending' })
+    await db.layerDailyRecords.put(rec)
+
+    // Enterprise push fails (RLS), so it never becomes synced this run.
+    const rls = { message: 'row-level security', code: '42501' }
+    // enterprise: chunk + individual fail; re-mint also fails → stays error.
+    mockUpsert.mockResolvedValue({ error: rls })
+
+    await syncEngine.pushChanges()
+
+    // The daily record was NOT attempted (deferred) — it stays pending, not error,
+    // and is not quarantined, because its parent enterprise isn't synced.
+    expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('pending')
+    expect(await db.syncProblems.get(`layerDailyRecords:${rec.id}`)).toBeFalsy()
+  })
+
+  it('pushes a daily record once its enterprise is synced', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'synced' })
+    await db.enterpriseInstances.put(ent)
+    const rec = createLayerDailyRecord(ent.id, { syncStatus: 'pending' })
+    await db.layerDailyRecords.put(rec)
+
+    mockUpsert.mockResolvedValue({ error: null, count: 1 })
+    await syncEngine.pushChanges()
+
+    expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('synced')
   })
 
   // ── Network-error classification (mobile) ────────────────────────────────────

@@ -65,6 +65,27 @@ const RLS_VIOLATION_CODE = '42501'
 // children. Identity-critical tables (organizations, appUsers) are excluded.
 const REMINT_EXCLUDED = new Set<SyncTableName>(['organizations', 'appUsers'] as SyncTableName[])
 
+// RC-6: child table → its REQUIRED parent, as { table, fk } (camelCase). Used to
+// defer a child push until its parent row is confirmed synced, so a half-pushed
+// chain (parent not yet on the server) never fires a doomed 42501 on the child.
+// Only required single-parent relationships are listed.
+const PARENT_FK_MAP: Partial<Record<SyncTableName, { table: SyncTableName; fk: string }>> = {
+  infrastructures:            { table: 'farmLocations',      fk: 'farmLocationId' },
+  enterpriseInstances:        { table: 'infrastructures',    fk: 'infrastructureId' },
+  layerDailyRecords:          { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  broilerDailyRecords:        { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  cattleDailyRecords:         { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  fishDailyRecords:           { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  pigDailyRecords:            { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  rabbitDailyRecords:         { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  customAnimalDailyRecords:   { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  cropActivityRecords:        { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  animalRecords:              { table: 'enterpriseInstances', fk: 'enterpriseInstanceId' },
+  purchaseOrderItems:         { table: 'purchaseOrders',      fk: 'purchaseOrderId' },
+  invoiceItems:               { table: 'invoices',            fk: 'invoiceId' },
+  invoicePayments:            { table: 'invoices',            fk: 'invoiceId' },
+}
+
 /** parent table → children that reference it, as [childTable, fkField] (camelCase). */
 const CHILD_FK_MAP: Partial<Record<SyncTableName, [SyncTableName, string][]>> = {
   farmLocations: [['infrastructures', 'farmLocationId']],
@@ -237,6 +258,25 @@ class SyncEngine {
     }
 
     if (pendingRecords.length === 0) return
+
+    // RC-6: defer any child whose required parent isn't confirmed on the server
+    // yet. Parents push earlier in SYNC_ORDER, so by now a landed parent is local
+    // `synced`; if it isn't (failed/quarantined/missing), pushing the child would
+    // just 42501. Leave it pending — it retries next run once the parent lands.
+    const parentRel = PARENT_FK_MAP[tableName]
+    if (parentRel) {
+      const parentTable = getDbTable(parentRel.table)
+      const kept: Record<string, unknown>[] = []
+      for (const rec of pendingRecords) {
+        const parentId = rec[parentRel.fk]
+        if (parentId == null) { kept.push(rec); continue } // optional/absent FK — not our gate
+        const parent = await parentTable.get(String(parentId))
+        if (parent && parent.syncStatus === 'synced') kept.push(rec)
+        // else: defer (stays pending, not quarantined)
+      }
+      pendingRecords = kept
+      if (pendingRecords.length === 0) return
+    }
 
     const supabaseTable = TABLE_SUPABASE_NAME[tableName]
 
@@ -496,11 +536,16 @@ class SyncEngine {
     let totalFetched = 0
 
     while (true) {
+      // RC-9: `.gte` (not `.gt`) so rows sharing the exact cursor timestamp are
+      // never skipped at a page/sync boundary; the secondary `.order('id')` gives
+      // a stable total order so offset paging can't drop or duplicate ties. Rows
+      // re-fetched at the boundary are idempotent (dedup by id on write below).
       const { data, error } = await supabase
         .from(supabaseTable)
         .select('*')
-        .gt('updated_at', since)
-        .order('updated_at')
+        .gte('updated_at', since)
+        .order('updated_at', { ascending: true })
+        .order('id', { ascending: true })
         .range(offset, offset + PULL_PAGE_SIZE - 1)
 
       if (error) throw error
