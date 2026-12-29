@@ -6,6 +6,49 @@ import { useSyncStore } from '../../stores/sync-store'
 import { syncEngine } from '../../core/sync/sync-engine'
 import { db } from '../../core/database/db'
 import { SYNC_ORDER, INDEXED_SYNC_STATUS_TABLES, type SyncTableName } from '../../core/sync/table-config'
+import { useAuthStore } from '../../stores/auth-store'
+import { env } from '../../core/config/env'
+
+// ── Local-chain diagnostic (support): shows why an enterprise can't sync ────────
+function useChainDiagnostic() {
+  const userId = useAuthStore((s) => s.user?.id)
+  return useLiveQuery(async () => {
+    if (!userId) return null
+    const appUser = await db.appUsers.get(userId)
+    if (!appUser) return null
+    const orgId = appUser.organizationId
+    const locs = await db.farmLocations.toArray()
+    const infra = await db.infrastructures.toArray()
+    const ents = await db.enterpriseInstances.toArray()
+    const locById = new Map(locs.map((l) => [l.id, l]))
+    const infraById = new Map(infra.map((i) => [i.id, i]))
+    const orgLocIds = new Set(locs.filter((l) => l.organizationId === orgId).map((l) => l.id))
+    const s = (v?: string) => (v ? v.slice(0, 8) : '∅')
+    return {
+      version: env.appVersion,
+      orgId,
+      role: appUser.role,
+      counts: {
+        locations: locs.filter((l) => l.organizationId === orgId).length,
+        infra: infra.filter((i) => orgLocIds.has(i.farmLocationId)).length,
+        enterprises: ents.length,
+      },
+      enterprises: ents.map((e) => {
+        const inf = infraById.get(e.infrastructureId)
+        const loc = inf ? locById.get(inf.farmLocationId) : undefined
+        return {
+          name: e.name,
+          entSync: e.syncStatus,
+          infra: s(e.infrastructureId),
+          infraExists: !!inf,
+          infraSync: inf?.syncStatus ?? '—',
+          locOrg: s(loc?.organizationId),
+          orgMatch: !!loc && loc.organizationId === orgId,
+        }
+      }),
+    }
+  }, [userId]) ?? null
+}
 
 // ── Per-table pending counts ──────────────────────────────────────────────────
 
@@ -56,6 +99,7 @@ export default function SyncStatusPage() {
 
   const [tableCounts, setTableCounts] = useState<TableCounts>({})
   const problems = useLiveQuery(() => db.syncProblems.orderBy('at').reverse().toArray(), []) ?? []
+  const diag = useChainDiagnostic()
 
   useEffect(() => {
     loadConflicts()
@@ -119,6 +163,32 @@ export default function SyncStatusPage() {
             </div>
           )}
         </div>
+
+        {/* Diagnostics (support) — reveals why a production unit can't sync */}
+        {diag && (
+          <details className="card p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-gray-700">
+              Diagnostics · build {diag.version}
+            </summary>
+            <div className="mt-3 space-y-1 text-xs text-gray-600">
+              <div>Org (local): <span className="font-mono">{diag.orgId}</span> · role {diag.role}</div>
+              <div>Locations {diag.counts.locations} · Infra {diag.counts.infra} · Units {diag.counts.enterprises}</div>
+            </div>
+            <div className="mt-3 space-y-2">
+              {diag.enterprises.map((e, i) => (
+                <div key={i} className="rounded-lg border border-gray-100 bg-gray-50 p-2 text-xs">
+                  <div className="font-semibold text-gray-800">{e.name} <span className="font-normal text-gray-500">· {e.entSync}</span></div>
+                  <div className="font-mono text-gray-600">
+                    infra {e.infra} · exists {e.infraExists ? 'yes' : 'NO'} · infraSync {e.infraSync}
+                  </div>
+                  <div className={`font-mono ${e.orgMatch ? 'text-gray-600' : 'text-red-600 font-bold'}`}>
+                    loc-org {e.locOrg} · orgMatch {e.orgMatch ? 'yes' : 'NO'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
 
         {/* Per-table counts */}
         {Object.keys(tableCounts).length > 0 && (
