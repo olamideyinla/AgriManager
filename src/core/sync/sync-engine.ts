@@ -414,8 +414,12 @@ class SyncEngine {
         await fn()
         return
       }
-      // Network error — register background sync
+      // Transient: flaky network, or the Supabase auth Web-Lock stolen by another
+      // tab mid-request (AbortError "Lock broken … 'steal'"). Retry once inline —
+      // these usually clear immediately once the lock is released — then fall back
+      // to a background sync so a transient blip never surfaces as a hard error.
       if (isNetworkError(err)) {
+        try { await fn(); return } catch { /* still failing — defer */ }
         await this._registerBackgroundSync()
         return
       }
@@ -537,7 +541,7 @@ function isNetworkError(err: unknown): boolean {
     const e = err as Record<string, unknown>
     parts.push(String(e.message ?? ''), String(e.details ?? ''), String(e.name ?? ''))
   }
-  return /failed to fetch|load failed|network\s*error|networkerror|fetch failed|network request failed|err_network|err_internet|err_connection|connection (refused|reset|closed)|timed? ?out|timeout/i
+  return /failed to fetch|load failed|network\s*error|networkerror|fetch failed|network request failed|err_network|err_internet|err_connection|connection (refused|reset|closed)|timed? ?out|timeout|aborterror|was aborted|lock broken|'steal'/i
     .test(parts.join(' '))
 }
 

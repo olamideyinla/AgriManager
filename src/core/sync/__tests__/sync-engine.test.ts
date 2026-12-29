@@ -321,6 +321,23 @@ describe('push', () => {
   // These are the failures that previously turned mobile dashboards red: they
   // arrive as plain objects (not TypeError) and/or use browser-specific wording.
 
+  it('treats an auth Web-Lock steal (AbortError) as transient, retries, and does not surface', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
+    await db.enterpriseInstances.put(ent)
+    await db.layerDailyRecords.put(createLayerDailyRecord(ent.id, { syncStatus: 'pending' }))
+
+    const lockErr = Object.assign(new Error("Lock broken by another request with the 'steal' option."), { name: 'AbortError' })
+    // First push throws the lock-steal; the inline retry succeeds.
+    mockUpsert.mockRejectedValueOnce(lockErr).mockResolvedValue({ error: null })
+
+    const failed = await syncEngine.pushChanges()
+
+    expect(failed).not.toContain('layerDailyRecords')
+    expect(mockAddError).not.toHaveBeenCalled()
+    expect((await db.layerDailyRecords.get((await db.layerDailyRecords.toArray())[0].id))?.syncStatus).toBe('synced')
+  })
+
   it('treats iOS Safari "Load failed" as transient — no error status', async () => {
     const { infra } = await seedOrgHierarchy()
     const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
