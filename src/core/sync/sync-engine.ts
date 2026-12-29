@@ -140,8 +140,6 @@ class SyncEngine {
 
     const supabaseTable = TABLE_SUPABASE_NAME[tableName]
 
-    // Push all chunks first — only mark synced after ALL succeed.
-    // This prevents orphaned "synced" records if a later chunk fails.
     for (let i = 0; i < pendingRecords.length; i += PUSH_CHUNK_SIZE) {
       const chunk = pendingRecords.slice(i, i + PUSH_CHUNK_SIZE)
       const payload = chunk.map((r) => toSupabaseRecord(r))
@@ -150,17 +148,85 @@ class SyncEngine {
         .from(supabaseTable)
         .upsert(payload, { onConflict: 'id' })
 
-      if (error) {
-        // Network / auth errors bubble up so _withRetry can handle them.
-        // Upsert to Supabase is idempotent, so successfully pushed chunks
-        // will be no-ops on the next sync attempt.
-        throw error
+      if (!error) {
+        await table.bulkPut(chunk.map((r) => ({ ...r, syncStatus: 'synced' as const })))
+        await db.syncProblems.bulkDelete(chunk.map((r) => `${tableName}:${String(r.id)}`))
+        continue
       }
-    }
 
-    // All chunks succeeded — now mark the entire batch as synced
-    const synced = pendingRecords.map((r) => ({ ...r, syncStatus: 'synced' as const }))
-    await table.bulkPut(synced)
+      // Transient (network/auth): bubble up so _withRetry can retry /
+      // register background sync. The chunk stays pending and is retried next
+      // time (upsert is idempotent, so already-synced chunks are no-ops).
+      if (isNetworkError(error) || isAuthError(error)) throw error
+
+      // Permanent rejection (bad FK / RLS / constraint / schema). A chunk upsert
+      // is all-or-nothing, so one bad record would otherwise block every other
+      // pending record in this table — the classic "stuck red forever". Retry
+      // each record alone to isolate the offender: the good ones sync, the bad
+      // one is quarantined and surfaced on /sync instead of jamming everything.
+      await this._pushChunkIndividually(tableName, supabaseTable, chunk)
+    }
+  }
+
+  /** Push each record in a chunk on its own, quarantining permanent failures. */
+  private async _pushChunkIndividually(
+    tableName: SyncTableName,
+    supabaseTable: string,
+    chunk: Record<string, unknown>[],
+  ): Promise<void> {
+    const table = getDbTable(tableName)
+    for (const record of chunk) {
+      const { error } = await supabase
+        .from(supabaseTable)
+        .upsert(toSupabaseRecord(record), { onConflict: 'id' })
+
+      if (!error) {
+        await table.put({ ...record, syncStatus: 'synced' })
+        await db.syncProblems.delete(`${tableName}:${String(record.id)}`)
+        continue
+      }
+      if (isNetworkError(error) || isAuthError(error)) throw error
+      await this._quarantine(tableName, record, error)
+    }
+  }
+
+  /** Mark a record as permanently failed and log it for the user to resolve. */
+  private async _quarantine(
+    tableName: SyncTableName,
+    record: Record<string, unknown>,
+    error: unknown,
+  ): Promise<void> {
+    const table = getDbTable(tableName)
+    const recordId = String(record.id)
+    await table.put({ ...record, syncStatus: 'error' })
+    const code =
+      error && typeof error === 'object' ? String((error as Record<string, unknown>).code ?? '') : ''
+    await db.syncProblems.put({
+      id: `${tableName}:${recordId}`,
+      tableName,
+      recordId,
+      reason: errText(error),
+      code: code || undefined,
+      label: describeRecord(record),
+      at: new Date().toISOString(),
+    })
+    console.warn(`[SyncEngine] quarantined ${tableName}:${recordId} — ${errText(error)}`)
+  }
+
+  /** Re-queue a quarantined record for the next sync. */
+  async retryProblem(tableName: SyncTableName, recordId: string): Promise<void> {
+    const table = getDbTable(tableName)
+    const rec = await table.get(recordId)
+    if (rec) await table.put({ ...rec, syncStatus: 'pending' })
+    await db.syncProblems.delete(`${tableName}:${recordId}`)
+    await this._refreshPendingCount()
+  }
+
+  /** Permanently delete a quarantined record that can't be fixed. */
+  async removeProblem(tableName: SyncTableName, recordId: string): Promise<void> {
+    await (db as unknown as Record<string, { delete(id: string): Promise<void> }>)[tableName].delete(recordId)
+    await db.syncProblems.delete(`${tableName}:${recordId}`)
+    await this._refreshPendingCount()
   }
 
   private async _pullTable(tableName: SyncTableName): Promise<void> {
@@ -273,6 +339,7 @@ class SyncEngine {
       }
     }
     useSyncStore.getState().setPendingCount(count)
+    useSyncStore.getState().setProblemCount(await db.syncProblems.count())
   }
 }
 
@@ -293,6 +360,14 @@ function errText(err: unknown): string {
     try { return JSON.stringify(e) } catch { return String(err) }
   }
   return String(err)
+}
+
+/** Best-effort human label for a record, for the "needs attention" list. */
+function describeRecord(r: Record<string, unknown>): string | undefined {
+  const name = r.name ?? r.batchName ?? r.tagId ?? r.title ?? r.commodity
+  const date = r.date ?? r.startDate ?? r.orderDate
+  const parts = [name, date].filter(Boolean).map(String)
+  return parts.length ? parts.join(' · ') : undefined
 }
 
 function isAuthError(err: unknown): boolean {
