@@ -1,6 +1,41 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+/* Keep using the existing JS theme (brand colors, fonts, screens) under v4. */
+@config '../../tailwind.config.js';
+
+/* Dark mode stays class-based (matches darkMode: 'class' in the JS config). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Tailwind v4 compatibility ─────────────────────────────────────────────────
+   v4 changed a few defaults that would otherwise restyle the whole app:
+   - default border/divide color is now currentColor (was gray-200)
+   Restore the v3 default so existing `border` utilities look unchanged. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}
+
+/* v4 renamed the small-size tokens (v4 `shadow-sm`/`rounded-sm` are a step larger
+   than v3's). Restore the v3 values so the ~300 existing `shadow-sm` and the
+   `rounded-sm` usages render exactly as before — no template changes needed. */
+@theme {
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --radius-sm: 0.125rem;
+}
+
+/* v4 dropped the "bare" utilities (`shadow`, `rounded`). Re-add them with their
+   v3 definitions so existing markup keeps working. */
+@utility shadow {
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+@utility rounded {
+  border-radius: 0.25rem;
+}
 
 /* ── CSS Custom Properties ─────────────────────────────────────────────────── */
 
