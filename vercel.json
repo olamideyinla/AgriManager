@@ -10,6 +10,11 @@
       "has": [{ "type": "host", "value": "agrimanagerx.com" }],
       "destination": "https://www.agrimanagerx.com/:path*",
       "permanent": true
+    },
+    {
+      "source": "/demo",
+      "destination": "/contact",
+      "permanent": true
     }
   ],
   "rewrites": [
