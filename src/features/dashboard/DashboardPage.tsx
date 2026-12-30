@@ -383,9 +383,13 @@ export default function DashboardPage() {
                 </span>
               )}
             </button>
-            <span className="grid size-9 place-items-center rounded-full bg-ag-600 text-sm font-bold text-white" aria-hidden>
+            <button
+              onClick={() => navigate('/settings/profile')}
+              aria-label="Profile"
+              className="grid size-9 place-items-center rounded-full bg-ag-600 text-sm font-bold text-white transition-opacity hover:opacity-90"
+            >
               {initial}
-            </span>
+            </button>
           </div>
         </header>
 
