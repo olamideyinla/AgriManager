@@ -16,6 +16,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { renderEmailShell, renderEmailText } from '../_shared/email-shell.ts'
 import { sendEmail } from '../_shared/resend.ts'
 import { APP_URL, TEMPLATES } from '../_shared/templates.ts'
+import { withCors } from '../_shared/cors.ts'
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
@@ -28,8 +29,12 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, withCors())
+  }
+
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'POST only' }), { status: 405 })
+    return new Response(JSON.stringify({ error: 'POST only' }), withCors({ status: 405 }))
   }
 
   const auth = req.headers.get('Authorization') ?? ''
@@ -37,7 +42,7 @@ Deno.serve(async (req: Request) => {
   const claims = decodeJwtPayload(token)
   const uid = claims?.sub as string | undefined
   if (!uid) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 })
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), withCors({ status: 401 }))
   }
 
   try {
@@ -54,13 +59,13 @@ Deno.serve(async (req: Request) => {
       .single()
 
     if (fetchErr || !appUser) {
-      return new Response(JSON.stringify({ error: 'User not found' }), { status: 404 })
+      return new Response(JSON.stringify({ error: 'User not found' }), withCors({ status: 404 }))
     }
     if (appUser.welcomed_at) {
-      return new Response(JSON.stringify({ sent: false, reason: 'already welcomed' }), { status: 200 })
+      return new Response(JSON.stringify({ sent: false, reason: 'already welcomed' }), withCors({ status: 200 }))
     }
     if (!appUser.email) {
-      return new Response(JSON.stringify({ sent: false, reason: 'no email on file' }), { status: 200 })
+      return new Response(JSON.stringify({ sent: false, reason: 'no email on file' }), withCors({ status: 200 }))
     }
 
     const content = TEMPLATES.welcome({ name: appUser.full_name ?? 'there' })
@@ -70,15 +75,15 @@ Deno.serve(async (req: Request) => {
 
     await admin.from('app_users').update({ welcomed_at: new Date().toISOString() }).eq('id', uid)
 
-    return new Response(JSON.stringify({ sent: true }), {
+    return new Response(JSON.stringify({ sent: true }), withCors({
       status: 200,
       headers: { 'Content-Type': 'application/json' },
-    })
+    }))
   } catch (err) {
     console.error('send-welcome-email error:', err)
-    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), {
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), withCors({
       status: 500,
       headers: { 'Content-Type': 'application/json' },
-    })
+    }))
   }
 })

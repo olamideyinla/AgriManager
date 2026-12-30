@@ -18,6 +18,7 @@
 import { renderEmailShell, renderEmailText } from '../_shared/email-shell.ts'
 import { sendEmail } from '../_shared/resend.ts'
 import { APP_URL, TEMPLATES, type TemplateName, type TemplateResult } from '../_shared/templates.ts'
+import { withCors } from '../_shared/cors.ts'
 
 const ADMIN_EMAIL = 'olamide.eyinla@gmail.com'
 
@@ -54,23 +55,27 @@ interface NoticeRequest {
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, withCors())
+  }
+
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'POST only' }), { status: 405 })
+    return new Response(JSON.stringify({ error: 'POST only' }), withCors({ status: 405 }))
   }
 
   if (!isAuthorizedCaller(req)) {
-    return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403 })
+    return new Response(JSON.stringify({ error: 'Forbidden' }), withCors({ status: 403 }))
   }
 
   let body: NoticeRequest
   try {
     body = await req.json()
   } catch {
-    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), { status: 400 })
+    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), withCors({ status: 400 }))
   }
 
   if (!body.to) {
-    return new Response(JSON.stringify({ error: '"to" is required' }), { status: 400 })
+    return new Response(JSON.stringify({ error: '"to" is required' }), withCors({ status: 400 }))
   }
 
   const content: TemplateResult | null = body.template
@@ -82,7 +87,7 @@ Deno.serve(async (req: Request) => {
   if (!content) {
     return new Response(
       JSON.stringify({ error: 'Provide a known "template", or "subject"+"heading"+"bodyHtml" for a custom notice' }),
-      { status: 400 },
+      withCors({ status: 400 }),
     )
   }
 
@@ -99,15 +104,15 @@ Deno.serve(async (req: Request) => {
 
     await sendEmail({ to: body.to, subject: content.subject, html, text })
 
-    return new Response(JSON.stringify({ sent: true }), {
+    return new Response(JSON.stringify({ sent: true }), withCors({
       status: 200,
       headers: { 'Content-Type': 'application/json' },
-    })
+    }))
   } catch (err) {
     console.error('send-notice error:', err)
-    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), {
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), withCors({
       status: 500,
       headers: { 'Content-Type': 'application/json' },
-    })
+    }))
   }
 })
