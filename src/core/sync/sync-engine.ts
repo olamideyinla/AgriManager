@@ -2,6 +2,7 @@ import { supabase } from '../config/supabase'
 import { db } from '../database/db'
 import { useSyncStore } from '../../stores/sync-store'
 import { conflictResolver } from './conflict-resolver'
+import { reconcilePhantomOrg, recoverRlsBlockedChain } from './phantom-org-heal'
 import {
   SYNC_ORDER,
   TABLE_SUPABASE_NAME,
@@ -153,6 +154,26 @@ class SyncEngine {
       return
     }
     await this._fullSyncInner()
+  }
+
+  /**
+   * Self-heal this user's trapped state, then sync. Mirrors the sign-in heal
+   * (auth-store `bootstrapAndSync`) so the manual "Sync Now" / "Retry" buttons
+   * can clear 42501-quarantined units — a phantom local org, or a production unit
+   * whose infrastructure never reached the server — WITHOUT requiring a full
+   * re-login. Without this, those buttons just re-push the same rejected row and
+   * re-quarantine it, so the one action a user reaches for on seeing a sync error
+   * could never actually fix it.
+   *
+   * Both heal routines are gated and idempotent: `reconcilePhantomOrg` no-ops
+   * unless the server reports a different org id, and `recoverRlsBlockedChain`
+   * no-ops unless a chain-table 42501 is quarantined locally. Failures are
+   * swallowed so a heal hiccup never blocks the sync that follows.
+   */
+  async healAndSync(userId: string): Promise<void> {
+    await reconcilePhantomOrg(userId).catch(() => {})
+    await recoverRlsBlockedChain(userId).catch(() => {})
+    await this.fullSync()
   }
 
   private async _fullSyncInner(): Promise<void> {

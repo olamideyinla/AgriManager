@@ -201,6 +201,32 @@ describe('push', () => {
     expect(await db.syncProblems.get(`layerDailyRecords:${rec.id}`)).toBeFalsy()
   })
 
+  // ── Heal-then-sync (manual "Sync Now" / "Retry") ──────────────────────────────
+  it('healAndSync recovers a 42501-quarantined unit then syncs, so the button can self-heal without a re-login', async () => {
+    const { user, infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'error' })
+    await db.enterpriseInstances.put(ent)
+    // A unit the server rejected (42501) because its infra chain never landed —
+    // exactly what sits in "Needs attention" on /sync.
+    await db.syncProblems.put({
+      id: `enterpriseInstances:${ent.id}`,
+      tableName: 'enterpriseInstances',
+      recordId: ent.id,
+      reason: 'new row violates row-level security policy',
+      code: '42501',
+      at: new Date().toISOString(),
+    })
+
+    await syncEngine.healAndSync(user.id)
+
+    // recoverRlsBlockedChain ran: the quarantine is cleared and the unit re-queued
+    // (not left in "error"), instead of just re-pushing the same rejected row.
+    expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
+    expect((await db.enterpriseInstances.get(ent.id))?.syncStatus).not.toBe('error')
+    // …and a sync followed.
+    expect(mockSetStatus).toHaveBeenCalledWith('idle')
+  })
+
   // ── Orphan optional-FK repair (stuck inventory transactions) ─────────────────
 
   const FK_ERR = {
