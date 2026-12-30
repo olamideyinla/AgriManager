@@ -1,0 +1,56 @@
+/** AgriManagerX — shared email template registry (send-notice + send-welcome-email). */
+
+export const APP_URL = 'https://www.agrimanagerx.com'
+
+export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome'
+
+export interface TemplateResult {
+  subject: string
+  subheading?: string
+  heading: string
+  bodyHtml: string
+  ctaText?: string
+  ctaUrl?: string
+}
+
+export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => TemplateResult> = {
+  'sync-fixed': (vars) => ({
+    subject: 'Fixed — your stuck record can now sync',
+    heading: `Hi ${vars.name ?? 'there'},`,
+    bodyHtml: `
+      <p>We found and fixed a bug that was blocking a record from saving to the server in your account. It wasn't anything you did wrong.</p>
+      <p>To finish syncing it: open the app, go to <strong>Sync Status</strong>, and tap <strong>Retry</strong> next to the record listed under "Needs attention." It should sync right away.</p>
+      <p>Sorry for the inconvenience — reply to this email if you still see an error after retrying.</p>
+    `,
+    ctaText: 'Open Sync Status',
+    ctaUrl: `${APP_URL}/sync`,
+  }),
+  'login-to-resync': (vars) => ({
+    subject: 'Fixed — just open the app to finish syncing your records',
+    heading: `Hi ${vars.name ?? 'there'},`,
+    bodyHtml: `
+      <p>We found and fixed a bug that was blocking some of your older records from saving to the server. It wasn't anything you did wrong, and there's nothing you need to set up.</p>
+      <p>Just open the AgriManagerX app and make sure you're logged in — it will pick up and sync those records automatically in the background the next time it connects.</p>
+      <p>Reply to this email if anything still looks stuck after that.</p>
+    `,
+    ctaText: 'Open AgriManagerX',
+    ctaUrl: APP_URL,
+  }),
+  welcome: (vars) => ({
+    subject: 'Welcome to AgriManagerX 🌾',
+    subheading: 'Your farm, finally in one place',
+    heading: `Hi ${vars.name ?? 'there'},`,
+    bodyHtml: `
+      <p>Welcome to AgriManagerX! Your farm is set up and ready — here's how to get the most out of it in your first week:</p>
+      <ul style="margin:0 0 0 1.1em;padding:0">
+        <li style="margin-bottom:8px">Record daily production each morning — eggs, feed, mortality, whatever applies to your enterprises.</li>
+        <li style="margin-bottom:8px">Add your team so workers can enter their own data from their phones.</li>
+        <li style="margin-bottom:8px">Check your Dashboard for real-time cost-per-unit and profit numbers as records come in.</li>
+      </ul>
+      <p>AgriManagerX works fully offline — everything syncs automatically once you're back online, so don't worry about spotty signal in the field.</p>
+      <p>Questions? Just reply to this email — a real person reads these.</p>
+    `,
+    ctaText: 'Open Your Dashboard',
+    ctaUrl: `${APP_URL}/dashboard`,
+  }),
+}

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { User, Session } from '@supabase/supabase-js'
 import { supabase } from '../core/config/supabase'
+import { env } from '../core/config/env'
 import { db } from '../core/database/db'
 import { seedInitialData } from '../core/database/seed'
 import { cancelDebouncedPush } from '../core/sync/sync-triggers'
@@ -162,6 +163,16 @@ function normalizePhone(p: string): string {
   return p.replace(/\D/g, '').slice(-8)
 }
 
+/** Best-effort, fire-and-forget — the function is self-idempotent (welcomed_at),
+ *  so a dropped call just means no welcome email this time, nothing breaks. */
+function triggerWelcomeEmail(accessToken: string): void {
+  fetch(`${env.supabaseUrl}/functions/v1/send-welcome-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    body: '{}',
+  }).catch(() => {})
+}
+
 // ── Store ─────────────────────────────────────────────────────────────────────
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
@@ -244,6 +255,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         // Create org + owner profile server-side via the bootstrap RPC (bypasses
         // the RLS chicken-and-egg), then sync. Non-fatal.
         await bootstrapAndSync(data.user.id)
+        triggerWelcomeEmail(data.session.access_token)
         set({ session: data.session, user: data.user, appUser, isAuthenticated: true, isLoading: false })
       } else {
         // No session yet (e.g. email confirmation required) — bootstrap runs on

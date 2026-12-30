@@ -17,8 +17,8 @@
 
 import { renderEmailShell, renderEmailText } from '../_shared/email-shell.ts'
 import { sendEmail } from '../_shared/resend.ts'
+import { APP_URL, TEMPLATES, type TemplateName, type TemplateResult } from '../_shared/templates.ts'
 
-const APP_URL = 'https://www.agrimanagerx.com'
 const ADMIN_EMAIL = 'olamide.eyinla@gmail.com'
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
@@ -38,42 +38,6 @@ function isAuthorizedCaller(req: Request): boolean {
   if (!claims) return false
   if (claims.role === 'service_role') return true
   return claims.email === ADMIN_EMAIL
-}
-
-type TemplateName = 'sync-fixed' | 'login-to-resync'
-
-interface TemplateResult {
-  subject: string
-  subheading?: string
-  heading: string
-  bodyHtml: string
-  ctaText?: string
-  ctaUrl?: string
-}
-
-const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => TemplateResult> = {
-  'sync-fixed': (vars) => ({
-    subject: 'Fixed — your stuck record can now sync',
-    heading: `Hi ${vars.name ?? 'there'},`,
-    bodyHtml: `
-      <p>We found and fixed a bug that was blocking a record from saving to the server in your account. It wasn't anything you did wrong.</p>
-      <p>To finish syncing it: open the app, go to <strong>Sync Status</strong>, and tap <strong>Retry</strong> next to the record listed under "Needs attention." It should sync right away.</p>
-      <p>Sorry for the inconvenience — reply to this email if you still see an error after retrying.</p>
-    `,
-    ctaText: 'Open Sync Status',
-    ctaUrl: `${APP_URL}/sync`,
-  }),
-  'login-to-resync': (vars) => ({
-    subject: 'Fixed — just open the app to finish syncing your records',
-    heading: `Hi ${vars.name ?? 'there'},`,
-    bodyHtml: `
-      <p>We found and fixed a bug that was blocking some of your older records from saving to the server. It wasn't anything you did wrong, and there's nothing you need to set up.</p>
-      <p>Just open the AgriManagerX app and make sure you're logged in — it will pick up and sync those records automatically in the background the next time it connects.</p>
-      <p>Reply to this email if anything still looks stuck after that.</p>
-    `,
-    ctaText: 'Open AgriManagerX',
-    ctaUrl: APP_URL,
-  }),
 }
 
 interface NoticeRequest {
