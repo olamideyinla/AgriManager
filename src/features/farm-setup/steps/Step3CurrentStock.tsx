@@ -1,5 +1,7 @@
 import { forwardRef, useImperativeHandle } from 'react'
 import { useForm, useFieldArray, Controller } from 'react-hook-form'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Lock } from 'lucide-react'
 import type { EnterpriseType } from '../../../shared/types'
 import {
   ENTERPRISE_ICONS, ENTERPRISE_LABELS,
@@ -10,6 +12,24 @@ import { useWizardStore, type StockEntry } from '../wizard-store'
 import { DatePickerInput } from '../../../shared/components/wizard/DatePickerInput'
 import { SearchableSelect } from '../../../shared/components/wizard/SearchableSelect'
 import type { StepHandle } from './Step1Farm'
+import { useAuthStore } from '../../../stores/auth-store'
+import { useSubscriptionStore } from '../../../stores/subscription-store'
+import { TIERS } from '../../../core/config/tiers'
+import { db } from '../../../core/database/db'
+
+/** Existing (already-synced-or-local) production-unit count for this org, so
+ * the free-tier cap applies across wizard sessions, not just within one. */
+function useExistingEnterpriseCount(): number {
+  const orgId = useAuthStore(s => s.appUser?.organizationId)
+  return useLiveQuery(async () => {
+    if (!orgId) return 0
+    const locations = await db.farmLocations.where('organizationId').equals(orgId).toArray()
+    const locIds = new Set(locations.map(l => l.id))
+    const infras = await db.infrastructures.where('farmLocationId').anyOf([...locIds]).toArray()
+    const infraIds = new Set(infras.map(i => i.id))
+    return db.enterpriseInstances.where('infrastructureId').anyOf([...infraIds]).count()
+  }, [orgId]) ?? 0
+}
 
 interface Step3FormValues {
   entries: StockEntry[]
@@ -27,6 +47,7 @@ function StockCard({
   register,
   getValues,
   setValue,
+  locked,
 }: {
   index: number
   infraName: string
@@ -35,6 +56,7 @@ function StockCard({
   register: any
   getValues: any
   setValue: any
+  locked: boolean
 }) {
   const isActive = getValues(`entries.${index}.isActive`)
   const breedOptions = BREED_OPTIONS[enterpriseType] ?? []
@@ -60,22 +82,34 @@ function StockCard({
           control={control}
           name={`entries.${index}.isActive`}
           render={({ field }) => (
-            <label className="flex items-center gap-2 flex-shrink-0 cursor-pointer">
+            <label className={`flex items-center gap-2 flex-shrink-0 ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
               <span className="text-xs text-gray-500">Active</span>
               <div
                 className={`relative w-10 h-6 rounded-full transition-colors ${
-                  field.value ? 'bg-primary-500' : 'bg-gray-300'
+                  field.value ? 'bg-primary-500' : locked ? 'bg-gray-200' : 'bg-gray-300'
                 }`}
-                onClick={() => field.onChange(!field.value)}
+                onClick={() => { if (!locked) field.onChange(!field.value) }}
               >
-                <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
-                  field.value ? 'translate-x-5' : 'translate-x-1'
-                }`} />
+                {locked
+                  ? <Lock size={11} className="absolute top-1.5 left-1.5 text-gray-400" />
+                  : (
+                    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                      field.value ? 'translate-x-5' : 'translate-x-1'
+                    }`} />
+                  )}
               </div>
             </label>
           )}
         />
       </div>
+
+      {locked && (
+        <p className="text-xs text-amber-700">
+          Free plan limit reached.{' '}
+          <a href="/settings/subscription" className="font-semibold underline">Upgrade</a>{' '}
+          to activate more production units now, or come back to this later.
+        </p>
+      )}
 
       {/* Active fields */}
       {isActive && (
@@ -153,6 +187,10 @@ function StockCard({
 
 export const Step3CurrentStock = forwardRef<StepHandle, Step3Props>((props, ref) => {
   const { stockEntries, infrastructures } = useWizardStore()
+  const tier = useSubscriptionStore(s => s.tier)
+  const existingCount = useExistingEnterpriseCount()
+  const maxEnterprises = TIERS[tier].limits.maxEnterprises
+  const remaining = maxEnterprises === -1 ? Infinity : Math.max(0, maxEnterprises - existingCount)
 
   const form = useForm<Step3FormValues>({
     defaultValues: { entries: stockEntries },
@@ -163,6 +201,9 @@ export const Step3CurrentStock = forwardRef<StepHandle, Step3Props>((props, ref)
     name: 'entries',
     keyName: 'fieldId',
   })
+
+  const watchedEntries = form.watch('entries')
+  const activeCount = watchedEntries?.filter(e => e.isActive).length ?? 0
 
   useImperativeHandle(ref, () => ({
     submit: () => form.handleSubmit(props.onComplete)(),
@@ -185,10 +226,18 @@ export const Step3CurrentStock = forwardRef<StepHandle, Step3Props>((props, ref)
         Toggle each unit active if it has animals or crops right now. You can add this later if you're not sure.
       </p>
 
+      {Number.isFinite(remaining) && (
+        <p className="mb-4 text-xs text-gray-400">
+          {existingCount + activeCount} of {maxEnterprises} production units used on the {TIERS[tier].name} plan.
+        </p>
+      )}
+
       <div className="space-y-4">
         {fields.map((field, i) => {
           const infra = infrastructures.find(inf => inf.id === field.infraId)
           if (!infra) return null
+          const isActive = watchedEntries?.[i]?.isActive
+          const locked = !isActive && activeCount >= remaining
           return (
             <StockCard
               key={field.fieldId}
@@ -199,6 +248,7 @@ export const Step3CurrentStock = forwardRef<StepHandle, Step3Props>((props, ref)
               register={form.register}
               getValues={form.getValues}
               setValue={form.setValue}
+              locked={locked}
             />
           )
         })}

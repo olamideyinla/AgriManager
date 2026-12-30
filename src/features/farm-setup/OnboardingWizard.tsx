@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft } from 'lucide-react'
 import { useAuthStore } from '../../stores/auth-store'
+import { useSubscriptionStore } from '../../stores/subscription-store'
+import { TIERS } from '../../core/config/tiers'
 import { db } from '../../core/database/db'
 import { newId, nowIso } from '../../shared/types/base'
 import { useWizardStore } from './wizard-store'
@@ -53,6 +55,19 @@ async function submitWizard() {
 
     const allInfraIds: string[] = []
 
+    // Free-plan cap backstop (UI already caps this in Step3CurrentStock, but
+    // guard here too — the only point the write actually happens).
+    const tier = useSubscriptionStore.getState().tier
+    const maxEnterprises = TIERS[tier].limits.maxEnterprises
+    let remainingSlots = Infinity
+    if (maxEnterprises !== -1) {
+      const orgLocIds = new Set(farmLocations.map(l => l.id))
+      const existingInfras = await db.infrastructures.where('farmLocationId').anyOf([...orgLocIds]).toArray()
+      const existingInfraIds = new Set(existingInfras.map(i => i.id))
+      const existingCount = await db.enterpriseInstances.where('infrastructureId').anyOf([...existingInfraIds]).count()
+      remainingSlots = Math.max(0, maxEnterprises - existingCount)
+    }
+
     await db.transaction(
       'rw',
       [db.organizations, db.farmLocations, db.infrastructures, db.enterpriseInstances, db.appUsers],
@@ -98,8 +113,9 @@ async function submitWizard() {
           })
         }
 
-        // Create enterprise instances (active batches only)
-        for (const entry of s.stockEntries.filter(e => e.isActive)) {
+        // Create enterprise instances (active batches only, capped to the
+        // plan's remaining free slots — defensive; the UI already caps this).
+        for (const entry of s.stockEntries.filter(e => e.isActive).slice(0, remainingSlots)) {
           const realInfraId = infraIdMap[entry.infraId]
           if (!realInfraId) continue
           const infra = s.infrastructures.find(i => i.id === entry.infraId)

@@ -4,6 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ChevronRight, PlusCircle } from 'lucide-react'
 import { useAuthStore } from '../../stores/auth-store'
 import { useWizardStore } from '../farm-setup/wizard-store'
+import { useSubscriptionStore } from '../../stores/subscription-store'
+import { TIERS } from '../../core/config/tiers'
 import { db } from '../../core/database/db'
 import type { EnterpriseType } from '../../shared/types'
 
@@ -46,6 +48,7 @@ export default function EnterprisesPage() {
   const appUser     = useAuthStore(s => s.appUser)
   const resetWizard = useWizardStore(s => s.reset)
   const canManage   = appUser?.role === 'owner' || appUser?.role === 'manager'
+  const tier        = useSubscriptionStore(s => s.tier)
 
   const handleUpdateFarm = () => {
     resetWizard()
@@ -78,6 +81,9 @@ export default function EnterprisesPage() {
   })
 
   const activeCount = enterprises?.filter(e => e.status === 'active').length ?? 0
+  const totalCount = enterprises?.length ?? 0
+  const maxEnterprises = TIERS[tier].limits.maxEnterprises
+  const atLimit = maxEnterprises !== -1 && totalCount >= maxEnterprises
 
   return (
     <div className="min-h-dvh bg-gray-50 fade-in">
@@ -96,7 +102,7 @@ export default function EnterprisesPage() {
               {activeCount} active production unit{activeCount !== 1 ? 's' : ''}
             </p>
           </div>
-          {canManage && (
+          {canManage && !atLimit && (
             <button
               onClick={handleUpdateFarm}
               className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-semibold px-3 py-2 rounded-xl transition-colors"
@@ -105,8 +111,29 @@ export default function EnterprisesPage() {
               Add Units
             </button>
           )}
+          {canManage && atLimit && (
+            <button
+              onClick={() => navigate('/settings/subscription')}
+              className="flex items-center gap-1.5 bg-white text-primary-700 text-sm font-semibold px-3 py-2 rounded-xl transition-colors hover:bg-white/90"
+            >
+              <PlusCircle size={16} />
+              Upgrade
+            </button>
+          )}
         </div>
       </div>
+
+      {canManage && atLimit && (
+        <div className="px-4 pt-3">
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800">
+            You've reached your plan's production-unit limit ({totalCount}/{maxEnterprises} on the {TIERS[tier].name} plan).{' '}
+            <button onClick={() => navigate('/settings/subscription')} className="font-semibold underline">
+              Upgrade
+            </button>{' '}
+            to add more.
+          </div>
+        </div>
+      )}
 
       {/* Filter chips */}
       <div className="px-4 pt-3 pb-2 flex gap-2">
