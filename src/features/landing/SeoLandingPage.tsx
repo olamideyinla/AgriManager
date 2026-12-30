@@ -29,9 +29,9 @@ export default function SeoLandingPage({ slug: slugProp }: { slug?: string }) {
 
   const url = `${SITE_ORIGIN}/${page.slug}`
 
-  const goToDemo = (button: string) => {
+  const goToContact = (button: string) => {
     trackEvent('CTA Click', { button })
-    navigate('/demo')
+    navigate('/contact')
   }
 
   const goToSignup = (button: string) => {
@@ -106,7 +106,7 @@ export default function SeoLandingPage({ slug: slugProp }: { slug?: string }) {
                 Get Started Free
               </button>
               <button
-                onClick={() => goToDemo(`seo-${page.slug}-hero-demo`)}
+                onClick={() => goToContact(`seo-${page.slug}-hero-demo`)}
                 className="border-2 border-primary-200 text-primary-700 font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-50 transition-all"
               >
                 {page.ctaLabel}
@@ -225,7 +225,7 @@ export default function SeoLandingPage({ slug: slugProp }: { slug?: string }) {
               Get Started Free
             </button>
             <button
-              onClick={() => goToDemo(`seo-${page.slug}-bottom-demo`)}
+              onClick={() => goToContact(`seo-${page.slug}-bottom-demo`)}
               className="border-2 border-white/50 text-white font-semibold text-lg px-8 py-4 rounded-xl hover:bg-white/10 transition-all"
             >
               {page.ctaLabel}

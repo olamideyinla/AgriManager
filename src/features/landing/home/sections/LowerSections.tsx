@@ -222,7 +222,7 @@ export function FinalCTA() {
         <p className="mx-auto mt-3 max-w-xl text-lg text-ag-body">Join farms across Africa and Asia running smarter, more profitable operations, for free.</p>
         <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a href="/auth/signup" className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-ag-600 px-7 text-base font-semibold text-white hover:bg-ag-700 sm:w-auto">Get Started Free <ArrowRight size={18} /></a>
-          <a href="/demo" className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-ag-200 bg-white/70 px-7 text-base font-semibold text-ag-ink hover:bg-white sm:w-auto">Book a Demo</a>
+          <a href="/contact" className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-ag-200 bg-white/70 px-7 text-base font-semibold text-ag-ink hover:bg-white sm:w-auto">Talk to Sales</a>
         </div>
       </div>
     </section>

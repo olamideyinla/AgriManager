@@ -38,7 +38,6 @@ const HowItWorksPage = lazy(() => import('../features/landing/home/HowItWorksPag
 const SolutionPage = lazy(() => import('../features/landing/SolutionPage'))
 const AboutPage    = lazy(() => import('../features/landing/AboutPage'))
 const PricingPage  = lazy(() => import('../features/landing/PricingPage'))
-const DemoPage     = lazy(() => import('../features/landing/DemoPage'))
 const SeoLandingPage = lazy(() => import('../features/landing/SeoLandingPage'))
 const GeoLandingPage = lazy(() => import('../features/landing/GeoLandingPage'))
 const CalculatorPage = lazy(() => import('../features/calculators/CalculatorPage'))
@@ -239,7 +238,7 @@ export function AppRoutes() {
           <Route path="/solutions/:slug" element={<SolutionPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/demo" element={<DemoPage />} />
+          <Route path="/demo" element={<Navigate to="/contact" replace />} />
 
           {/* SEO vertical landing pages — exact-match keyword slugs, data-driven */}
           {SEO_PAGES.map((p) => (

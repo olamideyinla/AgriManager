@@ -89,7 +89,7 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
           <Link to="/farm-calculators" className={linkCls}>Calculators</Link>
           <Link to="/blog" className={linkCls}>Guides</Link>
           <Link to="/pricing" className={linkCls}>Pricing</Link>
-          <Link to="/demo" className={linkCls}>Demo</Link>
+          <Link to="/partners" className={linkCls}>Partners</Link>
           <button
             onClick={() => navigate('/auth/welcome')}
             className="text-primary-700 text-sm font-semibold hover:text-primary-800 transition-colors"
@@ -143,7 +143,7 @@ export function LandingNav({ ctaTo }: { ctaTo?: string } = {}) {
           <Link to="/blog" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Guides</Link>
           <Link to="/pricing" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Pricing</Link>
           <Link to="/about" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">About</Link>
-          <Link to="/demo" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Book a Demo</Link>
+          <Link to="/partners" onClick={() => setMenuOpen(false)} className="text-gray-700 font-medium">Partners</Link>
           <button
             onClick={() => { setMenuOpen(false); navigate(ctaDest) }}
             className="bg-primary-600 text-white font-semibold py-2.5 rounded-lg"

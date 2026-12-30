@@ -268,14 +268,6 @@ export default function AdminContactsPage() {
           ))}
         </div>
 
-        {/* Demo requests health check */}
-        {demoCount === 0 && !loading && !error && (
-          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-xs text-blue-700">
-            No demo requests have come in yet. Submit a test booking at{' '}
-            <span className="font-mono">agrimanagerx.com/demo</span> to confirm the flow is working end to end.
-          </div>
-        )}
-
         {/* Quick links */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button

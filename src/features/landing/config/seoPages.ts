@@ -119,7 +119,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'Livestock operations', to: '/solutions/livestock' },
     ],
     ctaLine: "Your birds can't tell you when something's wrong. Your data can.",
-    ctaLabel: 'Book a Poultry Demo',
+    ctaLabel: 'Talk to Sales About Poultry',
   },
   {
     slug: 'layer-farm-management-software',
@@ -201,7 +201,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'Farm inventory management software', to: '/farm-inventory-management-software' },
     ],
     ctaLine: 'Know your cost per crate before the month is over.',
-    ctaLabel: 'Book a Layer Demo',
+    ctaLabel: 'Talk to Sales About Layers',
   },
   {
     slug: 'broiler-farm-management-software',
@@ -283,7 +283,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'Livestock operations', to: '/solutions/livestock' },
     ],
     ctaLine: 'Stop feeding margin away. Sell on the numbers.',
-    ctaLabel: 'Book a Broiler Demo',
+    ctaLabel: 'Talk to Sales About Broilers',
   },
   {
     slug: 'fish-farm-management-software',
@@ -365,7 +365,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'Livestock operations', to: '/solutions/livestock' },
     ],
     ctaLine: 'Every pond is a business. Run it like one.',
-    ctaLabel: 'Book a Fish Farm Demo',
+    ctaLabel: 'Talk to Sales About Fish Farms',
   },
   {
     slug: 'livestock-management-software',
@@ -447,7 +447,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'Livestock operations', to: '/solutions/livestock' },
     ],
     ctaLine: "Your animals can't tell you when something's wrong. Your data can.",
-    ctaLabel: 'Book a Livestock Demo',
+    ctaLabel: 'Talk to Sales About Livestock',
   },
   {
     slug: 'pig-farm-management-software',
@@ -529,7 +529,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'Farm production reporting software', to: '/farm-production-reporting-software' },
     ],
     ctaLine: 'Measure the herd, not just the notebook.',
-    ctaLabel: 'Book a Piggery Demo',
+    ctaLabel: 'Talk to Sales About Piggery',
   },
   {
     slug: 'crop-farm-management-software',
@@ -611,7 +611,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'Crop & field management', to: '/solutions/crops' },
     ],
     ctaLine: 'Farm the season with your eyes open.',
-    ctaLabel: 'Book a Crop Demo',
+    ctaLabel: 'Talk to Sales About Crops',
   },
   {
     slug: 'farm-accounting-software',
@@ -693,7 +693,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'All features', to: '/features' },
     ],
     ctaLine: 'Stop guessing whether the farm made money. Know it.',
-    ctaLabel: 'Book an Accounting Demo',
+    ctaLabel: 'Talk to Sales About Accounting',
   },
   {
     slug: 'farm-inventory-management-software',
@@ -775,7 +775,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'All features', to: '/features' },
     ],
     ctaLine: 'Your stores are money on shelves. Manage them like it.',
-    ctaLabel: 'Book an Inventory Demo',
+    ctaLabel: 'Talk to Sales About Inventory',
   },
   {
     slug: 'farm-production-reporting-software',
@@ -857,7 +857,7 @@ export const SEO_PAGES: SeoPage[] = [
       { label: 'All features', to: '/features' },
     ],
     ctaLine: "Your farm's numbers — without the spreadsheet nights.",
-    ctaLabel: 'Book a Reporting Demo',
+    ctaLabel: 'Talk to Sales About Reporting',
   },
 ]
 

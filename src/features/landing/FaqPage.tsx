@@ -207,7 +207,7 @@ export default function FaqPage() {
         <div className="max-w-2xl mx-auto px-4 sm:px-6 text-center">
           <h2 className="font-display text-2xl sm:text-3xl text-gray-900 mb-4">Still have a question?</h2>
           <p className="text-gray-600 mb-6">
-            Ask us directly, or see AgriManagerX running on a farm like yours.
+            Ask us directly — we typically respond within 24 hours.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button
@@ -216,13 +216,6 @@ export default function FaqPage() {
             >
               Contact us
             </button>
-            <Link
-              to="/demo"
-              onClick={() => trackEvent('CTA Click', { button: 'faq-demo' })}
-              className="border-2 border-primary-200 text-primary-700 font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-50 transition-all text-center"
-            >
-              Book a demo
-            </Link>
           </div>
         </div>
       </section>

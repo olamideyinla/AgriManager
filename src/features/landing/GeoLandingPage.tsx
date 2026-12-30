@@ -38,9 +38,9 @@ export default function GeoLandingPage({ slug: slugProp }: { slug?: string }) {
     trackEvent('CTA Click', { button })
     navigate('/auth/signup')
   }
-  const goToDemo = (button: string) => {
+  const goToContact = (button: string) => {
     trackEvent('CTA Click', { button })
-    navigate('/demo')
+    navigate('/contact')
   }
 
   const breadcrumbSchema = {
@@ -104,10 +104,10 @@ export default function GeoLandingPage({ slug: slugProp }: { slug?: string }) {
                 Get Started Free
               </button>
               <button
-                onClick={() => goToDemo(`geo-${page.slug}-hero-demo`)}
+                onClick={() => goToContact(`geo-${page.slug}-hero-demo`)}
                 className="border-2 border-primary-200 text-primary-700 font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-50 transition-all"
               >
-                Book a Demo
+                Talk to Sales
               </button>
             </div>
           </div>
@@ -254,10 +254,10 @@ export default function GeoLandingPage({ slug: slugProp }: { slug?: string }) {
               Get Started Free
             </button>
             <button
-              onClick={() => goToDemo(`geo-${page.slug}-bottom-demo`)}
+              onClick={() => goToContact(`geo-${page.slug}-bottom-demo`)}
               className="border-2 border-white/50 text-white font-semibold text-lg px-8 py-4 rounded-xl hover:bg-white/10 transition-all"
             >
-              Book a Demo
+              Talk to Sales
             </button>
           </div>
         </div>

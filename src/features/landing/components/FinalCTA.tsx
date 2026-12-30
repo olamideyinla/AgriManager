@@ -14,7 +14,7 @@ export function FinalCTA() {
             Your farm has outgrown the notebook.
           </h2>
           <p className="text-primary-200 text-lg mb-10 font-body">
-            Join 100+ farms already running on AgriManagerX — or let us show you around first.
+            Join 100+ farms already running on AgriManagerX — or talk to our team first.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -29,12 +29,12 @@ export function FinalCTA() {
             </button>
             <button
               onClick={() => {
-                trackEvent('CTA Click', { button: 'bottom-cta-demo' })
-                navigate('/demo')
+                trackEvent('CTA Click', { button: 'bottom-cta-contact' })
+                navigate('/contact')
               }}
               className="border-2 border-white/50 text-white font-semibold text-lg px-8 py-4 rounded-xl hover:bg-white/10 transition-all text-center"
             >
-              Book a Demo
+              Talk to Sales
             </button>
           </div>
 

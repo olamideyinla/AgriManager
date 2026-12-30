@@ -87,7 +87,6 @@ export function LandingFooter() {
             <h4 className="text-white font-semibold text-sm mb-3 font-body">Company</h4>
             <ul className="space-y-2 text-sm">
               <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
-              <li><Link to="/demo" className="hover:text-white transition-colors">Book a Demo</Link></li>
               <li><Link to="/partners" className="hover:text-white transition-colors">Partner Program</Link></li>
               <li><Link to="/partners/apply" className="hover:text-white transition-colors">Apply to Partner</Link></li>
               <li><Link to="/partners/signin" className="hover:text-white transition-colors">Partner Sign In</Link></li>

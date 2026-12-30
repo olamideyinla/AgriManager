@@ -62,7 +62,7 @@ export const SOLUTIONS: Solution[] = [
       'Build records that make your farm credible to buyers, vets, and lenders',
     ],
     closingLine: "Your animals can't tell you when something's wrong. Your data can.",
-    ctaLabel: 'Book a Livestock Demo',
+    ctaLabel: 'Talk to Sales About Livestock',
   },
   {
     slug: 'crops',
@@ -109,7 +109,7 @@ export const SOLUTIONS: Solution[] = [
       'Plan next season on proof, not memory',
     ],
     closingLine: 'Farm the season with your eyes open.',
-    ctaLabel: 'Book a Crop Demo',
+    ctaLabel: 'Talk to Sales About Crops',
   },
   {
     slug: 'machinery',
@@ -156,7 +156,7 @@ export const SOLUTIONS: Solution[] = [
       'Machines last longer and resale values hold',
     ],
     closingLine: "Machines break down. Your visibility shouldn't.",
-    ctaLabel: 'Book a Machinery Demo',
+    ctaLabel: 'Talk to Sales About Machinery',
   },
 ]
 

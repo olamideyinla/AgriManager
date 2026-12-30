@@ -2,7 +2,7 @@ import { SUPPORT_EMAIL } from '../../config/contact'
 
 const COLS = [
   { h: 'Product', links: [['Features', '/features'], ['How it Works', '/how-it-works'], ['Livestock Operations', '/features#livestock'], ['Crop & Field Management', '/features#crops'], ['Machinery & Assets', '/features#machinery'], ['Pricing', '/pricing']] },
-  { h: 'Company', links: [['About Us', '/about'], ['Book a Demo', '/demo'], ['Partner Program', '/partners'], ['Apply to Partner', '/partners/apply']] },
+  { h: 'Company', links: [['About Us', '/about'], ['Partner Program', '/partners'], ['Apply to Partner', '/partners/apply']] },
   { h: 'Contact', links: [['Contact Us', '/contact'], ['Email Us', `mailto:${SUPPORT_EMAIL}`], ['WhatsApp Support', 'https://wa.me/2348035014742'], ['FAQ', '/faq']] },
   { h: 'Legal', links: [['Privacy Policy', '/privacy'], ['Terms of Service', '/terms']] },
 ]

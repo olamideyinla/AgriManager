@@ -19,9 +19,9 @@ export default function SolutionPage() {
 
   if (!solution) return <Navigate to="/features" replace />
 
-  const goToDemo = (button: string) => {
+  const goToContact = (button: string) => {
     trackEvent('CTA Click', { button })
-    navigate('/demo')
+    navigate('/contact')
   }
 
   return (
@@ -40,7 +40,7 @@ export default function SolutionPage() {
             {solution.subheadline}
           </p>
           <button
-            onClick={() => goToDemo(`solution-${solution.slug}-hero`)}
+            onClick={() => goToContact(`solution-${solution.slug}-hero`)}
             className="bg-primary-600 text-white font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-700 active:scale-[0.98] transition-all shadow-lg shadow-primary-200"
           >
             {solution.ctaLabel}
@@ -108,7 +108,7 @@ export default function SolutionPage() {
           <h2 className="font-display text-3xl sm:text-4xl mb-8">{solution.closingLine}</h2>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button
-              onClick={() => goToDemo(`solution-${solution.slug}-bottom`)}
+              onClick={() => goToContact(`solution-${solution.slug}-bottom`)}
               className="bg-white text-primary-700 font-bold text-lg px-8 py-4 rounded-xl hover:bg-primary-50 active:scale-[0.98] transition-all shadow-lg"
             >
               {solution.ctaLabel}

@@ -10,7 +10,6 @@ import FeaturesPage from '../features/landing/FeaturesPage'
 import SolutionPage from '../features/landing/SolutionPage'
 import AboutPage from '../features/landing/AboutPage'
 import PricingPage from '../features/landing/PricingPage'
-import DemoPage from '../features/landing/DemoPage'
 import FaqPage from '../features/landing/FaqPage'
 import LandingPartnersPage from '../features/partners/LandingPartnersPage'
 import PartnerApplyPage from '../features/partners/PartnerApplyPage'
@@ -40,7 +39,6 @@ const PAGES: Record<string, { pattern: string; Component: ComponentType }> = {
   '/how-it-works':         { pattern: '/how-it-works',     Component: HowItWorksPage },
   '/about':                { pattern: '/about',            Component: AboutPage },
   '/pricing':              { pattern: '/pricing',          Component: PricingPage },
-  '/demo':                 { pattern: '/demo',             Component: DemoPage },
   '/faq':                  { pattern: '/faq',              Component: FaqPage },
   '/partners':             { pattern: '/partners',         Component: LandingPartnersPage },
   '/partners/apply':       { pattern: '/partners/apply',   Component: PartnerApplyPage },

@@ -146,12 +146,12 @@ export default function AboutPage() {
             </button>
             <button
               onClick={() => {
-                trackEvent('CTA Click', { button: 'about-demo' })
-                navigate('/demo')
+                trackEvent('CTA Click', { button: 'about-contact' })
+                navigate('/contact')
               }}
               className="border-2 border-white/50 text-white font-semibold text-lg px-8 py-4 rounded-xl hover:bg-white/10 transition-all"
             >
-              Book a Demo
+              Talk to Sales
             </button>
           </div>
         </div>

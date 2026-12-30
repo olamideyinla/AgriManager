@@ -97,18 +97,17 @@ export default function PricingPage() {
         <div className="max-w-2xl mx-auto px-4 sm:px-6 text-center">
           <h2 className="font-display text-3xl sm:text-4xl mb-4">Not sure which plan fits?</h2>
           <p className="text-primary-200 text-lg mb-8 font-body">
-            Tell us about your operation and we'll point you to the right plan — or walk you
-            through the product live.
+            Tell us about your operation and we'll point you to the right plan.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button
               onClick={() => {
-                trackEvent('CTA Click', { button: 'pricing-page-demo' })
-                navigate('/demo')
+                trackEvent('CTA Click', { button: 'pricing-page-contact' })
+                navigate('/contact')
               }}
               className="bg-white text-primary-700 font-bold text-lg px-8 py-4 rounded-xl hover:bg-primary-50 active:scale-[0.98] transition-all shadow-lg"
             >
-              Book a Demo
+              Talk to Sales
             </button>
             <button
               onClick={() => {

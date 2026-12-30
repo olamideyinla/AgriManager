@@ -135,8 +135,8 @@ export default function Hero() {
           <a href="/auth/signup" className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-ag-600 px-7 text-base font-semibold text-white shadow-sm transition-colors hover:bg-ag-700 sm:w-auto">
             Get Started Free <ArrowRight size={18} />
           </a>
-          <a href="/demo" className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-ag-200 bg-white/70 px-7 text-base font-semibold text-ag-ink transition-colors hover:bg-white sm:w-auto">
-            Book a Demo
+          <a href="/contact" className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-ag-200 bg-white/70 px-7 text-base font-semibold text-ag-ink transition-colors hover:bg-white sm:w-auto">
+            Talk to Sales
           </a>
         </div>
 

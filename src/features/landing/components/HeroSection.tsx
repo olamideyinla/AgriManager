@@ -43,12 +43,12 @@ export function HeroSection() {
               </button>
               <button
                 onClick={() => {
-                  trackEvent('CTA Click', { button: 'hero-demo' })
-                  navigate('/demo')
+                  trackEvent('CTA Click', { button: 'hero-contact' })
+                  navigate('/contact')
                 }}
                 className="border-2 border-primary-300 text-primary-700 font-semibold text-lg px-8 py-4 rounded-xl hover:bg-primary-50 transition-all text-center"
               >
-                Book a Demo
+                Talk to Sales
               </button>
             </div>
 
