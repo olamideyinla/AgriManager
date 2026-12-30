@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { supabase } from '../../core/config/supabase'
+import { compressImage } from '../../core/utils/image'
 import { useAuthStore } from '../../stores/auth-store'
 import { useSubscriptionStore } from '../../stores/subscription-store'
 import { tierHasFeature } from '../../core/config/tiers'
@@ -13,30 +14,6 @@ import { db } from '../../core/database/db'
 import type { UserRole } from '../../shared/types'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
 import { BOTTOM_NAV_BY_ROLE } from '../../shared/layouts/MobileShell'
-
-// ── Logo helpers ───────────────────────────────────────────────────────────────
-
-/** Resize & compress an image file to at most maxSize×maxSize, returns base64 data URL */
-function compressImage(file: File, maxSize = 256): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    const url = URL.createObjectURL(file)
-    img.onload = () => {
-      const scale = Math.min(maxSize / img.width, maxSize / img.height, 1)
-      const w = Math.round(img.width  * scale)
-      const h = Math.round(img.height * scale)
-      const canvas = document.createElement('canvas')
-      canvas.width  = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')!
-      ctx.drawImage(img, 0, 0, w, h)
-      URL.revokeObjectURL(url)
-      resolve(canvas.toDataURL('image/jpeg', 0.82))
-    }
-    img.onerror = reject
-    img.src = url
-  })
-}
 
 // Paths that appear in the desktop sidebar per role — hide from More on lg+ screens
 const SIDEBAR_PATHS_BY_ROLE: Record<UserRole, ReadonlySet<string>> = {
@@ -98,7 +75,7 @@ export default function MorePage() {
     }
     setIsUploadingLogo(true)
     try {
-      const dataUrl = await compressImage(file)
+      const dataUrl = await compressImage(file, 256, 0.82)
       await db.organizations.update(org.id, {
         logoUrl:    dataUrl,
         updatedAt:  new Date().toISOString(),
