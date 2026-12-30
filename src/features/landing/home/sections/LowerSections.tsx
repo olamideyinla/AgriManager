@@ -5,9 +5,9 @@ import { AnimatedNumber } from '../AnimatedNumber'
 
 // ── How it works ────────────────────────────────────────────────────────────────
 const STEPS = [
-  { n: '1', t: 'Set Up Your Farm', time: '5 min', d: 'Add your enterprises, infrastructure, and workers.' },
-  { n: '2', t: 'Record Daily Production', time: '2 min/day', d: 'Tap a few fields each morning: livestock, feed, harvest.' },
-  { n: '3', t: 'See Your Farm Insights', time: 'Ongoing', d: 'Reports, charts, and smart alerts in real time.' },
+  { n: '1', t: 'Set Up Your Farm', time: '5 min', d: 'Add your enterprises, infrastructure, and workers.', photo: '/newhome/photos/greenhouse.jpg' },
+  { n: '2', t: 'Record Daily Production', time: '2 min/day', d: 'Tap a few fields each morning: livestock, feed, harvest.', photo: '/newhome/photos/chickens-feeding.jpg' },
+  { n: '3', t: 'See Your Farm Insights', time: 'Ongoing', d: 'Reports, charts, and smart alerts in real time.', photo: '/newhome/photos/crop-field.jpg' },
 ]
 export function HowItWorks() {
   return (
@@ -18,13 +18,16 @@ export function HowItWorks() {
       </div>
       <ol className="mt-10 grid gap-4 md:grid-cols-3">
         {STEPS.map((s) => (
-          <li key={s.n} className="rounded-2xl border border-ag-border bg-white p-6">
-            <div className="flex items-center justify-between">
-              <span className="grid size-10 place-items-center rounded-full bg-ag-600 text-base font-bold text-white">{s.n}</span>
-              <span className="rounded-full bg-ag-subtle px-2.5 py-1 text-xs font-semibold text-ag-700">{s.time}</span>
+          <li key={s.n} className="overflow-hidden rounded-2xl border border-ag-border bg-white">
+            <div className="p-6">
+              <div className="flex items-center justify-between">
+                <span className="grid size-10 place-items-center rounded-full bg-ag-600 text-base font-bold text-white">{s.n}</span>
+                <span className="rounded-full bg-ag-subtle px-2.5 py-1 text-xs font-semibold text-ag-700">{s.time}</span>
+              </div>
+              <h3 className="mt-4 text-lg font-bold text-ag-ink">{s.t}</h3>
+              <p className="mt-1 text-ag-body">{s.d}</p>
             </div>
-            <h3 className="mt-4 text-lg font-bold text-ag-ink">{s.t}</h3>
-            <p className="mt-1 text-ag-body">{s.d}</p>
+            <img src={s.photo} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
           </li>
         ))}
       </ol>
@@ -39,11 +42,11 @@ export function HowItWorks() {
 
 // ── Results ─────────────────────────────────────────────────────────────────────
 const RESULTS = [
-  { t: 'Lower losses', d: 'Catch mortality spikes, feed waste, and missed treatments early.', icon: TrendingDown },
-  { t: 'Better margins', d: 'See cost per unit and cut what isn’t working.', icon: Wallet },
-  { t: 'A team that runs itself', d: 'Clear tasks, clear records, less chasing.', icon: Users },
-  { t: 'Confidence to grow', d: 'Expand knowing your operation can handle it.', icon: Rocket },
-  { t: "A farm that's bankable", d: 'Clean records that lenders, buyers, and partners trust.', icon: Landmark },
+  { t: 'Lower losses', d: 'Catch mortality spikes, feed waste, and missed treatments early.', icon: TrendingDown, photo: '/newhome/photos/chicken-closeup.jpg' },
+  { t: 'Better margins', d: 'See cost per unit and cut what isn’t working.', icon: Wallet, photo: '/newhome/photos/tomato-harvest.jpg' },
+  { t: 'A team that runs itself', d: 'Clear tasks, clear records, less chasing.', icon: Users, photo: '/newhome/photos/team-digging.jpg' },
+  { t: 'Confidence to grow', d: 'Expand knowing your operation can handle it.', icon: Rocket, photo: '/newhome/photos/crop-field.jpg' },
+  { t: "A farm that's bankable", d: 'Clean records that lenders, buyers, and partners trust.', icon: Landmark, photo: '/newhome/photos/farmer-hoe.jpg' },
 ]
 export function Results() {
   return (
@@ -55,10 +58,13 @@ export function Results() {
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {RESULTS.map((r) => (
-            <article key={r.t} className="rounded-2xl border border-ag-border bg-white p-6">
-              <span className="grid size-11 place-items-center rounded-xl bg-ag-subtle text-ag-600"><r.icon size={20} /></span>
-              <h3 className="mt-4 font-bold text-ag-ink">{r.t}</h3>
-              <p className="mt-1 text-sm text-ag-body">{r.d}</p>
+            <article key={r.t} className="overflow-hidden rounded-2xl border border-ag-border bg-white">
+              <div className="p-6">
+                <span className="grid size-11 place-items-center rounded-xl bg-ag-subtle text-ag-600"><r.icon size={20} /></span>
+                <h3 className="mt-4 font-bold text-ag-ink">{r.t}</h3>
+                <p className="mt-1 text-sm text-ag-body">{r.d}</p>
+              </div>
+              <img src={r.photo} alt="" className="aspect-[3/4] w-full object-cover" loading="lazy" />
             </article>
           ))}
         </div>

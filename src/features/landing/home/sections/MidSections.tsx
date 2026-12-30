@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import {
   ArrowRight, Eye, PiggyBank, WifiOff, Bird, Sprout, Wrench, Package, BarChart3, Smartphone,
   Files, EyeOff, CalendarX, Gauge, TrendingDown, CloudUpload, Bell, LineChart, ListChecks, Landmark,
-  Egg, Drumstick, Fish, Beef, Wheat, Calculator,
+  Egg, Drumstick, Fish, Beef, Wheat, Calculator, Droplets,
 } from 'lucide-react'
 import AfricaMap from './AfricaMap'
 import { Flag } from './Flag'
@@ -171,29 +172,75 @@ const MODULES = [
   { n: '05', t: 'Reporting & KPIs', d: 'Your farm’s numbers. Without the spreadsheet nights.', icon: BarChart3 },
   { n: '06', t: 'Mobile App: Offline-First', d: 'The whole farm in your pocket. Signal or no signal.', icon: Smartphone },
 ]
+const FIELD_STATUS = [
+  { t: 'Planting', sub: 'Whole field', v: 'Done', icon: Sprout },
+  { t: 'Spraying', sub: 'Whole field', v: 'Friday', icon: Droplets },
+  { t: 'Harvest', sub: 'Planned', v: '6 weeks', icon: Wheat },
+]
+
+function FieldStatusCard() {
+  return (
+    <div className="rounded-3xl bg-ag-600 p-4">
+      <div className="rounded-2xl bg-white p-5 shadow-sm">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-sm text-ag-body">Back field</p>
+            <p className="mt-1 text-3xl font-bold text-ag-ink">2 ha</p>
+            <p className="text-sm text-ag-body">of maize</p>
+          </div>
+          <Sprout className="text-ag-600" size={20} />
+        </div>
+        <div className="mt-4 divide-y divide-ag-border border-t border-ag-border">
+          {FIELD_STATUS.map((f) => (
+            <div key={f.t} className="flex items-center justify-between gap-3 py-3">
+              <div className="flex items-center gap-2.5">
+                <f.icon size={16} className="shrink-0 text-ag-600" />
+                <div>
+                  <p className="font-semibold text-ag-ink">{f.t}</p>
+                  <p className="text-xs text-ag-body">{f.sub}</p>
+                </div>
+              </div>
+              <span className="text-sm font-semibold text-ag-ink">{f.v}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function Features() {
+  const [active, setActive] = useState(1)
   return (
     <section id="features" aria-labelledby="features-title" className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24 lg:px-8">
-      <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+      <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div>
-          <h2 id="features-title" className="text-display-md font-bold tracking-tight text-ag-ink">Everything Your Farm Needs</h2>
+          <h2 id="features-title" className="text-display-md font-bold tracking-tight text-ag-ink">Everything Your <span className="text-ag-600">Farm Needs</span></h2>
           <p className="mt-2 text-lg text-ag-body">Six powerful modules, one simple platform.</p>
+          <a href="/features" className="mt-6 inline-flex min-h-12 items-center gap-1.5 whitespace-nowrap rounded-full bg-ag-700 px-7 text-base font-semibold text-white transition-colors hover:bg-ag-800">
+            Explore all features <ArrowRight size={16} />
+          </a>
+
+          <ul className="mt-10 divide-y divide-ag-border border-t border-ag-border">
+            {MODULES.map((m, i) => (
+              <li key={m.n}>
+                <button
+                  onClick={() => setActive(i)}
+                  className="flex w-full items-start gap-4 py-4 text-left"
+                  aria-expanded={active === i}
+                >
+                  <span className="text-sm font-semibold text-ag-300">{m.n}</span>
+                  <span className="flex-1">
+                    <span className={`block font-semibold ${active === i ? 'text-ag-ink' : 'text-ag-body'}`}>{m.t}</span>
+                    {active === i && <span className="mt-1 block text-ag-body">{m.d}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
-        <a href="/features" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ag-200 px-5 py-2.5 text-sm font-semibold text-ag-ink transition-colors hover:bg-ag-subtle">
-          Explore all features <ArrowRight size={16} />
-        </a>
-      </div>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {MODULES.map((m) => (
-          <article key={m.n} className="group rounded-2xl border border-ag-border bg-white p-6 transition-shadow hover:shadow-md">
-            <div className="flex items-center justify-between">
-              <span className="grid size-11 place-items-center rounded-xl bg-ag-subtle text-ag-600"><m.icon size={20} /></span>
-              <span className="text-sm font-semibold text-ag-200">{m.n}</span>
-            </div>
-            <h3 className="mt-4 text-lg font-bold text-ag-ink">{m.t}</h3>
-            <p className="mt-1 text-ag-body">{m.d}</p>
-          </article>
-        ))}
+
+        <FieldStatusCard />
       </div>
     </section>
   )
