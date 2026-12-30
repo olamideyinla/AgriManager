@@ -91,20 +91,32 @@ export default function SubscriptionPaymentPage() {
     return (country ? CURRENCY_MAP[country] : null) ?? CURRENCY_MAP['DEFAULT']!
   })()
   const useLocalCurrency = PAYSTACK_SUPPORTED.has(localCurrency.code)
+  // What Paystack actually processes the charge in — local currency when it's
+  // one Paystack supports, USD otherwise. Deliberately NOT what's shown to the
+  // farmer (see displayCurrency below) — they should always see their own
+  // local currency/price, even on the USD-fallback path, since that's the
+  // number they actually budgeted for.
   const chargeCurrency = useLocalCurrency ? localCurrency : CURRENCY_MAP['DEFAULT']!
+  const displayCurrency = localCurrency
 
-  const fullPriceNum =
+  const chargePriceNum =
     plan === 'x'
       ? chargeCurrency.x.annual
       : period === 'annual'
         ? chargeCurrency.pro.annual
         : chargeCurrency.pro.monthly
+  const displayFullPriceNum =
+    plan === 'x'
+      ? displayCurrency.x.annual
+      : period === 'annual'
+        ? displayCurrency.pro.annual
+        : displayCurrency.pro.monthly
 
   // Discount: 50% for first-year launch, unless upgrade is past the 6-month window
   const discountMultiplier = noDiscount ? 1 : FIRST_YEAR_DISCOUNT
-  const priceNum    = fullPriceNum * discountMultiplier
-  const price       = formatPrice(priceNum, chargeCurrency)
-  const fullPrice   = formatPrice(fullPriceNum, chargeCurrency)
+  const priceNum    = chargePriceNum * discountMultiplier // basis for the actual Paystack amount
+  const price       = formatPrice(displayFullPriceNum * discountMultiplier, displayCurrency)
+  const fullPrice   = formatPrice(displayFullPriceNum, displayCurrency)
   const periodLabel = plan === 'x' ? 'per year' : period === 'annual' ? 'per year' : 'per month'
   const isAnnual    = plan === 'x' || period === 'annual'
 
@@ -267,7 +279,7 @@ export default function SubscriptionPaymentPage() {
           )}
           {!useLocalCurrency && (
             <p className="text-xs text-amber-600 mt-2">
-              Charged in USD (your local currency is not yet supported by Paystack)
+              Your card will be charged in USD (equivalent to the price above) — Paystack does not yet support direct {displayCurrency.code} payments
             </p>
           )}
         </div>
