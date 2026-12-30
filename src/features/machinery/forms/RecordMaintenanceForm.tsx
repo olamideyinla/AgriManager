@@ -7,6 +7,7 @@ import { useAuthStore } from '../../../stores/auth-store'
 import { useUIStore } from '../../../stores/ui-store'
 import { useCurrency } from '../../../shared/hooks/useCurrency'
 import { db } from '../../../core/database/db'
+import { compressImage } from '../../../core/utils/image'
 import { newId, nowIso } from '../../../shared/types/base'
 import { useMachines, useMaintenanceSchedules } from '../../../core/database/hooks/use-machinery'
 import { calculateNextMaintenanceDue } from '../services/machinery-calculator'
@@ -83,12 +84,17 @@ export default function RecordMaintenanceForm() {
   const otherCost = parseFloat(watch('otherCost')) || 0
   const totalCost = partsTotal + laborCost + otherCost
 
-  function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => setPhotos(p => [...p, reader.result as string])
-    reader.readAsDataURL(file)
+    // Compress before storing — photos sync inside the maintenance-record row (no
+    // object storage), so un-resized phone photos would bloat the row and risk push.
+    try {
+      const dataUrl = await compressImage(file, 1024)
+      setPhotos(p => [...p, dataUrl])
+    } catch {
+      /* unreadable image — skip it */
+    }
   }
 
   async function onSubmit(values: FormValues) {

@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../stores/auth-store'
 import { useUIStore } from '../../../stores/ui-store'
 import { useCurrency } from '../../../shared/hooks/useCurrency'
 import { db } from '../../../core/database/db'
+import { compressImage } from '../../../core/utils/image'
 import { newId, nowIso } from '../../../shared/types/base'
 import { useMachine } from '../../../core/database/hooks/use-machinery'
 import { SaveButton } from '../../../shared/components/entry/SaveButton'
@@ -116,12 +117,16 @@ export default function AddMachineForm() {
   const category = watch('category')
   const isVehicleLike = category === 'vehicle' || category === 'tractor'
 
-  function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => setPhotoDataUrl(reader.result as string)
-    reader.readAsDataURL(file)
+    // Compress before storing — photos sync inside the machine row (no object
+    // storage), so an un-resized phone photo would bloat the row and risk its push.
+    try {
+      setPhotoDataUrl(await compressImage(file, 1024))
+    } catch {
+      /* unreadable image — leave the previous photo as-is */
+    }
   }
 
   async function onSubmit(values: FormValues) {
