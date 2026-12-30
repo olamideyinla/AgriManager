@@ -2,7 +2,7 @@
 
 export const APP_URL = 'https://www.agrimanagerx.com'
 
-export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome' | 'password-reset'
+export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome' | 'password-reset' | 'complete-profile'
 
 export interface TemplateResult {
   subject: string
@@ -52,6 +52,17 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
     `,
     ctaText: 'Open Your Dashboard',
     ctaUrl: `${APP_URL}/dashboard`,
+  }),
+  'complete-profile': (vars) => ({
+    subject: 'Finish setting up your AgriManagerX farm',
+    heading: `Hi ${vars.name ?? 'there'},`,
+    bodyHtml: `
+      <p>You started creating an AgriManagerX account, but your farm profile never finished setting up on our servers.</p>
+      <p>If you're opening the app on the <strong>same phone or browser</strong> you first signed up with, just sign in again — it should pick up right where you left off and finish syncing automatically.</p>
+      <p>If you've switched devices, or cleared the app's data since then, you'll need to redo the quick farm setup — sorry for the hassle. Either way, reply to this email and we're happy to help directly.</p>
+    `,
+    ctaText: 'Open AgriManagerX',
+    ctaUrl: APP_URL,
   }),
   'password-reset': (vars) => ({
     subject: 'Reset your AgriManagerX password',
