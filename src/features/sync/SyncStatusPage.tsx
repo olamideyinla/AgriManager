@@ -100,19 +100,26 @@ export default function SyncStatusPage() {
   const [tableCounts, setTableCounts] = useState<TableCounts>({})
   const problems = useLiveQuery(() => db.syncProblems.orderBy('at').reverse().toArray(), []) ?? []
   const diag = useChainDiagnostic()
+  const userId = useAuthStore((s) => s.user?.id)
 
   useEffect(() => {
     loadConflicts()
     getTablePendingCounts().then(setTableCounts)
   }, [loadConflicts, pendingCount])
 
+  // Heal-then-sync when we know the user, so a phantom org or a unit trapped on an
+  // infra the server never received (42501) can clear from this button instead of
+  // only on a full re-login. Falls back to a plain sync if there's no session.
+  const syncNow = () =>
+    userId ? syncEngine.healAndSync(userId) : syncEngine.fullSync()
+
   const handleSyncNow = () => {
-    syncEngine.fullSync().catch(console.error)
+    syncNow().catch(console.error)
   }
 
   const handleRetry = (tableName: string, recordId: string) => {
     syncEngine.retryProblem(tableName as SyncTableName, recordId)
-      .then(() => syncEngine.fullSync())
+      .then(() => syncNow())
       .catch(console.error)
   }
 
