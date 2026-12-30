@@ -1,9 +1,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
+const APP_ORIGIN = 'https://www.agrimanagerx.com'
+
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': APP_ORIGIN,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
+
+const LOCKOUT_THRESHOLD = 5
+const BASE_LOCKOUT_SECONDS = 30
+const MAX_LOCKOUT_SECONDS = 3600
 
 /** Normalise to last 8 digits for loose phone matching. */
 function normalizePhone(p: string): string {
@@ -34,6 +40,7 @@ Deno.serve(async (req) => {
     const normPhone = (phone as string).startsWith('+')
       ? (phone as string)
       : `+${phone as string}`
+    const throttleKey = normalizePhone(normPhone)
 
     // Admin client — uses service role key, bypasses RLS
     const supabaseAdmin = createClient(
@@ -41,6 +48,46 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
+
+    // ── 0. Throttle: this endpoint is necessarily public (no session exists
+    // yet) and an invite code doubles as the worker's password, so it must
+    // defend itself against brute-forcing a phone number's code. Keyed by
+    // the CALLER-SUPPLIED phone, not the invite's — we're rate-limiting
+    // attempts against a phone number, independent of whether any given
+    // code turns out to be valid for it. ──────────────────────────────────
+    const { data: throttleRow } = await supabaseAdmin
+      .from('worker_auth_throttle')
+      .select('fail_count, last_attempt_at')
+      .eq('phone', throttleKey)
+      .maybeSingle()
+
+    const priorFailCount = throttleRow?.fail_count ?? 0
+
+    if (priorFailCount >= LOCKOUT_THRESHOLD) {
+      const lockoutSeconds = Math.min(
+        BASE_LOCKOUT_SECONDS * 2 ** (priorFailCount - LOCKOUT_THRESHOLD),
+        MAX_LOCKOUT_SECONDS,
+      )
+      const elapsedMs = Date.now() - new Date(throttleRow!.last_attempt_at).getTime()
+      if (elapsedMs < lockoutSeconds * 1000) {
+        return jsonOk({ error: 'Too many attempts. Please wait a few minutes and try again.' })
+      }
+    }
+
+    const fail = async (message: string) => {
+      await supabaseAdmin.from('worker_auth_throttle').upsert({
+        phone: throttleKey,
+        fail_count: priorFailCount + 1,
+        last_attempt_at: new Date().toISOString(),
+      })
+      return jsonOk({ error: message })
+    }
+    const succeed = async (payload: Record<string, unknown>) => {
+      if (priorFailCount > 0) {
+        await supabaseAdmin.from('worker_auth_throttle').delete().eq('phone', throttleKey)
+      }
+      return jsonOk(payload)
+    }
 
     // ── 1. Fetch invite ───────────────────────────────────────────────────────
     const { data: invite, error: invErr } = await supabaseAdmin
@@ -50,13 +97,13 @@ Deno.serve(async (req) => {
       .maybeSingle()
 
     if (invErr || !invite) {
-      return jsonOk({ error: 'Invalid invite code. Please check the code and try again.' })
+      return fail('Invalid invite code. Please check the code and try again.')
     }
 
     // ── 2. Verify phone ───────────────────────────────────────────────────────
     const canonicalPhone = invite.phone as string
-    if (normalizePhone(canonicalPhone) !== normalizePhone(normPhone)) {
-      return jsonOk({ error: 'This invite code does not match your phone number.' })
+    if (normalizePhone(canonicalPhone) !== throttleKey) {
+      return fail('This invite code does not match your phone number.')
     }
 
     const digits = canonicalPhone.replace(/\D/g, '')
@@ -74,18 +121,14 @@ Deno.serve(async (req) => {
         invite.redeemed_at &&
         (invite.redeemed_by as string | null) !== signInData.user!.id
       ) {
-        return jsonOk({
-          error: 'This invite code has already been used. Ask your farm owner for a new code.',
-        })
+        return fail('This invite code has already been used. Ask your farm owner for a new code.')
       }
-      return jsonOk({ session: signInData.session, user: signInData.user, invite })
+      return succeed({ session: signInData.session, user: signInData.user, invite })
     }
 
     // ── 4. New worker: invite must be unredeemed ──────────────────────────────
     if (invite.redeemed_at) {
-      return jsonOk({
-        error: 'This invite code has already been used. Ask your farm owner for a new code.',
-      })
+      return fail('This invite code has already been used. Ask your farm owner for a new code.')
     }
 
     // ── 5. Create account via admin API (email_confirm bypasses email verification) ─
@@ -108,7 +151,7 @@ Deno.serve(async (req) => {
         createErr.message?.toLowerCase().includes('duplicate')
 
       if (!isAlreadyExists) {
-        return jsonOk({ error: createErr.message ?? 'Could not create worker account.' })
+        return fail(createErr.message ?? 'Could not create worker account.')
       }
 
       // List users and find by email (admin only — service role required)
@@ -118,7 +161,7 @@ Deno.serve(async (req) => {
       })
 
       if (listErr) {
-        return jsonOk({ error: 'Could not locate existing account. Please contact support.' })
+        return fail('Could not locate existing account. Please contact support.')
       }
 
       const existingUser = listData.users.find(
@@ -126,7 +169,7 @@ Deno.serve(async (req) => {
       )
 
       if (!existingUser) {
-        return jsonOk({ error: 'Could not locate existing account. Please contact support.' })
+        return fail('Could not locate existing account. Please contact support.')
       }
 
       // Reset password to the new invite code so sign-in will succeed
@@ -135,10 +178,10 @@ Deno.serve(async (req) => {
       })
 
       if (updateErr) {
-        return jsonOk({ error: 'Could not update worker account. Please try again.' })
+        return fail('Could not update worker account. Please try again.')
       }
     } else if (!createData?.user) {
-      return jsonOk({ error: 'Could not create worker account.' })
+      return fail('Could not create worker account.')
     }
 
     // ── 6. Sign the user in ───────────────────────────────────────────────────
@@ -148,12 +191,10 @@ Deno.serve(async (req) => {
     })
 
     if (signInErr2 || !signInData2?.session) {
-      return jsonOk({
-        error: 'Account ready but sign-in failed. Please try again in a moment.',
-      })
+      return fail('Account ready but sign-in failed. Please try again in a moment.')
     }
 
-    return jsonOk({ session: signInData2.session, user: signInData2.user, invite })
+    return succeed({ session: signInData2.session, user: signInData2.user, invite })
   } catch (e) {
     return jsonOk({ error: (e as Error).message ?? 'Server error. Please try again.' })
   }
