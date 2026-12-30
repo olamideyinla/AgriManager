@@ -149,13 +149,35 @@ is the single biggest scope fork in the whole brief and needs a product decision
 | P3 | ✅ **Base-version 3-way conflict merge** + pull-before-push (so merges aren't clobbered); timestamp-wins fallback when no base | 4 | HIGH | M-L |
 | P4 | ✅ **base64 image hardening** — shared capped `compressImage` on all photo inputs (machine + maintenance were storing full-res). Attachments-table split deferred: capping already removes the row-bloat/quarantine risk | — | MED | S |
 | P5 | ✅ **SW "update available" reload prompt** — SW no longer skipWaiting-on-install + registerType `prompt`, so the existing UpdateBanner finally fires | 5-PWA | MED | S |
-| P6 | Expand automated suite: cross-device, offline, conflict, stress (Phase 8) | all | — | L |
+| P6 | ✅ **Automated lifecycle suite** — stateful fake Supabase + device-snapshot harness drives the real engine across two devices: create/update/delete propagation, no-dup, offline survival, concurrent merge + conflict, large-batch | all | — | L |
 | — | G5 op-log/idempotency | 5 | LOW | defer |
 
 Each P-item ships as its own PR with tests and a safe, additive migration (no IndexedDB wipe, no
 destructive schema change) per Phase 9.
 
 ---
+
+## 7a. Program complete — acceptance criteria
+
+All six remediation phases shipped (P1–P6). Status against the acceptance criteria:
+
+| Criterion | Status | Shipped by |
+|---|---|---|
+| Record created on one device reaches another | ✅ | P2 cursor + P6 test |
+| Updates propagate both directions | ✅ | P2/P3 + P6 test |
+| Offline changes survive refresh/restart | ✅ | durable Dexie queue (pre-existing) + P6 offline test |
+| Repeated requests don't duplicate | ✅ | UUID + upsert + P6 no-dup test |
+| Concurrent edits handled safely | ✅ | P3 3-way merge + P6 end-to-end test |
+| Deleted records don't reappear | ✅ | P1 tombstones + P6 delete-propagation test |
+| Failed ops recoverable | ✅ | dead-letter `/sync` + heal (pre-existing) |
+| Partial uploads never "complete" falsely | ✅ (N/A storage) | truthful push; photos now capped (P4) |
+| Files retrievable on another device | ✅ | photos ride the (now-capped) row sync |
+| Sync status accurate | ✅ | truthful push + pill (pre-existing) |
+| No silent data loss | ✅ | P1 + P3 |
+| Critical automated tests pass | ✅ | 399 green incl. P6 lifecycle suite |
+| Existing functionality intact | ✅ | full regression suite green |
+
+**Remaining optional/known gaps:** attachments-table isolation (deferred — capping removed the need, §4 G4); duplicate-infrastructure cleanup (phantom-era leftovers, cosmetic); a periodic full-reconciliation sweep (nice-to-have beyond the server cursor).
 
 ## 8. Honest limitations
 
