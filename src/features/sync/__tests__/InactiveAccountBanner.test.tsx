@@ -1,5 +1,11 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
+
+// auth-store transitively imports the real Supabase client, whose createClient
+// throws without VITE_SUPABASE_URL (absent in CI). Stub it — the banner only reads
+// store state, not Supabase.
+vi.mock('../../../core/config/supabase', () => ({ supabase: { auth: {}, from: () => ({}) } }))
+
 import { InactiveAccountBanner } from '../InactiveAccountBanner'
 import { useAuthStore } from '../../../stores/auth-store'
 
