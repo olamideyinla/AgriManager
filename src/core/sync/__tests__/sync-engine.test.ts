@@ -538,6 +538,34 @@ describe('pull', () => {
     expect(await db.layerDailyRecords.count()).toBe(countBefore)
   })
 
+  // Regression guard: a table missing server_updated_at (later-migration schema
+  // gap) must fall back to the updated_at cursor instead of failing to sync.
+  it('falls back to the updated_at cursor on a 42703 (missing server_updated_at)', async () => {
+    const remoteId = crypto.randomUUID()
+    const remoteRecord = {
+      id: remoteId, enterprise_instance_id: 'e1', date: '2024-01-10', recorded_by: 'u',
+      total_eggs: 7, mortality_count: 0, feed_consumed_kg: 3,
+      created_at: new Date().toISOString(), updated_at: '2026-07-01T00:00:00.000Z',
+    }
+    // SYNC_ORDER: org(1), farmLoc(2), infra(3), ent(4), layerDailyRecords(5).
+    // Call 5 = layer's server_updated_at page → 42703; call 6 = updated_at fallback.
+    let n = 0
+    mockRange.mockImplementation(() => {
+      n++
+      if (n === 5) return Promise.resolve({ data: null, error: { code: '42703', message: 'column layer_daily_records.server_updated_at does not exist' } })
+      if (n === 6) return Promise.resolve({ data: [remoteRecord], error: null })
+      return Promise.resolve({ data: [], error: null })
+    })
+
+    await syncEngine.pullChanges()
+
+    // The table still synced (via the fallback), and the cursor is stored under the
+    // legacy updated_at namespace — not surfaced as a hard pull failure.
+    expect(await db.layerDailyRecords.get(remoteId)).toBeDefined()
+    expect(await db.syncMeta.get('pull_layerDailyRecords')).toBeTruthy()
+    expect(mockAddError).not.toHaveBeenCalled()
+  })
+
   // ── P2 (G2): delta cursor = server_updated_at, not client updated_at ──────────
   it('cursors on server_updated_at (not updated_at) and advances from the server time', async () => {
     const remoteId = crypto.randomUUID()

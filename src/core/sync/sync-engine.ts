@@ -620,24 +620,34 @@ class SyncEngine {
   }
 
   private async _pullTable(tableName: SyncTableName): Promise<void> {
+    // P2 (G2): cursor on the server-authoritative `server_updated_at`. A table
+    // added in a later migration might lack that column, which 400s with 42703
+    // ("column … does not exist") and would otherwise stop the table syncing
+    // entirely. Fall back to `updated_at` (the pre-P2 cursor) for that table so it
+    // keeps syncing — degrading gracefully instead of breaking on a schema gap.
+    try {
+      await this._pullTableWithCursor(tableName, 'server_updated_at', 'serverUpdatedAt', `pullsrv_${tableName}`)
+    } catch (err) {
+      if (!isUndefinedColumn(err)) throw err
+      console.warn(`[SyncEngine] ${tableName} has no server_updated_at — falling back to updated_at cursor`)
+      await this._pullTableWithCursor(tableName, 'updated_at', 'updatedAt', `pull_${tableName}`)
+    }
+  }
+
+  private async _pullTableWithCursor(
+    tableName: SyncTableName,
+    cursorColumn: string,
+    cursorField: string,
+    metaKey: string,
+  ): Promise<void> {
     const table = getDbTable(tableName)
     const supabaseTable = TABLE_SUPABASE_NAME[tableName]
 
-    // P2 (G2): cursor on the server-authoritative `server_updated_at`, NOT the
-    // client `updated_at`. `updated_at` is a mix of client time (on INSERT) and
-    // server time (the `update_updated_at` trigger overrides on UPDATE), so a
-    // device with a lagging clock could write rows below another device's cursor
-    // and have them silently skipped ("shows on one device, not the other").
-    // `server_updated_at` is set by the DB on every write and indexed on every
-    // table. The `pullsrv_` key namespace is new, so the first pull after this
-    // change starts from epoch and re-pulls once (idempotent — dedup by id on
-    // write below), guaranteeing no row is skipped across the cursor-column switch.
-    const metaKey = `pullsrv_${tableName}`
     const meta = await db.syncMeta.get(metaKey)
     const since = meta?.lastSyncedAt ?? '1970-01-01T00:00:00.000Z'
 
     let offset = 0
-    let maxServerUpdatedAt = since
+    let maxCursor = since
     let totalFetched = 0
 
     while (true) {
@@ -648,8 +658,8 @@ class SyncEngine {
       const { data, error } = await supabase
         .from(supabaseTable)
         .select('*')
-        .gte('server_updated_at', since)
-        .order('server_updated_at', { ascending: true })
+        .gte(cursorColumn, since)
+        .order(cursorColumn, { ascending: true })
         .order('id', { ascending: true })
         .range(offset, offset + PULL_PAGE_SIZE - 1)
 
@@ -662,9 +672,9 @@ class SyncEngine {
         const record = fromSupabaseRecord(rawRecord as Record<string, unknown>) as Record<string, unknown>
         const id = record.id as string
 
-        // Advance the cursor by the server-set server_updated_at.
-        const ts = record.serverUpdatedAt as string | undefined
-        if (ts && ts > maxServerUpdatedAt) maxServerUpdatedAt = ts
+        // Advance the cursor by whichever server column we're paging on.
+        const ts = record[cursorField] as string | undefined
+        if (ts && ts > maxCursor) maxCursor = ts
 
         // P1 (G1): a server-side soft delete (`deleted_at` set) propagates here —
         // remove the row locally and clear any local tombstone so a deletion made on
@@ -707,7 +717,7 @@ class SyncEngine {
     }
 
     if (totalFetched > 0) {
-      await db.syncMeta.put({ tableName: metaKey, lastSyncedAt: maxServerUpdatedAt })
+      await db.syncMeta.put({ tableName: metaKey, lastSyncedAt: maxCursor })
     }
   }
 
@@ -856,6 +866,18 @@ function isNetworkError(err: unknown): boolean {
   }
   return /failed to fetch|load failed|network\s*error|networkerror|fetch failed|network request failed|err_network|err_internet|err_connection|connection (refused|reset|closed)|timed? ?out|timeout|aborterror|was aborted|lock broken|'steal'/i
     .test(parts.join(' '))
+}
+
+/**
+ * Postgres undefined_column (42703). Used to detect a table that lacks the
+ * `server_updated_at` cursor column (a later-migration schema gap) so the pull can
+ * fall back to `updated_at` instead of failing the whole table.
+ */
+function isUndefinedColumn(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false
+  const e = err as Record<string, unknown>
+  if (String(e.code ?? '') === '42703') return true
+  return /does not exist/i.test(String(e.message ?? ''))
 }
 
 // ── Singleton ─────────────────────────────────────────────────────────────────
