@@ -10,6 +10,25 @@
 
 const BRAND_GREEN = '#2D6A4F'
 
+/**
+ * Escapes a plain-text value for safe interpolation into HTML. Use this for
+ * any user-supplied data (name, email, etc.) inserted into a template's
+ * heading/bodyHtml — NOT for bodyHtml itself, which is deliberately real,
+ * developer-authored markup (<p>, <strong>, etc.) and would be mangled by
+ * escaping. See docs/audits/security-audit.md §2 (XSS finding) — every
+ * current use is self-targeted (a user's own name in their own email), but
+ * this closes the gap for any future template that shows one user's data to
+ * a different recipient (e.g. a team-invite email naming the inviter).
+ */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 export interface EmailShellOptions {
   previewText?: string
   heading: string

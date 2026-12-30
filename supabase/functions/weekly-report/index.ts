@@ -14,6 +14,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { isServiceRoleCaller } from '../_shared/auth.ts'
+import { escapeHtml } from '../_shared/email-shell.ts'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -242,7 +243,7 @@ function buildEmailHtml(
   const enterpriseRows = metrics.enterprises.length
     ? metrics.enterprises.map(e => `
       <tr>
-        <td style="padding:6px 8px;border-bottom:1px solid #f0f0f0">${e.name}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #f0f0f0">${escapeHtml(e.name)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;text-transform:capitalize">${e.type}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;text-align:center">${e.dayOrWeek}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;text-align:center">${e.keyMetric}</td>
@@ -261,12 +262,12 @@ function buildEmailHtml(
   <!-- Header -->
   <tr><td style="background:${green};padding:24px 32px">
     <h1 style="color:#fff;margin:0;font-size:22px">🌾 Weekly Farm Summary</h1>
-    <p style="color:rgba(255,255,255,0.8);margin:4px 0 0">${org.orgName} — ${weekLabel}</p>
+    <p style="color:rgba(255,255,255,0.8);margin:4px 0 0">${escapeHtml(org.orgName)} — ${weekLabel}</p>
   </td></tr>
 
   <!-- Greeting -->
   <tr><td style="padding:24px 32px 0">
-    <p style="margin:0;color:#333">Hi ${org.ownerName},</p>
+    <p style="margin:0;color:#333">Hi ${escapeHtml(org.ownerName)},</p>
     <p style="color:#555;margin:8px 0 0">Here is your farm's performance summary for the week.</p>
   </td></tr>
 
@@ -342,7 +343,7 @@ function buildEmailHtml(
   <tr><td style="background:#f9f9f9;padding:16px 32px;border-top:1px solid #eee;text-align:center">
     <p style="margin:0;font-size:11px;color:#999">
       AgriManagerX — automated weekly summary<br>
-      You are receiving this because you are the owner of ${org.orgName}.
+      You are receiving this because you are the owner of ${escapeHtml(org.orgName)}.
     </p>
   </td></tr>
 

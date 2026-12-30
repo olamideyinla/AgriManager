@@ -17,7 +17,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { isServiceRoleCaller } from '../_shared/auth.ts'
-import { renderEmailShell, renderEmailText } from '../_shared/email-shell.ts'
+import { renderEmailShell, renderEmailText, escapeHtml } from '../_shared/email-shell.ts'
 import { sendEmail } from '../_shared/resend.ts'
 import { APP_URL } from '../_shared/templates.ts'
 
@@ -64,10 +64,10 @@ Deno.serve(async (req: Request) => {
 
     const rowsHtml = rows.map((r) => `
       <tr>
-        <td style="padding:6px 10px;border-bottom:1px solid #eee">${emailById.get(r.user_id) ?? r.user_id}</td>
-        <td style="padding:6px 10px;border-bottom:1px solid #eee">${r.full_name ?? ''}</td>
-        <td style="padding:6px 10px;border-bottom:1px solid #eee">${r.last_problem_table ?? ''}</td>
-        <td style="padding:6px 10px;border-bottom:1px solid #eee">${r.last_problem_reason ?? ''}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid #eee">${escapeHtml(emailById.get(r.user_id) ?? r.user_id)}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid #eee">${escapeHtml(r.full_name ?? '')}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid #eee">${escapeHtml(r.last_problem_table ?? '')}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid #eee">${escapeHtml(r.last_problem_reason ?? '')}</td>
         <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right">${r.pending_count ?? 0}</td>
       </tr>`).join('')
 

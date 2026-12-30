@@ -1,5 +1,7 @@
 /** AgriManagerX — shared email template registry (send-notice + send-welcome-email). */
 
+import { escapeHtml } from './email-shell.ts'
+
 export const APP_URL = 'https://www.agrimanagerx.com'
 
 export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome' | 'password-reset' | 'complete-profile'
@@ -16,7 +18,7 @@ export interface TemplateResult {
 export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => TemplateResult> = {
   'sync-fixed': (vars) => ({
     subject: 'Fixed — your stuck record can now sync',
-    heading: `Hi ${vars.name ?? 'there'},`,
+    heading: `Hi ${escapeHtml(vars.name ?? 'there')},`,
     bodyHtml: `
       <p>We found and fixed a bug that was blocking a record from saving to the server in your account. It wasn't anything you did wrong.</p>
       <p>To finish syncing it: open the app, go to <strong>Sync Status</strong>, and tap <strong>Retry</strong> next to the record listed under "Needs attention." It should sync right away.</p>
@@ -27,7 +29,7 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
   }),
   'login-to-resync': (vars) => ({
     subject: 'Fixed — just open the app to finish syncing your records',
-    heading: `Hi ${vars.name ?? 'there'},`,
+    heading: `Hi ${escapeHtml(vars.name ?? 'there')},`,
     bodyHtml: `
       <p>We found and fixed a bug that was blocking some of your older records from saving to the server. It wasn't anything you did wrong, and there's nothing you need to set up.</p>
       <p>Just open the AgriManagerX app and make sure you're logged in — it will pick up and sync those records automatically in the background the next time it connects.</p>
@@ -39,7 +41,7 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
   welcome: (vars) => ({
     subject: 'Welcome to AgriManagerX 🌾',
     subheading: 'Your farm, finally in one place',
-    heading: `Hi ${vars.name ?? 'there'},`,
+    heading: `Hi ${escapeHtml(vars.name ?? 'there')},`,
     bodyHtml: `
       <p>Welcome to AgriManagerX! Your farm is set up and ready — here's how to get the most out of it in your first week:</p>
       <ul style="margin:0 0 0 1.1em;padding:0">
@@ -55,7 +57,7 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
   }),
   'complete-profile': (vars) => ({
     subject: 'Finish setting up your AgriManagerX farm',
-    heading: `Hi ${vars.name ?? 'there'},`,
+    heading: `Hi ${escapeHtml(vars.name ?? 'there')},`,
     bodyHtml: `
       <p>You started creating an AgriManagerX account, but your farm profile never finished setting up on our servers.</p>
       <p>If you're opening the app on the <strong>same phone or browser</strong> you first signed up with, just sign in again — it should pick up right where you left off and finish syncing automatically.</p>
@@ -68,7 +70,7 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
     subject: 'Reset your AgriManagerX password',
     heading: 'Reset your password',
     bodyHtml: `
-      <p>We received a request to reset the password on your AgriManagerX account${vars.email ? ` (${vars.email})` : ''}.</p>
+      <p>We received a request to reset the password on your AgriManagerX account${vars.email ? ` (${escapeHtml(vars.email)})` : ''}.</p>
       <p>Tap the button below to choose a new password. This link expires in 1 hour and can only be used once.</p>
       <p style="color:#888;font-size:13px">If you didn't request this, you can safely ignore this email — your password won't be changed.</p>
     `,
