@@ -6,11 +6,24 @@ import { AuthShell } from '../AuthShell'
 import { authInput, authPrimaryBtn } from '../auth-styles'
 
 /**
- * Lands here from the password-reset email link. The Supabase client (pkce +
- * detectSessionInUrl) exchanges the ?code= param for a session automatically
- * on load — this page just waits for that, then lets the user set a new
- * password via updateUser(). No manual token handling needed.
+ * Lands here from the password-reset email link. With flowType:'pkce', the
+ * client's detectSessionInUrl ONLY auto-exchanges a `?code=` param — it does
+ * NOT auto-parse legacy `#access_token=...&type=recovery` hash tokens (proven
+ * via a real admin-generated recovery link landing on this exact page with a
+ * hash, dead in the water with no fallback). Handle both: let auto-detection
+ * run for the pkce case, and manually pull tokens out of the hash ourselves
+ * for the implicit case.
  */
+async function trySessionFromHash(): Promise<boolean> {
+  if (!window.location.hash) return false
+  const params = new URLSearchParams(window.location.hash.slice(1))
+  const access_token = params.get('access_token')
+  const refresh_token = params.get('refresh_token')
+  if (!access_token || !refresh_token) return false
+  const { error } = await supabase.auth.setSession({ access_token, refresh_token })
+  return !error
+}
+
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
   const [ready, setReady] = useState(false)
@@ -34,16 +47,24 @@ export default function ResetPasswordPage() {
       }
     })
 
-    // The exchange may have already completed by the time this mounts — check
-    // for an existing session rather than waiting on the event forever.
-    supabase.auth.getSession().then(({ data }) => {
+    // The pkce exchange may have already completed by the time this mounts —
+    // check for an existing session first, then fall back to manually reading
+    // hash tokens (the implicit-flow case) before giving up.
+    supabase.auth.getSession().then(async ({ data }) => {
       if (cancelled) return
       if (data.session) {
         readyRef.current = true
         setReady(true)
-      } else {
-        setTimeout(() => { if (!cancelled && !readyRef.current) setLinkInvalid(true) }, 3000)
+        return
       }
+      const gotSession = await trySessionFromHash()
+      if (cancelled) return
+      if (gotSession) {
+        readyRef.current = true
+        setReady(true)
+        return
+      }
+      setTimeout(() => { if (!cancelled && !readyRef.current) setLinkInvalid(true) }, 3000)
     })
 
     return () => { cancelled = true; listener.subscription.unsubscribe() }
