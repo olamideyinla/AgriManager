@@ -61,13 +61,13 @@ export function Benefits() {
         <div className="mt-5 rounded-2xl border border-appc-line bg-appc-panel p-4">
           <div className="flex items-baseline justify-between">
             <p className="text-sm text-appc-muted">Cost per egg</p>
-            <p className="text-2xl font-bold text-appc-ink">₦85</p>
+            <p className="text-2xl font-bold text-appc-ink"><AnimatedNumber value="₦85" /></p>
           </div>
           <div className="my-3 h-1.5 w-full rounded-full bg-appc-line" />
           {[['Feed', 'bg-code-amber', '₦58'], ['Labour', 'bg-code-sky', '₦14'], ['Medicine', 'bg-code-coral', '₦8'], ['Other', 'bg-appc-faint', '₦5']].map(([n, c, v]) => (
             <div key={n} className="flex items-center justify-between py-1 text-sm">
               <span className="flex items-center gap-2 text-appc-text"><span className={`size-2 rounded-full ${c}`} />{n}</span>
-              <span className="font-medium text-appc-ink">{v}</span>
+              <span className="font-medium text-appc-ink"><AnimatedNumber value={v} /></span>
             </div>
           ))}
         </div>
@@ -83,7 +83,7 @@ export function Benefits() {
         <div className="w-full space-y-2 md:max-w-sm">
           {[['Eggs', '935 eggs'], ['Feed', '120 kg'], ['Mortality', '1 bird']].map(([t, s]) => (
             <div key={t} className="flex items-center justify-between rounded-xl bg-ag-800 px-4 py-3">
-              <span><span className="font-semibold">{t}</span><br /><span className="text-xs text-ag-100">{s}</span></span>
+              <span><span className="font-semibold">{t}</span><br /><span className="text-xs text-ag-100"><AnimatedNumber value={s} /></span></span>
               <span className="inline-flex items-center gap-1 rounded-full bg-ag-600 px-2.5 py-1 text-xs font-medium">✓ Synced</span>
             </div>
           ))}
@@ -210,7 +210,7 @@ function FieldStatusCard() {
 }
 
 export function Features() {
-  const [active, setActive] = useState(1)
+  const [active, setActive] = useState(0)
   return (
     <section id="features" aria-labelledby="features-title" className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24 lg:px-8">
       <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">

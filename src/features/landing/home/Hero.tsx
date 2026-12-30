@@ -1,4 +1,5 @@
 import { ArrowRight, Star, Bell, Search } from 'lucide-react'
+import { AnimatedNumber } from './AnimatedNumber'
 
 const KPIS = [
   { label: 'Eggs Collected Today', value: '2,840', delta: '+12 More than yesterday', up: true },
@@ -56,7 +57,7 @@ function DashboardMock() {
             {KPIS.map((k) => (
               <div key={k.label} className="rounded-lg border border-appc-line bg-appc-panel p-2.5">
                 <p className="truncate text-[0.6rem] text-appc-muted">{k.label}</p>
-                <p className="mt-1 text-[0.95rem] font-bold text-appc-ink">{k.value}</p>
+                <p className="mt-1 text-[0.95rem] font-bold text-appc-ink"><AnimatedNumber value={k.value} /></p>
                 <p className="mt-0.5 flex items-center gap-0.5 text-[0.55rem] text-appc-up">▲ {k.delta}</p>
               </div>
             ))}
