@@ -114,9 +114,13 @@ export const TABLE_SUPABASE_NAME: Record<SyncTableName, string> = {
 
 /**
  * Fields to strip from the payload before sending to Supabase.
- * `syncStatus` is always excluded (client-only field).
+ * - `syncStatus` is a client-only field.
+ * - `serverUpdatedAt` is the server-authoritative delta-sync cursor column
+ *   (`server_updated_at`): the DB sets it via trigger and it "must never be
+ *   trusted from the client payload" (schema comment). We read it on pull to
+ *   advance the cursor, but must never send it back on push.
  */
-export const CLIENT_ONLY_FIELDS = new Set(['syncStatus'])
+export const CLIENT_ONLY_FIELDS = new Set(['syncStatus', 'serverUpdatedAt'])
 
 // ── Key transformers ──────────────────────────────────────────────────────────
 
