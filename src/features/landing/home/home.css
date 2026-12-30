@@ -23,3 +23,29 @@
     transform: none;
   }
 }
+
+/* Africa map — flowing dashes along the connecting lines + a pulsing ring on
+   each flag marker, so "available across Africa" reads as a live network. */
+@media (prefers-reduced-motion: no-preference) {
+  .ag-map-connect {
+    animation: ag-dash-flow 1.4s linear infinite;
+  }
+  @keyframes ag-dash-flow {
+    to { stroke-dashoffset: -24; }
+  }
+  .ag-map-pulse {
+    position: absolute;
+  }
+  .ag-map-pulse::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 9999px;
+    border: 2px solid #2D6A4F;
+    animation: ag-pulse-ring 2.2s ease-out infinite;
+  }
+  @keyframes ag-pulse-ring {
+    0% { transform: scale(0.75); opacity: 0.8; }
+    100% { transform: scale(1.8); opacity: 0; }
+  }
+}

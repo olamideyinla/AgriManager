@@ -44,17 +44,53 @@ const MARKERS: { n: string; f: string; left: string; top: string }[] = [
   }
 ]
 
+// Container is percentage-positioned; the SVG viewBox below maps 0-100% to
+// these bounds so connecting lines land exactly on the flag markers.
+const VIEW_X = -12, VIEW_Y = -12, VIEW_W = 720, VIEW_H = 744
+
+function toSvgPoint(m: { left: string; top: string }) {
+  return {
+    x: VIEW_X + (parseFloat(m.left) / 100) * VIEW_W,
+    y: VIEW_Y + (parseFloat(m.top) / 100) * VIEW_H,
+  }
+}
+
+// A loose west-to-east-to-south chain touching every marker once — "connected
+// across Africa" as a network, not a literal travel route.
+const CONNECTIONS: [string, string][] = [
+  ['Ghana', 'Nigeria'],
+  ['Nigeria', 'Uganda'],
+  ['Uganda', 'Kenya'],
+  ['Kenya', 'Tanzania'],
+  ['Tanzania', 'South Africa'],
+]
+
 export default function AfricaMap() {
+  const byName = new Map(MARKERS.map((m) => [m.n, m]))
   return (
     <div className="relative mx-auto w-full max-w-md">
       <svg viewBox="-12 -12 720 744" className="block w-full overflow-visible" fill="none" aria-hidden>
         <path d={DOTS} className="stroke-ag-200/70" strokeWidth={6.5} strokeLinecap="round" />
+        {CONNECTIONS.map(([a, b]) => {
+          const pa = toSvgPoint(byName.get(a)!)
+          const pb = toSvgPoint(byName.get(b)!)
+          return (
+            <line
+              key={`${a}-${b}`}
+              x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y}
+              className="ag-map-connect stroke-ag-400/70"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeDasharray="2 10"
+            />
+          )
+        })}
       </svg>
       {MARKERS.map((m) => (
         <span
           key={m.n}
           title={m.n}
-          className="absolute size-6 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full shadow ring-2 ring-white"
+          className="ag-map-pulse absolute size-6 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full shadow ring-2 ring-white"
           style={{ left: m.left + '%', top: m.top + '%' }}
         >
           <Flag country={m.n} className="size-full" />
