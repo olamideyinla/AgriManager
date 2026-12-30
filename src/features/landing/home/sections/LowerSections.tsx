@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronDown, Minus, TrendingDown, Wallet, Users, Rocket, Landmark, Star } from 'lucide-react'
 import { Flag } from './Flag'
+import { AnimatedNumber } from '../AnimatedNumber'
 
 // ── How it works ────────────────────────────────────────────────────────────────
 const STEPS = [
@@ -159,7 +160,7 @@ export function Pricing() {
                 <h3 className="text-xl font-bold">{p.name}</h3>
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${p.popular ? 'bg-ag-subtle text-ag-700' : 'bg-white/10 text-white/80'}`}>{p.sub}</span>
               </div>
-              <p className="mt-4 text-4xl font-bold">{yearly ? p.priceY : p.priceM}<span className={`text-base font-normal ${p.popular ? 'text-ag-body' : 'text-white/60'}`}>{p.name === 'Free' ? '' : p.annual ? '/yr' : yearly ? '/yr' : '/mo'}</span></p>
+              <p className="mt-4 text-4xl font-bold"><AnimatedNumber value={yearly ? p.priceY : p.priceM} /><span className={`text-base font-normal ${p.popular ? 'text-ag-body' : 'text-white/60'}`}>{p.name === 'Free' ? '' : p.annual ? '/yr' : yearly ? '/yr' : '/mo'}</span></p>
               <ul className="mt-6 flex-1 space-y-2.5 text-sm">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2"><Check size={16} className={`mt-0.5 shrink-0 ${p.popular ? 'text-ag-600' : 'text-ag-200'}`} />{f}</li>

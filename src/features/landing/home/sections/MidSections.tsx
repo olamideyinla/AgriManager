@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import AfricaMap from './AfricaMap'
 import { Flag } from './Flag'
+import { AnimatedNumber } from '../AnimatedNumber'
 
 // ── Numbers band ────────────────────────────────────────────────────────────────
 const STATS = [
@@ -19,7 +20,7 @@ export function NumbersBand() {
       <div className="grid grid-cols-2 gap-6 rounded-3xl bg-ag-900 px-6 py-8 text-center text-white md:grid-cols-4 md:py-10">
         {STATS.map((s) => (
           <div key={s.l}>
-            <p className="text-3xl font-bold tracking-tight md:text-4xl">{s.v}</p>
+            <p className="text-3xl font-bold tracking-tight md:text-4xl"><AnimatedNumber value={s.v} /></p>
             <p className="mt-1 text-sm text-ag-100">{s.l}</p>
           </div>
         ))}
@@ -261,16 +262,16 @@ export function EnterpriseTypes() {
                 {CALC_ROWS.map(([l, v]) => (
                   <div key={l}>
                     <p className="text-xs text-ag-body">{l}</p>
-                    <div className="mt-1 rounded-lg border border-ag-border bg-ag-surface px-3 py-2 text-sm font-semibold text-ag-ink">{v}</div>
+                    <div className="mt-1 rounded-lg border border-ag-border bg-ag-surface px-3 py-2 text-sm font-semibold text-ag-ink"><AnimatedNumber value={v} /></div>
                   </div>
                 ))}
               </div>
               <div className="flex flex-col justify-center rounded-2xl bg-ag-700 p-5 text-white">
                 <p className="text-sm text-ag-100">Cost per crate</p>
-                <p className="mt-1 text-3xl font-bold">₦2,550</p>
+                <p className="mt-1 text-3xl font-bold"><AnimatedNumber value="₦2,550" /></p>
                 <div className="mt-4 space-y-2 border-t border-white/10 pt-3 text-sm">
-                  <div className="flex items-center justify-between"><span className="text-ag-100">Cost per egg</span><span className="font-semibold">₦85</span></div>
-                  <div className="flex items-center justify-between"><span className="text-ag-100">Crates produced</span><span className="font-semibold">2,800</span></div>
+                  <div className="flex items-center justify-between"><span className="text-ag-100">Cost per egg</span><span className="font-semibold"><AnimatedNumber value="₦85" /></span></div>
+                  <div className="flex items-center justify-between"><span className="text-ag-100">Crates produced</span><span className="font-semibold"><AnimatedNumber value="2,800" /></span></div>
                 </div>
               </div>
             </div>
