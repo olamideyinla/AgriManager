@@ -1,0 +1,68 @@
+# Remediation Plan
+
+This plan consolidates every finding across system-architecture.md, backend-audit.md, database-audit.md, security-audit.md, performance-audit.md, operational-readiness.md, disaster-recovery.md, and test-results.md into a single prioritized action list.
+
+**Status as of Dec 30 2026**: items 1-7 and 4 (worker-auth) below are fixed, verified, and deployed to production. Item 8 (Sentry) is deferred — needs a real Sentry account, which requires the user. Items 9-11 and the Medium/Low tiers remain open. Each fix was implemented on `main` directly (no long-lived branch per-item after the initial Critical-fixes branch), verified against production via rolled-back transactions / live reproduction before and after, and deployed.
+
+---
+
+## Critical — fix before continuing normal operation
+
+| # | Finding | Source | Suggested fix | Status |
+|---|---|---|---|---|
+| 1 | Anonymous enumeration of `team_invites` (PII + live invite codes) | security-audit.md C1, database-audit.md §3 | Dropped both anon SELECT policies (migration 055) — confirmed no legitimate flow relied on them | ✅ Fixed, verified, deployed |
+| 2 | `partners_update_own` RLS allows self-promotion to `'super'` partner | security-audit.md C2 | Added `with_check` locking every admin-governed column to its current value (migration 055) | ✅ Fixed, verified, deployed |
+| 3 | `partner_payouts_insert_own` allows fabricating `'paid'` payouts | security-audit.md C3 | INSERT `with_check` now requires `status='requested'` (migration 055) | ✅ Fixed, verified, deployed |
+
+## High — fix soon, clear and demonstrated risk
+
+| # | Finding | Source | Suggested fix | Status |
+|---|---|---|---|---|
+| 4 | `worker-auth` is fully public, unrate-limited | backend-audit.md §1, security-audit.md | Added `worker_auth_throttle` table (migration 056) with short exponential lockout after 5 failures; restricted CORS to the real app origin | ✅ Fixed, verified, deployed |
+| 5 | Phantom-org creation root cause (`resolveOwnerProfile` discards pull-failure info) | database-audit.md §9 | `resolveOwnerProfile` now treats a pull failure on appUsers/organizations/farmLocations as inconclusive and returns null instead of seeding | ✅ Fixed, verified (new regression test), deployed |
+| 6 | Dependency vulnerabilities: `zod` <4.6.6, `ws` <8.21-8.23 (7 High, 2 Moderate total) | security-audit.md §1 | Bumped zod to 4.6.7, pinned ws to ^8.23.4 via overrides; `npm audit fix` additionally cleared newly-disclosed advisories (react-router, papaparse, uuid, dompurify, es-toolkit, fflate) | ✅ Fixed — `npm audit --omit=dev` now 0 vulnerabilities, deployed |
+| 7 | `finCostExceedingRevenue` financial alert can never fire (date/string NaN comparison) | backend-audit.md §4, test-results.md §4 | Fixed comparison to compare 'YYYY-MM-DD' strings consistently; un-skipped the test, added a month-boundary regression test | ✅ Fixed, verified, deployed |
+| 8 | Sentry wired in code but very likely inert in production (no confirmed live DSN) | operational-readiness.md §1 | Confirmed via `vercel env ls production`: no `VITE_SENTRY_DSN` exists at all. User chose to skip for now — needs a real Sentry account | ⏸ Deferred by user choice |
+| 9 | No automated alerting for any production failure class | operational-readiness.md §4 | At minimum, schedule a job that emails the admin when any `sync_health.problem_count > 0`; consider deploying the existing but currently-undeployed `alert-check` function | Open — process/infra item, dependency on item 15 |
+| 10 | CI/deploy pipeline unused for 8+ months; no enforced gate on real production changes | operational-readiness.md §6, system-architecture.md §6 | Either start using the tag-triggered pipeline for real deploys, or add a pre-deploy local checklist/script running the same lint/typecheck/test sequence before any direct CLI deploy | Open — process decision, not code |
+| 11 | No committed, CI-runnable E2E test suite for any critical user journey | test-results.md §5 | Stand up a minimal Playwright suite (signup→first entry, sign-in→sync, a Paystack test-mode payment flow), run it in CI | Open — meaningful effort, not a quick fix |
+
+## Medium — address on a reasonable timeline
+
+| # | Finding | Source | Suggested fix | Owner | Dependency | Validation plan |
+|---|---|---|---|---|---|---|
+| 12 | PITR disabled on Supabase (RPO ≈ 24h) | disaster-recovery.md §1 | Check if the current Supabase plan supports PITR; enable it if so | DevOps | Supabase plan tier | Confirm `pitr_enabled: true` via the same read-only check used in this audit |
+| 13 | Restore has never been tested | disaster-recovery.md §1 | Provision a throwaway Supabase project, restore a real backup into it, verify data | DevOps | Needs a real (even if temporary) second Supabase project | A successful restore with spot-checked data integrity |
+| 14 | Migration history tracking desynced from actual applied schema | disaster-recovery.md §2 | Reconcile via `supabase migration repair` or equivalent; document the "fix forward" pattern as the official rollback runbook | Database | None | `supabase migration list --remote` shows accurate state afterward |
+| 15 | `alert-check`/`weekly-report` exist in source, scheduled by cron, but not deployed | system-architecture.md §3, operational-readiness.md §6 | Deploy both functions, or correct the cron schedule/comments to reflect that they're intentionally inactive | Backend | None | `npx supabase functions list` shows both live; confirm a cron run actually fires without error |
+| 16 | Missing indexes on ~20 FK columns used heavily in RLS | database-audit.md §7, performance-audit.md §4 | Add btree indexes on the flagged columns | Database | None | `EXPLAIN ANALYZE` before/after on a representative query |
+| 17 | XSS: email templates have no escaping primitive (systemic gap, not yet exploited cross-user) | security-audit.md §2 | Add an `escapeHtml()` helper in `email-shell.ts`, apply to all interpolated variables | Backend | None | Send a test email with HTML-special-character content in a name field, confirm it renders literally, not as markup |
+| 18 | No uptime monitoring beyond a one-time deploy-time smoke test | operational-readiness.md §3 | Add a lightweight external uptime monitor on a short interval | DevOps | None | Monitor dashboard shows regular successful checks |
+| 19 | No correlation/request IDs across client→function→DB | operational-readiness.md §5 | Generate a request id client-side per sync cycle/function call, pass through as a header, log on both ends | Backend/Frontend | None | A single request id appears in both client console and function logs for the same action |
+| 20 | Lint has 361 warnings with no enforced ceiling | test-results.md §2 | Add a `--max-warnings` ceiling to CI lint step; fix ESLint globals config for Deno/service-worker false positives | DevOps/Frontend | None | CI fails if warning count exceeds the ceiling |
+| 21 | Web Locks fallback gap — no cross-tab sync mutex on browsers without `navigator.locks` | database-audit.md §9 | Add a `BroadcastChannel`/`localStorage`-based fallback mutex | Frontend/sync | None | Manual two-tab test on a browser with Web Locks disabled/unavailable |
+| 22 | `verify-subscription-payment` has no fetch timeout on the Paystack call | disaster-recovery.md §4 | Add an `AbortController`-based timeout | Backend | None | Simulate a slow/hung response, confirm the function fails fast with a clear error |
+
+## Low — track, fix opportunistically
+
+| # | Finding | Source | Suggested fix |
+|---|---|---|---|
+| 23 | `organizations` INSERT has no rate limit | database-audit.md §4 | Add a basic rate limit if abuse is ever observed |
+| 24 | Duplicate redundant anon SELECT policies on `team_invites` | database-audit.md §3 | Remove the duplicate once the Critical fix (#1) replaces both |
+| 25 | Admin authority model is a single hardcoded email | security-audit.md §8 | Move to a `role='admin'` column/table only if/when a second admin is added |
+| 26 | Fish-biomass heuristic (`totalFeedKg * 0.25`) may read as a hard fact in the UI | backend-audit.md §4 | Confirm/add an "estimated" label in the UI |
+| 27 | `farm-photos` Storage bucket built but unused | security-audit.md §6 | No action needed unless/until a photo-upload feature is built |
+| 28 | Admin user list has no pagination | performance-audit.md §6 | Add pagination once registered-user count grows |
+| 29 | Client-side unfiltered full-table Dexie reads in report generators | performance-audit.md §5 | Add pagination/windowing if an unlimited-tier org with very large data volume appears |
+| 30 | Session-expiry UX shows a plain logout, not a distinct "session expired" message | disaster-recovery.md §4 | Minor UX polish |
+
+---
+
+## Suggested Sequencing
+
+1. **Critical items (1-3)** first — these are live, exploitable, verified-via-reproduction issues. Recommend fixing all three together since they share the same root-cause pattern (admin-only actions implemented as direct client writes instead of server-verified RPCs) and the same validation methodology (rolled-back impersonated transactions, as used throughout this session).
+2. **High items (4-11)** next, roughly in the order listed — #5 (phantom-org fix) and #7 (alert bug) are both small, isolated, low-risk fixes with clear validation plans and can move quickly. #8 (Sentry) may be nearly free if a DSN already exists. #10 and #11 are process/effort items that should be scheduled but don't block the others.
+3. **Medium items (12-22)** on a normal timeline; #13 (restore test) is the one item here that materially changes the disaster-recovery assessment and is worth prioritizing within this tier.
+4. **Low items (23-30)** opportunistically.
+
+**Nothing in this plan has been implemented.** This document is the proposed next phase, pending approval, per the audit's instruction to stop before remediation.
