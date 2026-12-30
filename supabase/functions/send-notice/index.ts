@@ -15,7 +15,7 @@ import { sendEmail } from '../_shared/resend.ts'
 
 const APP_URL = 'https://www.agrimanagerx.com'
 
-type TemplateName = 'sync-fixed'
+type TemplateName = 'sync-fixed' | 'login-to-resync'
 
 interface TemplateResult {
   subject: string
@@ -37,6 +37,17 @@ const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => Template
     `,
     ctaText: 'Open Sync Status',
     ctaUrl: `${APP_URL}/sync`,
+  }),
+  'login-to-resync': (vars) => ({
+    subject: 'Fixed — just open the app to finish syncing your records',
+    heading: `Hi ${vars.name ?? 'there'},`,
+    bodyHtml: `
+      <p>We found and fixed a bug that was blocking some of your older records from saving to the server. It wasn't anything you did wrong, and there's nothing you need to set up.</p>
+      <p>Just open the AgriManagerX app and make sure you're logged in — it will pick up and sync those records automatically in the background the next time it connects.</p>
+      <p>Reply to this email if anything still looks stuck after that.</p>
+    `,
+    ctaText: 'Open AgriManagerX',
+    ctaUrl: APP_URL,
   }),
 }
 
