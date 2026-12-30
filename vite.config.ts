@@ -113,7 +113,11 @@ export default defineConfig(({ mode }) => {
         strategies: 'injectManifest',
         srcDir: 'src',
         filename: 'sw.ts',
-        registerType: 'autoUpdate',
+        // P5 (G6): 'prompt' (not 'autoUpdate') so a new deploy surfaces the in-app
+        // "Update available" banner (UpdateBanner) instead of silently swapping the
+        // bundle under an open tab. Pairs with sw.ts no longer calling skipWaiting
+        // on install — the SW waits until the user clicks Refresh.
+        registerType: 'prompt',
         includeAssets: ['favicon.ico', 'icons/*.svg', 'icons/*.png'],
         manifest: false,
         injectManifest: {
