@@ -81,7 +81,14 @@ export default function ResetPasswordPage() {
       const { error: err } = await supabase.auth.updateUser({ password })
       if (err) { setError(err.message); return }
       setDone(true)
-      setTimeout(() => navigate('/dashboard'), 1500)
+      // Don't navigate into the app directly: this page sets the session
+      // manually (setSession/pkce exchange) without the global auth-store ever
+      // learning about it - its onAuthStateChange listener doesn't handle
+      // SIGNED_IN/PASSWORD_RECOVERY, so ProtectedRoute would see isAuthenticated
+      // still false and bounce straight back out. Sign out and send them to a
+      // normal sign-in instead, which re-establishes the session the right way.
+      await supabase.auth.signOut()
+      setTimeout(() => navigate('/auth/signin'), 1800)
     } catch (e: unknown) {
       setError((e as Error)?.message ?? 'Something went wrong. Please try again.')
     } finally {
@@ -96,7 +103,7 @@ export default function ResetPasswordPage() {
           <div className="mb-4 grid size-16 place-items-center rounded-full bg-ag-subtle">
             <CheckCircle size={36} className="text-ag-600" />
           </div>
-          <p className="max-w-xs text-sm text-ag-body">Your password has been updated. Taking you to your dashboard…</p>
+          <p className="max-w-xs text-sm text-ag-body">Your password has been updated. Sign in with your new password to continue…</p>
         </div>
       </AuthShell>
     )
