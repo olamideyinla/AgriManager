@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { CheckCircle, Loader2 } from 'lucide-react'
-import { supabase } from '../../../core/config/supabase'
+import { env } from '../../../core/config/env'
 import { AuthShell } from '../AuthShell'
 import { authInput, authPrimaryBtn } from '../auth-styles'
 
@@ -28,10 +28,19 @@ export default function ForgotPasswordPage() {
     setIsLoading(true)
     setError(null)
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-        redirectTo: `${window.location.origin}/auth/reset-password`,
+      const res = await fetch(`${env.supabaseUrl}/functions/v1/request-password-reset`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.supabaseAnonKey}`,
+        },
+        body: JSON.stringify({ email: data.email }),
       })
-      if (error) { setError(error.message); return }
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        setError(json.error ?? 'Something went wrong. Please try again.')
+        return
+      }
       setSent(true)
     } catch (e: unknown) {
       setError((e as Error)?.message ?? 'Something went wrong. Please try again.')

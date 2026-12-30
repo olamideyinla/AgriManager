@@ -2,7 +2,7 @@
 
 export const APP_URL = 'https://www.agrimanagerx.com'
 
-export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome'
+export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome' | 'password-reset'
 
 export interface TemplateResult {
   subject: string
@@ -52,5 +52,16 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
     `,
     ctaText: 'Open Your Dashboard',
     ctaUrl: `${APP_URL}/dashboard`,
+  }),
+  'password-reset': (vars) => ({
+    subject: 'Reset your AgriManagerX password',
+    heading: 'Reset your password',
+    bodyHtml: `
+      <p>We received a request to reset the password on your AgriManagerX account${vars.email ? ` (${vars.email})` : ''}.</p>
+      <p>Tap the button below to choose a new password. This link expires in 1 hour and can only be used once.</p>
+      <p style="color:#888;font-size:13px">If you didn't request this, you can safely ignore this email — your password won't be changed.</p>
+    `,
+    ctaText: 'Reset Password',
+    ctaUrl: vars.resetLink ?? APP_URL,
   }),
 }
