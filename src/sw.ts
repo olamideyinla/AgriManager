@@ -40,8 +40,12 @@ registerRoute(
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 
-// Activate new SW immediately — skip the waiting phase
-self.addEventListener('install', () => { self.skipWaiting() })
+// P5 (G6): do NOT skipWaiting on install. A new SW must WAIT so the app can show
+// the "Update available" prompt (UpdateBanner) and the user reloads on their own
+// terms — otherwise the JS is swapped under an already-open tab, which both caused
+// the "one device stuck on old code" confusion and risks chunk-load errors. The
+// skip happens only when the app posts SKIP_WAITING (handler below), i.e. after the
+// user clicks Refresh.
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()) })
 
 // Supabase API (auth + REST + RPC): always go straight to the network, never

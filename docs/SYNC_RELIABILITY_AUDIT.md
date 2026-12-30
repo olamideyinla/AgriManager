@@ -148,7 +148,7 @@ is the single biggest scope fork in the whole brief and needs a product decision
 | P1 | ✅ **Tombstone deletions** — tombstone queue + server `deleted_at` soft-delete + pull-applies-delete; local deletes stay hard (no read churn) | 8, 4 | HIGH | M |
 | P3 | ✅ **Base-version 3-way conflict merge** + pull-before-push (so merges aren't clobbered); timestamp-wins fallback when no base | 4 | HIGH | M-L |
 | P4 | **File strategy decision** → 4-a storage build *or* 4-b base64 hardening | — | MED | S or XL |
-| P5 | **SW "update available" reload prompt** | 5-PWA | MED | S |
+| P5 | ✅ **SW "update available" reload prompt** — SW no longer skipWaiting-on-install + registerType `prompt`, so the existing UpdateBanner finally fires | 5-PWA | MED | S |
 | P6 | Expand automated suite: cross-device, offline, conflict, stress (Phase 8) | all | — | L |
 | — | G5 op-log/idempotency | 5 | LOW | defer |
 
