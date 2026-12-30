@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, Share2, MessageCircle, Copy, Check } from 'lucide-react'
 import { useAuthStore } from '../../../stores/auth-store'
+import { useSubscriptionStore } from '../../../stores/subscription-store'
+import { TIERS } from '../../../core/config/tiers'
 import { supabase } from '../../../core/config/supabase'
 import { db } from '../../../core/database/db'
 import { newId, nowIso } from '../../../shared/types/base'
@@ -39,6 +41,7 @@ function generateInviteCode(): string {
 export default function InviteMemberForm() {
   const navigate = useNavigate()
   const appUser = useAuthStore(s => s.appUser)
+  const tier = useSubscriptionStore(s => s.tier)
   const { logCreate } = useAuditLog()
 
   const [form, setForm] = useState<FormState>({
@@ -93,6 +96,18 @@ export default function InviteMemberForm() {
     setError(null)
 
     try {
+      // Free-plan cap backstop (UI already hides Invite at the limit, but this
+      // is the actual write path if that gate is ever bypassed).
+      const maxUsers = TIERS[tier].limits.maxUsers
+      if (maxUsers !== -1) {
+        const existingCount = await db.appUsers.where('organizationId').equals(appUser.organizationId).count()
+        if (existingCount >= maxUsers) {
+          setError(`Your plan allows up to ${maxUsers} team member${maxUsers === 1 ? '' : 's'}. Upgrade to invite more.`)
+          setSubmitting(false)
+          return
+        }
+      }
+
       const inviteCode = generateInviteCode()
       const now = nowIso()
       const newMember: AppUser = {

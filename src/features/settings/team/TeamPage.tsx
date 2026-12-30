@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, UserPlus, Crown, ShieldCheck, Hammer, Eye, Users, ScanEye } from 'lucide-react'
 import { useAuthStore } from '../../../stores/auth-store'
+import { useSubscriptionStore } from '../../../stores/subscription-store'
+import { TIERS } from '../../../core/config/tiers'
 import { db } from '../../../core/database/db'
 import type { AppUser, UserRole } from '../../../shared/types'
 
@@ -22,6 +24,7 @@ export default function TeamPage() {
   const appUser      = useAuthStore(s => s.appUser)
   const setViewingAs = useAuthStore(s => s.setViewingAs)
   const isOwner      = appUser?.role === 'owner'
+  const tier         = useSubscriptionStore(s => s.tier)
 
   const handleViewAs = (member: AppUser) => {
     setViewingAs(member)
@@ -35,6 +38,10 @@ export default function TeamPage() {
       .sortBy('fullName')
   }, [appUser?.organizationId])
 
+  const maxUsers = TIERS[tier].limits.maxUsers
+  const memberCount = members?.length ?? 0
+  const atLimit = maxUsers !== -1 && memberCount >= maxUsers
+
   return (
     <div className="min-h-dvh bg-gray-50">
       {/* Header */}
@@ -44,17 +51,38 @@ export default function TeamPage() {
             <ChevronLeft className="w-5 h-5 text-gray-500" />
           </button>
           <h1 className="text-lg font-semibold text-gray-900 flex-1">Team</h1>
-          <button
-            onClick={() => navigate('/team/invite')}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-sm font-medium"
-          >
-            <UserPlus className="w-4 h-4" />
-            Invite
-          </button>
+          {!atLimit && (
+            <button
+              onClick={() => navigate('/team/invite')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-sm font-medium"
+            >
+              <UserPlus className="w-4 h-4" />
+              Invite
+            </button>
+          )}
+          {atLimit && (
+            <button
+              onClick={() => navigate('/settings/subscription')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-sm font-medium"
+            >
+              <UserPlus className="w-4 h-4" />
+              Upgrade
+            </button>
+          )}
         </div>
       </div>
 
       <div className="px-4 py-4">
+        {atLimit && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 mb-4">
+            You've reached your plan's team-member limit ({memberCount}/{maxUsers} on the {TIERS[tier].name} plan).{' '}
+            <button onClick={() => navigate('/settings/subscription')} className="font-semibold underline">
+              Upgrade
+            </button>{' '}
+            to invite more.
+          </div>
+        )}
+
         {!members || members.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-4xl mb-3">👥</p>

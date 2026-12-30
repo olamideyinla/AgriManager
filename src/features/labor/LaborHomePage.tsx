@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { format } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useWorkers, useMonthlyLaborCost } from '../../core/database/hooks/use-labor'
+import { FeatureGate } from '../../shared/components/FeatureGate'
 import { AttendanceTab } from './tabs/AttendanceTab'
 import { CasualLaborTab } from './tabs/CasualLaborTab'
 import { PayrollTab } from './tabs/PayrollTab'
@@ -87,13 +88,15 @@ export default function LaborHomePage() {
         </div>
       </div>
 
-      {/* Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {activeTab === 'attendance' && <AttendanceTab orgId={orgId} />}
-        {activeTab === 'casual'     && <CasualLaborTab orgId={orgId} />}
-        {activeTab === 'payroll'    && <PayrollTab orgId={orgId} />}
-        {activeTab === 'workers'    && <WorkersTab orgId={orgId} />}
-      </div>
+      {/* Content — gated behind Pro subscription */}
+      <FeatureGate feature="labor_tracking" softLock>
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {activeTab === 'attendance' && <AttendanceTab orgId={orgId} />}
+          {activeTab === 'casual'     && <CasualLaborTab orgId={orgId} />}
+          {activeTab === 'payroll'    && <PayrollTab orgId={orgId} />}
+          {activeTab === 'workers'    && <WorkersTab orgId={orgId} />}
+        </div>
+      </FeatureGate>
     </div>
   )
 }
