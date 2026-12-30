@@ -13,6 +13,7 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { isServiceRoleCaller } from '../_shared/auth.ts'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -415,10 +416,20 @@ async function sendEmail(to: string, subject: string, html: string, text: string
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
-Deno.serve(async (_req: Request) => {
+Deno.serve(async (req: Request) => {
+  if (!isServiceRoleCaller(req)) {
+    return new Response(JSON.stringify({ error: 'Forbidden' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
   try {
     const db     = adminClient()
-    const appUrl = Deno.env.get('APP_URL') ?? 'https://agrimanager.app'
+    // Fixed fallback was 'agrimanager.app' - that's the internal pseudo-domain
+    // used for worker account emails, not the real public site. The real one
+    // matches _shared/templates.ts's APP_URL constant used by every other
+    // outbound email in this app.
+    const appUrl = Deno.env.get('APP_URL') ?? 'https://www.agrimanagerx.com'
 
     // Week date range: Mon–Sun of the previous week
     const today     = new Date()

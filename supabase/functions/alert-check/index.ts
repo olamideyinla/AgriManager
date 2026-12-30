@@ -16,6 +16,7 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { isServiceRoleCaller } from '../_shared/auth.ts'
 
 // ── Supabase admin client ──────────────────────────────────────────────────────
 
@@ -369,7 +370,13 @@ async function purgeOldAlerts(db: SupabaseClient): Promise<void> {
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
-Deno.serve(async (_req: Request) => {
+Deno.serve(async (req: Request) => {
+  if (!isServiceRoleCaller(req)) {
+    return new Response(JSON.stringify({ error: 'Forbidden' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
   try {
     const db = adminClient()
 
