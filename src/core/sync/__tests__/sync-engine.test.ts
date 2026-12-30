@@ -532,6 +532,37 @@ describe('pull', () => {
     expect(await db.layerDailyRecords.count()).toBe(countBefore)
   })
 
+  // ── P2 (G2): delta cursor = server_updated_at, not client updated_at ──────────
+  it('cursors on server_updated_at (not updated_at) and advances from the server time', async () => {
+    const remoteId = crypto.randomUUID()
+    const srvTs = '2026-06-01T00:00:00.000Z'
+    const remoteRecord = {
+      id: remoteId, enterprise_instance_id: 'ent-1', date: '2024-01-10',
+      recorded_by: 'u', total_eggs: 10, mortality_count: 0, feed_consumed_kg: 5,
+      created_at: new Date().toISOString(),
+      updated_at: '2020-01-01T00:00:00.000Z', // client time — must NOT drive the cursor
+      server_updated_at: srvTs,               // server time — the authoritative cursor
+    }
+    mockRange
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [remoteRecord], error: null })
+
+    await syncEngine.pullChanges()
+
+    // Filtered + ordered by the server column; never by the skew-prone updated_at.
+    expect(mockChain.gte).toHaveBeenCalledWith('server_updated_at', expect.any(String))
+    expect(mockChain.order).toHaveBeenCalledWith('server_updated_at', { ascending: true })
+    expect(mockChain.gte).not.toHaveBeenCalledWith('updated_at', expect.anything())
+    // Cursor stored under the new namespace, advanced to the row's SERVER time
+    // (not its stale client updated_at).
+    const cursor = await db.syncMeta.get('pullsrv_layerDailyRecords')
+    expect(cursor?.lastSyncedAt).toBe(srvTs)
+    expect(await db.layerDailyRecords.get(remoteId)).toBeDefined()
+  })
+
   it('isolates a failing table pull so the rest still pull', async () => {
     const remoteId = crypto.randomUUID()
     const remoteLayer = {

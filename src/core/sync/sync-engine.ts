@@ -548,12 +548,21 @@ class SyncEngine {
     const table = getDbTable(tableName)
     const supabaseTable = TABLE_SUPABASE_NAME[tableName]
 
-    const metaKey = `pull_${tableName}`
+    // P2 (G2): cursor on the server-authoritative `server_updated_at`, NOT the
+    // client `updated_at`. `updated_at` is a mix of client time (on INSERT) and
+    // server time (the `update_updated_at` trigger overrides on UPDATE), so a
+    // device with a lagging clock could write rows below another device's cursor
+    // and have them silently skipped ("shows on one device, not the other").
+    // `server_updated_at` is set by the DB on every write and indexed on every
+    // table. The `pullsrv_` key namespace is new, so the first pull after this
+    // change starts from epoch and re-pulls once (idempotent — dedup by id on
+    // write below), guaranteeing no row is skipped across the cursor-column switch.
+    const metaKey = `pullsrv_${tableName}`
     const meta = await db.syncMeta.get(metaKey)
     const since = meta?.lastSyncedAt ?? '1970-01-01T00:00:00.000Z'
 
     let offset = 0
-    let maxUpdatedAt = since
+    let maxServerUpdatedAt = since
     let totalFetched = 0
 
     while (true) {
@@ -564,8 +573,8 @@ class SyncEngine {
       const { data, error } = await supabase
         .from(supabaseTable)
         .select('*')
-        .gte('updated_at', since)
-        .order('updated_at', { ascending: true })
+        .gte('server_updated_at', since)
+        .order('server_updated_at', { ascending: true })
         .order('id', { ascending: true })
         .range(offset, offset + PULL_PAGE_SIZE - 1)
 
@@ -578,9 +587,9 @@ class SyncEngine {
         const record = fromSupabaseRecord(rawRecord as Record<string, unknown>) as Record<string, unknown>
         const id = record.id as string
 
-        // Track max updatedAt for cursor
-        const ts = record.updatedAt as string | undefined
-        if (ts && ts > maxUpdatedAt) maxUpdatedAt = ts
+        // Advance the cursor by the server-set server_updated_at.
+        const ts = record.serverUpdatedAt as string | undefined
+        if (ts && ts > maxServerUpdatedAt) maxServerUpdatedAt = ts
 
         const existing = await table.get(id)
         if (!existing) {
@@ -604,7 +613,7 @@ class SyncEngine {
     }
 
     if (totalFetched > 0) {
-      await db.syncMeta.put({ tableName: metaKey, lastSyncedAt: maxUpdatedAt })
+      await db.syncMeta.put({ tableName: metaKey, lastSyncedAt: maxServerUpdatedAt })
     }
   }
 
