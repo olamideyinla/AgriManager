@@ -42,15 +42,13 @@ This is not housekeeping — it documents a real defect. Root cause confirmed by
 
 **Severity: Medium-High** — a silent failure of a financial alert users may believe is protecting them, with no crash and no error surfaced.
 
-## 5. Test Type Inventory — No E2E Suite Exists in This Repository
+## 5. Test Type Inventory — E2E Suite Added (Dec 30 2026, post-audit)
 
-- 35 files match `**/*.test.ts(x)`, all under `src/` — unit tests plus a few DB-integration tests (`cross-device.integration.test.ts`, `sync-engine.test.ts`, `machinery-integration.test.ts`) that run against a fake in-memory Supabase/Dexie, not real infrastructure.
-- **Zero** `*.spec.ts` files, no `e2e/`/`tests/` top-level directory, no `playwright.config.*`, and `@playwright/test` is **not** a dependency anywhere in `package.json`.
-- This session's earlier "live Playwright verification" work (password reset, welcome email, sync fixes, the Ampaire Egidius investigation, etc.) was performed ad hoc against production via the Playwright **MCP tool**, driven interactively — that work was real and valuable, but it is **not repeatable, not committed to the repository, and not part of any regression-protection suite.** Everything "tested end-to-end" in this app's development history exists only as one-off manual verification.
+**Original finding (now fixed):** 35 files matched `**/*.test.ts(x)`, all unit/DB-integration tests against a fake in-memory Supabase/Dexie. Zero `*.spec.ts` files, no `e2e/` directory, `@playwright/test` not a dependency. All prior "end-to-end" verification was ad hoc, manual, uncommitted (via the Playwright MCP tool).
 
-**Gap:** there is no committed, CI-runnable end-to-end test for any critical user journey (signup, login, daily entry, payment, sync). A regression in any of these flows would not be caught automatically.
+**Fix:** added `@playwright/test` + `e2e/signup-first-entry.spec.ts` + `e2e/signin-sync.spec.ts`, wired into `.github/workflows/e2e.yml` (push-to-main + manual dispatch). No staging Supabase project exists, so both specs run against real production with disposable, auto-cleaned-up test accounts (`e2e/support/test-account.ts` — verified zero orphaned accounts left behind even on a deliberately-broken run). Deliberately does **not** cover the Paystack payment flow — no real test-mode key exists anywhere in this project (only live), so automating it would risk a real charge; documented as a known, intentional gap in `e2e/README.md` rather than silently omitted.
 
-**Suggested fix:** stand up a minimal Playwright test suite (even 3-5 critical-path tests: signup→first entry, sign-in→sync, a payment-verification happy path against Paystack's test mode) committed to the repo and run in CI. This is a meaningful effort, not a quick fix — recommend prioritizing it in the remediation plan given how many real bugs this session's manual E2E-style testing actually caught that unit tests alone would have missed.
+Both specs were run for real against production (not just written and assumed correct) — the first run caught two real selector bugs that reading the flow alone hadn't surfaced, fixed, then reconfirmed passing. See `remediation-plan.md` item 11.
 
 ## 6. CI Gate Reality Check
 
