@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   Bell, TrendingUp, TrendingDown, ShoppingCart, CreditCard, CheckCircle,
   Clock, Stethoscope, Users2, ClipboardList, Wrench, Plus, PenLine,
-  FileText, UserPlus, Receipt, ArrowRight, WifiOff,
+  FileText, UserPlus, Receipt, ArrowRight, WifiOff, AlertTriangle,
 } from 'lucide-react'
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
@@ -199,10 +199,18 @@ function useAlertCounts(userId: string | undefined) {
 
 const CARD = 'rounded-2xl border border-ag-border bg-white shadow-sm'
 
-function SyncPill({ pendingSync, isOnline }: { pendingSync: number; isOnline: boolean }) {
+function SyncPill({ pendingSync, problemCount, isOnline }: { pendingSync: number; problemCount: number; isOnline: boolean }) {
   if (!isOnline) return (
     <span className="inline-flex items-center gap-1 rounded-full bg-ag-surface px-2.5 py-1 text-xs font-medium text-ag-body">
       <WifiOff size={12} /> Offline
+    </span>
+  )
+  // Records the server rejected must never be hidden behind "All synced" — surface
+  // them even when nothing is pending, so the pill can't imply full success while
+  // failures remain (they're actionable on /sync).
+  if (problemCount > 0) return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
+      <AlertTriangle size={12} /> {problemCount} need attention
     </span>
   )
   if (pendingSync === 0) return (
@@ -281,6 +289,7 @@ export default function DashboardPage() {
   // Accurate across ALL synced tables (RC-8): the engine's live pending count,
   // not the 5-table subset the dashboard query happens to look at.
   const pendingAll = useSyncStore(s => s.pendingCount)
+  const problemCount = useSyncStore(s => s.problemCount)
 
   const data        = useDashboardData(userId)
   const alertCounts = useAlertCounts(userId)
@@ -361,7 +370,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-2.5">
-            <SyncPill pendingSync={Math.max(pendingAll, data?.pendingSync ?? 0)} isOnline={isOnline} />
+            <SyncPill pendingSync={Math.max(pendingAll, data?.pendingSync ?? 0)} problemCount={problemCount} isOnline={isOnline} />
             <button
               onClick={() => navigate('/alerts')}
               aria-label="Alerts"

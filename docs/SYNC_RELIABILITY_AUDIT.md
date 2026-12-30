@@ -179,6 +179,27 @@ All six remediation phases shipped (P1–P6). Status against the acceptance crit
 
 **Remaining optional/known gaps:** attachments-table isolation (deferred — capping removed the need, §4 G4); duplicate-infrastructure cleanup (phantom-era leftovers, cosmetic); a periodic full-reconciliation sweep (nice-to-have beyond the server cursor).
 
+## 7b. Inactive-account → 42501 (the `enterprise_instances` incident, PR #69 + #70)
+
+The long-standing Flock 1/2 `42501`s on the real account were **not** a sync bug.
+Root cause: the owner's `app_users.is_active = false`. `get_user_role()` filters
+`AND is_active = TRUE`, so it returned null, and every **role-gated** RLS write
+policy rejected the user. Only the two un-synced flocks showed it (everything else
+had synced earlier, while active).
+
+- **Fix (permanent):** migration `047` — a trigger that coerces an owner's
+  `is_active` back to TRUE from any source (+ repairs existing). Owners can never be
+  inactive again. RLS unchanged; members can still be deactivated.
+- **§8 audit:** `get_user_role()` gates **~25+ write-policy clauses across nearly all
+  tables** — so an inactive account is broadly, opaquely blocked, not just on
+  enterprises. Residual exposure is a *deliberately* deactivated member.
+- **§4 diagnostics (PR #70):** `InactiveAccountBanner` surfaces a deactivated account
+  in plain language instead of a raw `42501`; the dashboard **Sync pill** now shows
+  "N need attention" (red) instead of "All synced" whenever quarantined records
+  exist, so the UI can't imply full success while failures remain.
+- **Debug lesson:** a `42501` that hits role-gated tables while org-gated tables sync
+  ⇒ suspect `get_user_role()`/`is_active`, not the sync engine.
+
 ## 8. Honest limitations
 
 - True background upload/sync after full browser close is **not guaranteed** by browsers; the honest
