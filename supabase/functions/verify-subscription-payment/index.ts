@@ -95,10 +95,31 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: 'Payment verification not configured' }), withCors({ status: 500 }))
     }
 
-    const psRes = await fetch(
-      `https://api.paystack.co/transaction/verify/${encodeURIComponent(body.reference)}`,
-      { headers: { Authorization: `Bearer ${paystackSecret}` } },
-    )
+    // A hung Paystack API call with no timeout would hang this whole function
+    // indefinitely instead of failing fast with a clear, retriable error.
+    const PAYSTACK_TIMEOUT_MS = 10_000
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), PAYSTACK_TIMEOUT_MS)
+
+    let psRes: Response
+    try {
+      psRes = await fetch(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(body.reference)}`,
+        { headers: { Authorization: `Bearer ${paystackSecret}` }, signal: controller.signal },
+      )
+    } catch (fetchErr) {
+      const timedOut = fetchErr instanceof Error && fetchErr.name === 'AbortError'
+      return new Response(
+        JSON.stringify({
+          error: timedOut
+            ? 'Payment verification timed out. Please try again — your payment reference is safe to re-check.'
+            : 'Could not reach the payment verification service. Please try again.',
+        }),
+        withCors({ status: 504 }),
+      )
+    } finally {
+      clearTimeout(timeoutId)
+    }
     const psJson = await psRes.json()
 
     if (!psRes.ok || !psJson?.status || psJson.data?.status !== 'success') {
