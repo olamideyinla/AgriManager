@@ -17,6 +17,7 @@ import {
   TrendingUp, Globe, Shield, ChevronDown, ChevronUp, AlertTriangle, CloudOff,
 } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
+import { env } from '../../core/config/env'
 import { useAuthStore } from '../../stores/auth-store'
 import { getCountryInfo, getCountryFromPhone } from '../../core/config/currencies'
 
@@ -46,7 +47,29 @@ type SyncHealthRow = {
   problem_count: number
   last_problem_reason: string | null
   last_problem_table: string | null
+  notified_at: string | null
   updated_at: string
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/** Plain textarea input → paragraph HTML for the email body. */
+function textToHtml(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map(p => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+    .join('')
+}
+
+function relativeTime(iso: string): string {
+  const diffMin = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)
+  if (diffMin < 1) return 'just now'
+  if (diffMin < 60) return `${diffMin}m ago`
+  const diffHr = Math.floor(diffMin / 60)
+  if (diffHr < 24) return `${diffHr}h ago`
+  return `${Math.floor(diffHr / 24)}d ago`
 }
 
 type Engagement = 'active' | 'recent' | 'dormant' | 'never'
@@ -258,6 +281,55 @@ export default function AdminUsersPage() {
   const [showInactive, setShowInactive] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
 
+  const [composeTarget, setComposeTarget] = useState<SyncHealthRow | null>(null)
+  const [composeSubject, setComposeSubject] = useState('')
+  const [composeBody, setComposeBody] = useState('')
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+
+  const openCompose = (h: SyncHealthRow) => {
+    setComposeTarget(h)
+    setComposeSubject('A sync issue in your account has been fixed')
+    setComposeBody(
+      `Hi ${h.full_name || 'there'},\n\nWe found and fixed a bug that was blocking some of your records from saving to the server. It wasn't anything you did wrong.\n\nPlease open the AgriManagerX app — it should sync automatically, or you may need to tap Retry on the Sync Status page.\n\nReply to this email if anything still looks stuck.`,
+    )
+    setSendError(null)
+  }
+
+  const sendCompose = async () => {
+    if (!composeTarget?.email) return
+    setSending(true)
+    setSendError(null)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('No active session')
+
+      const res = await fetch(`${env.supabaseUrl}/functions/v1/send-notice`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          to: composeTarget.email,
+          subject: composeSubject,
+          heading: `Hi ${composeTarget.full_name || 'there'},`,
+          bodyHtml: textToHtml(composeBody),
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? `Send failed (${res.status})`)
+
+      await supabase.rpc('admin_mark_sync_health_notified', { p_user_id: composeTarget.user_id })
+      setComposeTarget(null)
+      setRefreshKey(k => k + 1)
+    } catch (e) {
+      setSendError(e instanceof Error ? e.message : 'Failed to send')
+    } finally {
+      setSending(false)
+    }
+  }
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -419,12 +491,65 @@ export default function AdminUsersPage() {
                       {h.last_problem_table ? `${h.last_problem_table}: ` : ''}{h.last_problem_reason}
                     </p>
                   )}
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    Last sync {h.last_sync_at ? new Date(h.last_sync_at).toLocaleString() : 'never'}
-                    {h.pending_count > 0 ? ` · ${h.pending_count} pending` : ''}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 mt-1.5">
+                    <p className="text-[10px] text-gray-400">
+                      Last sync {h.last_sync_at ? new Date(h.last_sync_at).toLocaleString() : 'never'}
+                      {h.pending_count > 0 ? ` · ${h.pending_count} pending` : ''}
+                      {h.notified_at ? ` · notified ${relativeTime(h.notified_at)}` : ''}
+                    </p>
+                    {h.email && (
+                      <button
+                        onClick={() => openCompose(h)}
+                        className="shrink-0 text-[11px] font-medium text-primary-700 border border-primary-200 rounded-full px-2.5 py-0.5 hover:bg-primary-50"
+                      >
+                        {h.notified_at ? 'Message again' : 'Message'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Compose — ad hoc email to a flagged user */}
+        {composeTarget && (
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-4" onClick={() => !sending && setComposeTarget(null)}>
+            <div className="bg-white rounded-2xl w-full max-w-md p-4 space-y-3" onClick={e => e.stopPropagation()}>
+              <p className="text-sm font-semibold text-gray-800">
+                Message {composeTarget.full_name || composeTarget.email}
+              </p>
+              <p className="text-xs text-gray-400">{composeTarget.email}</p>
+              <input
+                type="text"
+                value={composeSubject}
+                onChange={e => setComposeSubject(e.target.value)}
+                placeholder="Subject"
+                className="input-base text-sm"
+              />
+              <textarea
+                value={composeBody}
+                onChange={e => setComposeBody(e.target.value)}
+                rows={8}
+                className="input-base text-sm resize-none"
+              />
+              {sendError && <p className="text-xs text-red-600">{sendError}</p>}
+              <div className="flex gap-2 pt-1">
+                <button
+                  onClick={() => setComposeTarget(null)}
+                  disabled={sending}
+                  className="flex-1 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={sendCompose}
+                  disabled={sending || !composeSubject.trim() || !composeBody.trim()}
+                  className="flex-1 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg disabled:opacity-50"
+                >
+                  {sending ? 'Sending…' : 'Send'}
+                </button>
+              </div>
             </div>
           </div>
         )}
