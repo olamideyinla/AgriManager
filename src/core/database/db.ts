@@ -42,6 +42,19 @@ export interface SyncMeta {
   lastSyncedAt: string  // ISO 8601
 }
 
+// P1 (G1): a durable record of a deletion, so it propagates across devices.
+// Local deletes stay HARD (reads need no filtering); this queue tells the next
+// sync to soft-delete the server row (deleted_at = now()), which other devices
+// then pull and apply — so a deleted record never silently reappears (Rule 8).
+export interface Tombstone {
+  id: string            // `${tableName}:${recordId}`
+  tableName: string
+  recordId: string
+  organizationId?: string
+  deletedAt: string     // ISO 8601
+  syncStatus: 'pending' | 'synced'
+}
+
 // A record the server permanently rejected (bad FK / RLS / constraint / schema).
 // Quarantined so it can't jam the rest of sync; surfaced on /sync for the user to
 // retry or remove.
@@ -78,6 +91,7 @@ export class AgriDatabase extends Dexie {
   auditLog!: EntityTable<AuditRecord, 'id'>
   syncMeta!: EntityTable<SyncMeta, 'tableName'>
   syncProblems!: EntityTable<SyncProblem, 'id'>
+  tombstones!: EntityTable<Tombstone, 'id'>
   healthProtocols!: EntityTable<HealthProtocol, 'id'>
   scheduledHealthEvents!: EntityTable<ScheduledHealthEvent, 'id'>
   workers!: EntityTable<Worker, 'id'>
@@ -318,6 +332,12 @@ export class AgriDatabase extends Dexie {
     this.version(18).stores({
       syncProblems:
         '&id, tableName, recordId, at',
+    })
+
+    // v19 — tombstones: durable deletion queue so deletes propagate across devices
+    this.version(19).stores({
+      tombstones:
+        '&id, tableName, recordId, syncStatus',
     })
   }
 }

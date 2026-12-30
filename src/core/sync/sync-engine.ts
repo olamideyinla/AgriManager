@@ -232,8 +232,51 @@ class SyncEngine {
         })
       }
     }
+    // Propagate deletions AFTER row upserts: a created-then-deleted record was
+    // already hard-deleted locally (so its create never pushed), and pushing
+    // tombstones last means a row always lands before it can be soft-deleted.
+    await this._pushTombstones()
     await this._refreshPendingCount()
     return failedTables
+  }
+
+  /**
+   * Push queued tombstones (P1 / G1): soft-delete each deleted row on the server
+   * (`deleted_at = now()`), which bumps `server_updated_at` so peers pull and apply
+   * the delete. A tombstone whose row the server doesn't have (0 rows updated — it
+   * never synced, or is already gone) is just dropped. Transient errors leave the
+   * tombstone pending to retry next sync; a permanent error is logged and dropped so
+   * one bad deletion can't jam the queue. Idempotent — re-setting deleted_at is a no-op.
+   */
+  private async _pushTombstones(): Promise<void> {
+    let tombstones: Awaited<ReturnType<typeof db.tombstones.toArray>>
+    try {
+      tombstones = await db.tombstones.where('syncStatus').equals('pending').toArray()
+    } catch {
+      return
+    }
+    for (const t of tombstones) {
+      const supabaseTable = TABLE_SUPABASE_NAME[t.tableName as SyncTableName]
+      if (!supabaseTable) { await db.tombstones.delete(t.id); continue }
+      try {
+        const { error } = await supabase
+          .from(supabaseTable)
+          .update({ deleted_at: t.deletedAt }, { count: 'exact' })
+          .eq('id', t.recordId)
+        if (error) {
+          if (isNetworkError(error) || isAuthError(error)) continue // retry next sync
+          console.warn(`[SyncEngine] tombstone ${t.id} permanently failed: ${errText(error)}`)
+          await db.tombstones.delete(t.id)
+          continue
+        }
+        // Success (row soft-deleted) OR 0 rows (server never had it) → done.
+        await db.tombstones.delete(t.id)
+      } catch (err) {
+        if (isNetworkError(err) || isAuthError(err)) continue
+        console.warn(`[SyncEngine] tombstone ${t.id} error: ${errText(err)}`)
+        await db.tombstones.delete(t.id)
+      }
+    }
   }
 
   /**
@@ -590,6 +633,15 @@ class SyncEngine {
         // Advance the cursor by the server-set server_updated_at.
         const ts = record.serverUpdatedAt as string | undefined
         if (ts && ts > maxServerUpdatedAt) maxServerUpdatedAt = ts
+
+        // P1 (G1): a server-side soft delete (`deleted_at` set) propagates here —
+        // remove the row locally and clear any local tombstone so a deletion made on
+        // another device never lingers as a zombie. Delete wins over a local edit.
+        if (record.deletedAt != null) {
+          await table.delete(id)
+          await db.tombstones.delete(`${tableName}:${id}`)
+          continue
+        }
 
         const existing = await table.get(id)
         if (!existing) {

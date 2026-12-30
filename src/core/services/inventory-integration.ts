@@ -13,6 +13,7 @@
  */
 
 import { db } from '../database/db'
+import { softDeleteRecord } from '../database/soft-delete'
 import { newId, nowIso } from '../../shared/types/base'
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ async function upsertDailyStockIn(opts: {
 
   if (existing) {
     if (quantity === 0) {
-      await db.inventoryTransactions.delete(existing.id)
+      await softDeleteRecord('inventoryTransactions', existing.id)
       await db.inventoryItems.update(itemId, {
         currentStock: Math.max(0, item.currentStock - existing.quantity),
         updatedAt: now, syncStatus: 'pending',
@@ -182,7 +183,7 @@ async function syncAnimalHeadcountItem(
     if (existingTxn) {
       if (totalDelta === 0) {
         // Entry edited back to no net change — clean up the transaction
-        await db.inventoryTransactions.delete(existingTxn.id)
+        await softDeleteRecord('inventoryTransactions', existingTxn.id)
       } else {
         await db.inventoryTransactions.update(existingTxn.id, {
           type:     totalDelta < 0 ? 'out' : 'in',

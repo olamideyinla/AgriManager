@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { db } from '../../database/db'
 import { syncEngine } from '../sync-engine'
 import { seedOrgHierarchy, createLayerDailyRecord, createEnterpriseInstance } from '../../../test-utils/test-db'
+import { softDeleteRecord } from '../../database/soft-delete'
 
 // ── Mock external dependencies ─────────────────────────────────────────────────
 // vi.mock is hoisted to the top of the file, so variables used inside its factory
@@ -11,6 +12,7 @@ const {
   mockFrom,
   mockUpsert,
   mockRange,
+  mockEq,
   mockChain,
   mockSetStatus,
   mockSetLastSyncTime,
@@ -20,11 +22,14 @@ const {
 } = vi.hoisted(() => {
   const mockUpsert = vi.fn().mockResolvedValue({ error: null })
   const mockRange = vi.fn().mockResolvedValue({ data: [], error: null })
+  const mockEq = vi.fn().mockResolvedValue({ error: null, count: 1 })
   const mockChain = {
     select: vi.fn().mockReturnThis(),
     gt: vi.fn().mockReturnThis(),
     gte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    eq: mockEq,
     range: mockRange,
     upsert: mockUpsert,
   }
@@ -33,6 +38,7 @@ const {
     mockFrom,
     mockUpsert,
     mockRange,
+    mockEq,
     mockChain,
     mockSetStatus: vi.fn(),
     mockSetLastSyncTime: vi.fn(),
@@ -614,6 +620,73 @@ describe('pull', () => {
     await syncEngine.pullChanges()
     // range should have been called at least twice for the same table
     expect(mockRange.mock.calls.length).toBeGreaterThanOrEqual(2)
+  })
+})
+
+// ── Deletions / tombstones (P1 / G1) ────────────────────────────────────────────
+
+describe('deletions (tombstones)', () => {
+  it('softDeleteRecord hard-deletes locally and queues a pending tombstone', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers', syncStatus: 'synced' })
+    await db.enterpriseInstances.put(ent)
+
+    await softDeleteRecord('enterpriseInstances', ent.id)
+
+    expect(await db.enterpriseInstances.get(ent.id)).toBeUndefined() // hard local delete
+    const tomb = await db.tombstones.get(`enterpriseInstances:${ent.id}`)
+    expect(tomb?.syncStatus).toBe('pending')
+    expect(tomb?.recordId).toBe(ent.id)
+  })
+
+  it('pushes a pending tombstone as a server soft-delete, then clears it', async () => {
+    await db.tombstones.put({
+      id: 'enterpriseInstances:ent-del-1',
+      tableName: 'enterpriseInstances',
+      recordId: 'ent-del-1',
+      deletedAt: '2026-06-02T00:00:00.000Z',
+      syncStatus: 'pending',
+    })
+
+    await syncEngine.pushChanges()
+
+    // Issued UPDATE enterprise_instances SET deleted_at WHERE id = 'ent-del-1'
+    expect(mockChain.update).toHaveBeenCalledWith(
+      { deleted_at: '2026-06-02T00:00:00.000Z' },
+      { count: 'exact' },
+    )
+    expect(mockEq).toHaveBeenCalledWith('id', 'ent-del-1')
+    // Tombstone cleared after a successful propagation.
+    expect(await db.tombstones.get('enterpriseInstances:ent-del-1')).toBeUndefined()
+  })
+
+  it('a pulled row with deleted_at set is removed locally (deletion propagates in)', async () => {
+    const id = crypto.randomUUID()
+    // Local copy exists and is "synced" (as if pulled earlier).
+    await db.layerDailyRecords.put({
+      id, enterpriseInstanceId: 'e1', date: '2024-01-10', recordedBy: 'u',
+      totalEggs: 10, mortalityCount: 0, feedConsumedKg: 5,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      syncStatus: 'synced',
+    } as unknown as Record<string, unknown> as never)
+
+    const tombstoned = {
+      id, enterprise_instance_id: 'e1', date: '2024-01-10', recorded_by: 'u',
+      total_eggs: 10, mortality_count: 0, feed_consumed_kg: 5,
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      server_updated_at: '2026-06-03T00:00:00.000Z',
+      deleted_at: '2026-06-03T00:00:00.000Z', // server soft-deleted it
+    }
+    mockRange
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [tombstoned], error: null })
+
+    await syncEngine.pullChanges()
+
+    expect(await db.layerDailyRecords.get(id)).toBeUndefined()
   })
 })
 

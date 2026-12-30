@@ -144,8 +144,8 @@ is the single biggest scope fork in the whole brief and needs a product decision
 
 | # | Work | Rule(s) | Severity | Size |
 |---|---|---|---|---|
-| P2 | **Pull on `server_updated_at`** (adopt the existing server cursor/RPCs) + reconciliation sweep | 3 | HIGH | S | ← top value/risk ratio |
-| P1 | **Tombstone deletions** (schema + push/pull + reads + purge) | 8, 4 | HIGH | M |
+| P2 | ✅ **Pull on `server_updated_at`** (adopt the existing server cursor/RPCs) — PR #62 | 3 | HIGH | S |
+| P1 | ✅ **Tombstone deletions** — tombstone queue + server `deleted_at` soft-delete + pull-applies-delete; local deletes stay hard (no read churn) | 8, 4 | HIGH | M |
 | P3 | **Base-version conflict merge** for financial/inventory/production | 4 | HIGH | M-L |
 | P4 | **File strategy decision** → 4-a storage build *or* 4-b base64 hardening | — | MED | S or XL |
 | P5 | **SW "update available" reload prompt** | 5-PWA | MED | S |
