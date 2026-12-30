@@ -2,6 +2,56 @@ import { defineConfig, loadEnv, type Plugin, type HtmlTagDescriptor } from 'vite
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { isMarketingPath } from './src/marketing/paths'
+
+/**
+ * Dev-only: serve the app shell (app.html) for app/auth routes.
+ *
+ * Production has two HTML entries and vercel.json rewrites app paths
+ * (/auth/*, /dashboard/*, …) to /app.html. The Vite dev server has no such
+ * rewrite — its SPA fallback serves index.html (the marketing bundle) for every
+ * extension-less path. The marketing bundle then hits `HandoffToApp`, which does
+ * window.location.replace() for a non-marketing path, so the dev server serves
+ * index.html again → infinite reload loop on any app/auth route.
+ *
+ * This middleware mirrors the vercel rewrites locally: a navigation request for a
+ * non-marketing path is answered with app.html, so the app bundle loads directly.
+ * `isMarketingPath` is the same allow-list the runtime entry uses to pick a
+ * bundle, so dev and prod classify paths identically.
+ */
+function serveAppShellInDev(): Plugin {
+  const appHtmlPath = fileURLToPath(new URL('./app.html', import.meta.url))
+  return {
+    name: 'serve-app-shell-in-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+        const url = (req.url ?? '/').split('?')[0]
+        // Only hijack real navigations: HTML requests for extension-less paths.
+        // Asset/module requests (with an extension) and non-HTML fetches fall
+        // through to Vite's own handling.
+        if (!req.headers.accept?.includes('text/html')) return next()
+        if (/\.[^/]+$/.test(url)) return next()
+        if (isMarketingPath(url)) return next() // marketing → default index.html fallback
+        try {
+          const html = await server.transformIndexHtml(
+            url,
+            readFileSync(appHtmlPath, 'utf-8'),
+            req.originalUrl,
+          )
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'text/html')
+          res.end(html)
+        } catch (e) {
+          next(e as Error)
+        }
+      })
+    },
+  }
+}
 
 /**
  * Injects analytics <script> tags into index.html at build/serve time, driven
@@ -56,6 +106,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
+      serveAppShellInDev(),
       react(),
       analyticsPlugin(env),
       VitePWA({
