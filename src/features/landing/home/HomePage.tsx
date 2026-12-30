@@ -1,6 +1,7 @@
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import HomeNav from './HomeNav'
 import Hero from './Hero'
+import { Reveal } from './Reveal'
 import { NumbersBand, Benefits, Problem, Features, EnterpriseTypes } from './sections/MidSections'
 import { HowItWorks, Results, Testimonials, Pricing, FAQ, FinalCTA } from './sections/LowerSections'
 import Contact from './sections/HomeContact'
@@ -14,18 +15,18 @@ export default function HomePage() {
       <HomeNav />
       <main>
         <Hero />
-        <NumbersBand />
-        <Benefits />
-        <Problem />
-        <Features />
-        <EnterpriseTypes />
-        <HowItWorks />
-        <Results />
-        <Testimonials />
-        <Pricing />
-        <FAQ />
-        <FinalCTA />
-        <Contact />
+        <Reveal><NumbersBand /></Reveal>
+        <Reveal><Benefits /></Reveal>
+        <Reveal><Problem /></Reveal>
+        <Reveal><Features /></Reveal>
+        <Reveal><EnterpriseTypes /></Reveal>
+        <Reveal><HowItWorks /></Reveal>
+        <Reveal><Results /></Reveal>
+        <Reveal><Testimonials /></Reveal>
+        <Reveal><Pricing /></Reveal>
+        <Reveal><FAQ /></Reveal>
+        <Reveal><FinalCTA /></Reveal>
+        <Reveal><Contact /></Reveal>
       </main>
       <Footer />
     </div>
