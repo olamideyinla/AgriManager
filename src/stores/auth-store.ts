@@ -140,9 +140,22 @@ export async function resolveOwnerProfile(params: {
   // Returning user on a fresh device → pull their existing server data first.
   // (Their server app_users row lets get_user_org_id() resolve, so pulls return
   // the real org/profile/locations.) Resilient + non-fatal if offline.
-  try { await syncEngine.pullChanges() } catch { /* transient — fall through to seed */ }
+  let failedTables: string[] = []
+  try { failedTables = (await syncEngine.pullChanges()) ?? [] } catch { /* transient — fall through below */ }
   appUser = await loadAppUser(params.userId)
   if (appUser) return appUser
+
+  // A pull failure on one of the identity-chain tables means we genuinely
+  // don't know whether a server profile exists — it does NOT mean "confirmed
+  // no profile". Seeding here anyway created a real, observed bug: a device
+  // whose appUsers pull failed transiently (e.g. a network blip — normal for
+  // this app's rural-farm users) would silently get a brand-new duplicate
+  // "My Farm" org alongside the owner's real one. Bail out inconclusive
+  // instead of seeding; the next app load / sign-in retries the pull.
+  const IDENTITY_CHAIN_TABLES = ['appUsers', 'organizations', 'farmLocations']
+  if (failedTables.some((t) => IDENTITY_CHAIN_TABLES.includes(t))) {
+    return null
+  }
 
   // No server profile → genuinely new owner. Seed a fresh organization.
   try {

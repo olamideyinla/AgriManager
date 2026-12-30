@@ -90,4 +90,23 @@ describe('resolveOwnerProfile', () => {
     expect(mockSeed).toHaveBeenCalledTimes(1)
     expect(result?.id).toBe(USER_ID)
   })
+
+  // Regression test for the phantom-org bug (see docs/audits/database-audit.md
+  // §9): pullChanges() resolves successfully but reports a transient failure
+  // on a specific table via its return value, instead of throwing. That's
+  // "couldn't confirm", not "confirmed no profile" — must NOT seed a
+  // duplicate org, unlike the fully-offline case above where pullChanges()
+  // throws outright and there's no partial information to act on.
+  it('does NOT seed when pullChanges reports a failed appUsers pull, even though no local profile exists', async () => {
+    mockPull.mockResolvedValue(['appUsers']) // pull "succeeded" overall, but this table failed
+    mockSeed.mockImplementation(async () => {
+      await db.organizations.put(createOrganization({ id: 'new-org' }))
+      await db.appUsers.put(createAppUser('new-org', USER_ID, { role: 'owner' }))
+    })
+
+    const result = await resolveOwnerProfile({ userId: USER_ID, email: 'o@farm.test', fullName: 'Owner' })
+
+    expect(mockSeed).not.toHaveBeenCalled()
+    expect(result).toBeNull()
+  })
 })
