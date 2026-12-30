@@ -4,8 +4,13 @@
  * Generic transactional-email sender: either a named template (growing set of
  * triggered notices — "your sync issue is fixed", future welcome/re-engagement
  * mail, etc.) or a one-off custom heading/body, always through the shared
- * branded shell. Protected by Supabase's default JWT verification — call with
- * the service-role key (admin/support use) or a user's access token.
+ * branded shell.
+ *
+ * Supabase's platform-level JWT check only verifies the token is VALID, not who
+ * it belongs to — any logged-in user's access token would otherwise pass. This
+ * function additionally requires the caller to be the service-role key or the
+ * hardcoded admin account (same email used by src/shared/components/ProtectedRoute's
+ * AdminRoute), so a regular user can't call this to send arbitrary mail.
  *
  * Required secret: RESEND_API_KEY
  */
@@ -14,6 +19,26 @@ import { renderEmailShell, renderEmailText } from '../_shared/email-shell.ts'
 import { sendEmail } from '../_shared/resend.ts'
 
 const APP_URL = 'https://www.agrimanagerx.com'
+const ADMIN_EMAIL = 'olamide.eyinla@gmail.com'
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const payload = token.split('.')[1]
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+    return JSON.parse(json)
+  } catch {
+    return null
+  }
+}
+
+function isAuthorizedCaller(req: Request): boolean {
+  const auth = req.headers.get('Authorization') ?? ''
+  const token = auth.replace(/^Bearer\s+/i, '')
+  const claims = decodeJwtPayload(token)
+  if (!claims) return false
+  if (claims.role === 'service_role') return true
+  return claims.email === ADMIN_EMAIL
+}
 
 type TemplateName = 'sync-fixed' | 'login-to-resync'
 
@@ -67,6 +92,10 @@ interface NoticeRequest {
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'POST only' }), { status: 405 })
+  }
+
+  if (!isAuthorizedCaller(req)) {
+    return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403 })
   }
 
   let body: NoticeRequest
