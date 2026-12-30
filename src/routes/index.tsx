@@ -51,6 +51,7 @@ const WelcomePage = lazy(() => import('../features/auth/pages/WelcomePage'))
 const SignInPage = lazy(() => import('../features/auth/pages/SignInPage'))
 const SignUpPage = lazy(() => import('../features/auth/pages/SignUpPage'))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/ForgotPasswordPage'))
+const ResetPasswordPage  = lazy(() => import('../features/auth/pages/ResetPasswordPage'))
 const AcceptInvitePage = lazy(() => import('../features/auth/pages/AcceptInvitePage'))
 
 // Feature pages (auth required)
@@ -283,6 +284,9 @@ export function AppRoutes() {
           <Route path="/auth/signin" element={<GuestRoute><SignInPage /></GuestRoute>} />
           <Route path="/auth/signup" element={<GuestRoute><SignUpPage /></GuestRoute>} />
           <Route path="/auth/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
+          {/* Unprotected: lands mid-recovery-flow before a session exists yet — the page itself
+              handles the "no valid session after a few seconds" invalid-link case. */}
+          <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           <Route path="/auth/accept-invite" element={<GuestRoute><AcceptInvitePage /></GuestRoute>} />
 
           {/* Farm setup — auth required, outside shell */}

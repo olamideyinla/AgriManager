@@ -8,3 +8,13 @@
 # migrations are applied via the Supabase dashboard SQL editor (see
 # docs/SYNC_BOOTSTRAP_FIX.md) — the CLI cannot reach this project directly.
 project_id = "fixcmlmzcwndxscptqff"
+
+# Declared on purpose (unlike the rest of this file): site_url was stuck on
+# the Supabase project default ("http://localhost:3000"), which every
+# Supabase-generated auth email (password reset, etc.) uses as its redirect
+# base — so real users' reset links pointed at localhost. Fixed Dec 2026.
+# `supabase config push` only applies keys declared here; everything else
+# (mfa, otp_length, pool sizes, ...) is left untouched on the remote project.
+[auth]
+site_url = "https://www.agrimanagerx.com"
+additional_redirect_urls = ["https://www.agrimanagerx.com/auth/reset-password"]
