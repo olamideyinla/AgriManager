@@ -386,9 +386,7 @@ describe('inventory low stock alerts', () => {
 // ── Financial alerts ──────────────────────────────────────────────────────────
 
 describe('financial cost exceeding revenue', () => {
-  // KNOWN BUG: engine does `t.date >= from` where t.date is a string and from is a Date.
-  // A string compared to a Date always evaluates to false, so txns = [] and no alert fires.
-  it.skip('creates alert when expenses/income = 0.90 (SKIPPED: engine date-comparison bug)', async () => {
+  it('creates alert when expenses/income = 0.90', async () => {
     const today = new Date().toISOString().split('T')[0]
     await db.financialTransactions.put(createFinancialTransaction(orgId, {
       type: 'income', amount: 10000, date: today,
@@ -418,6 +416,24 @@ describe('financial cost exceeding revenue', () => {
     const today = new Date().toISOString().split('T')[0]
     await db.financialTransactions.put(createFinancialTransaction(orgId, {
       type: 'expense', amount: 5000, date: today,
+    }))
+
+    await engine.checkAlerts(orgId)
+    expect(await countAlerts(AlertRuleId.finCostExceedingRevenue)).toBe(0)
+  })
+
+  // Regression test for the date/string vs. Date NaN-coercion bug: `t.date`
+  // (stored as a 'YYYY-MM-DD' string) was compared against a Date object,
+  // which always evaluates to false — so transactions from THIS month (not
+  // just "today") were silently excluded too. A transaction from well before
+  // this month must still be correctly excluded from the month-to-date sum.
+  it('excludes a transaction from last month even though expenses/income would exceed threshold if included', async () => {
+    const lastMonth = daysBefore(45)
+    await db.financialTransactions.put(createFinancialTransaction(orgId, {
+      type: 'income', amount: 10000, date: lastMonth,
+    }))
+    await db.financialTransactions.put(createFinancialTransaction(orgId, {
+      type: 'expense', amount: 9000, date: lastMonth,
     }))
 
     await engine.checkAlerts(orgId)

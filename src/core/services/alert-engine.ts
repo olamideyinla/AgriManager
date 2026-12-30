@@ -207,7 +207,10 @@ export class AlertEngine {
 
   private async _checkFinancialAlerts(orgId: string): Promise<void> {
     const now = new Date()
-    const from = new Date(now.getFullYear(), now.getMonth(), 1)
+    // t.date is stored as a 'YYYY-MM-DD' string, not a Date — compare as strings
+    // (lexicographic order matches chronological order for this format) so the
+    // comparison doesn't silently coerce to NaN and filter out every row.
+    const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
 
     const txns = await db.financialTransactions
       .where('organizationId').equals(orgId)
