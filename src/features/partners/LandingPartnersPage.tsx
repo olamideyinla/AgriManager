@@ -135,8 +135,8 @@ export default function LandingPartnersPage() {
               </thead>
               <tbody>
                 {[
-                  { type: 'Pro Monthly (₦15,000/mo)', commission: '20% = ₦3,000 per month per active subscriber' },
-                  { type: 'Pro Annual (₦120,000/yr)', commission: '20% = ₦24,000 upfront per subscription sold' },
+                  { type: 'Pro Monthly ($10/mo)', commission: '20% = $2 per month per active subscriber' },
+                  { type: 'Pro Annual ($100/yr)', commission: '20% = $20 upfront per subscription sold' },
                   { type: 'Renewal (Year 2+)',         commission: '10% recurring as long as the farmer stays subscribed' },
                 ].map((row, i) => (
                   <tr key={i} className={i % 2 === 0 ? 'bg-gray-50' : 'bg-white'}>
@@ -174,7 +174,7 @@ export default function LandingPartnersPage() {
           </div>
 
           <div className="bg-primary-50 border border-primary-200 rounded-2xl p-5 text-sm text-primary-800">
-            <strong>Example:</strong> You sign up a poultry farm on the Pro Annual plan in Month 1. You earn <strong>₦24,000 upfront</strong>. When they renew next year, you earn <strong>₦12,000</strong> (10% of ₦120,000). Sign up 25 farms in the quarter and all new sales earn an extra <strong>10%</strong>.
+            <strong>Example:</strong> You sign up a poultry farm on the Pro Annual plan in Month 1. You earn <strong>$20 upfront</strong>. When they renew next year, you earn <strong>$10</strong> (10% of $100). Sign up 25 farms in the quarter and all new sales earn an extra <strong>10%</strong>.
           </div>
         </div>
       </section>

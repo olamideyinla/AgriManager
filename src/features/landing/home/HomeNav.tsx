@@ -8,7 +8,7 @@ const NAV = [
   { label: 'Calculators', href: '/farm-calculators' },
   { label: 'Guides', href: '/blog' },
   { label: 'Pricing', href: '/pricing' },
-  { label: 'Demo', href: '/demo' },
+  { label: 'Partners', href: '/partners' },
 ]
 
 function Wordmark({ className = '' }: { className?: string }) {
