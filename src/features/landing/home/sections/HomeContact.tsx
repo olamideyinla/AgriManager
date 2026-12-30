@@ -1,6 +1,7 @@
 import { useState, useRef, type ChangeEvent, type FormEvent } from 'react'
 import { Send, CheckCircle, AlertCircle, ShieldCheck } from 'lucide-react'
 import { trackEvent } from '../../../../shared/utils/analytics'
+import { SUPPORT_EMAIL } from '../../config/contact'
 
 // ── Contact — full form matching the reference "Get in Touch" section ──────────────
 // Mirrors the validation / honeypot / arithmetic-captcha / Supabase submit flow of
@@ -83,7 +84,11 @@ export default function Contact() {
           <p className="mt-2 text-lg text-ag-body">Have a question or feedback? We’d love to hear from you.</p>
 
           {/* Contact channels */}
-          <div className="mt-8 grid gap-6 sm:grid-cols-2">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <p className="text-sm text-ag-body">Email</p>
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-1 block text-lg font-semibold text-ag-ink hover:text-ag-700">{SUPPORT_EMAIL}</a>
+            </div>
             <div>
               <p className="text-sm text-ag-body">WhatsApp Support</p>
               <a href={WHATSAPP} className="mt-1 block text-lg font-semibold text-ag-ink hover:text-ag-700">+234 803 501 4742</a>
