@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { MobileShell } from '../shared/layouts/MobileShell'
 import { ScrollToTop } from '../shared/components/ScrollToTop'
 import { ProtectedRoute, GuestRoute, AdminRoute } from '../shared/components/ProtectedRoute'
+import { CountryGate } from '../shared/components/CountryGate'
 import { PartnerRoute } from '../shared/components/PartnerRoute'
 import { SEO_PAGES } from '../features/landing/config/seoPages'
 import { GEO_PAGES } from '../features/landing/config/geoPages'
@@ -293,7 +294,7 @@ export function AppRoutes() {
           <Route path="/farm-setup" element={<ProtectedRoute><FarmSetupPage /></ProtectedRoute>} />
 
           {/* Main app shell — auth required */}
-          <Route element={<ProtectedRoute><MobileShell /></ProtectedRoute>}>
+          <Route element={<ProtectedRoute><CountryGate><MobileShell /></CountryGate></ProtectedRoute>}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/daily-entry" element={<DailyEntryPage />} />
             <Route path="/reports" element={<ReportsPage />} />
