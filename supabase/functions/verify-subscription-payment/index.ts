@@ -1,0 +1,169 @@
+/**
+ * AgriManagerX — verify-subscription-payment Edge Function
+ *
+ * Replaces the client's direct `supabase.from('subscriptions').upsert(...)`
+ * after Paystack's onSuccess callback. That write path let ANY authenticated
+ * org member (any role, not just owner/manager) set their own org's tier to
+ * 'pro'/'x' directly via the Supabase client — the RLS policy only checked
+ * organization_id, never whether a real payment happened. Migration 051 locks
+ * subscriptions INSERT/UPDATE to service-role only; this function is now the
+ * only way a subscription row gets written.
+ *
+ * Flow: client calls Paystack checkout (unchanged) -> gets a reference ->
+ * calls this function with just that reference. Server-side:
+ *   1. Resolve the caller's own org from their OWN JWT (never trust a
+ *      client-supplied org id).
+ *   2. Verify the transaction with Paystack's own API using the SECRET key
+ *      (never exposed client-side) - confirms money actually moved.
+ *   3. Cross-check the transaction's metadata.organization_id (set at
+ *      checkout-initiation time, stored by Paystack, not re-suppliable by the
+ *      client here) matches the caller's own org - prevents crediting a
+ *      different org than the one that actually paid.
+ *   4. Only then upserts the subscription row via the service-role client.
+ *
+ * Known scope reduction: doesn't re-verify the exact charged amount against
+ * server-computed per-country/discount pricing - only that SOME real payment
+ * succeeded for a plan/period Paystack itself recorded. Tightening that is a
+ * reasonable follow-up, not required to close the "$0 self-upgrade" hole.
+ *
+ * Required secrets: PAYSTACK_SECRET_KEY, SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+ * (the latter two are auto-injected by Supabase for every Edge Function).
+ */
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { withCors } from '../_shared/cors.ts'
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const payload = token.split('.')[1]
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+    return JSON.parse(json)
+  } catch {
+    return null
+  }
+}
+
+interface VerifyRequest {
+  reference: string
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, withCors())
+  }
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'POST only' }), withCors({ status: 405 }))
+  }
+
+  const auth = req.headers.get('Authorization') ?? ''
+  const token = auth.replace(/^Bearer\s+/i, '')
+  const claims = decodeJwtPayload(token)
+  const uid = claims?.sub as string | undefined
+  if (!uid) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), withCors({ status: 401 }))
+  }
+
+  let body: VerifyRequest
+  try {
+    body = await req.json()
+  } catch {
+    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), withCors({ status: 400 }))
+  }
+  if (!body.reference) {
+    return new Response(JSON.stringify({ error: '"reference" is required' }), withCors({ status: 400 }))
+  }
+
+  try {
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      { auth: { persistSession: false } },
+    )
+
+    // Resolve the caller's own org server-side - never trust client input for this.
+    const { data: appUser, error: userErr } = await admin
+      .from('app_users')
+      .select('organization_id')
+      .eq('id', uid)
+      .single()
+    if (userErr || !appUser) {
+      return new Response(JSON.stringify({ error: 'User not found' }), withCors({ status: 404 }))
+    }
+
+    const paystackSecret = Deno.env.get('PAYSTACK_SECRET_KEY')
+    if (!paystackSecret) {
+      return new Response(JSON.stringify({ error: 'Payment verification not configured' }), withCors({ status: 500 }))
+    }
+
+    const psRes = await fetch(
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(body.reference)}`,
+      { headers: { Authorization: `Bearer ${paystackSecret}` } },
+    )
+    const psJson = await psRes.json()
+
+    if (!psRes.ok || !psJson?.status || psJson.data?.status !== 'success') {
+      return new Response(JSON.stringify({ error: 'Payment could not be verified', detail: psJson?.message }), withCors({ status: 400 }))
+    }
+
+    const txn = psJson.data
+    const metadata = txn.metadata ?? {}
+    const plan = metadata.plan as string | undefined
+    const period = metadata.period as string | undefined
+
+    if (plan !== 'pro' && plan !== 'x') {
+      return new Response(JSON.stringify({ error: 'Invalid plan in transaction metadata' }), withCors({ status: 400 }))
+    }
+    if (period !== 'monthly' && period !== 'annual') {
+      return new Response(JSON.stringify({ error: 'Invalid billing period in transaction metadata' }), withCors({ status: 400 }))
+    }
+    if (metadata.organization_id !== appUser.organization_id) {
+      return new Response(JSON.stringify({ error: 'This payment does not belong to your organization' }), withCors({ status: 403 }))
+    }
+    if (!txn.amount || txn.amount <= 0) {
+      return new Response(JSON.stringify({ error: 'Invalid payment amount' }), withCors({ status: 400 }))
+    }
+
+    // Idempotent: a retried client call with the same reference just confirms
+    // the already-applied state instead of re-writing.
+    const { data: existing } = await admin
+      .from('subscriptions')
+      .select('paystack_reference, tier, expires_at')
+      .eq('organization_id', appUser.organization_id)
+      .maybeSingle()
+
+    if (existing?.paystack_reference === body.reference) {
+      return new Response(JSON.stringify({ ok: true, tier: existing.tier, expiresAt: existing.expires_at, alreadyApplied: true }), withCors({ status: 200 }))
+    }
+
+    const now = new Date()
+    const expiresAt = new Date(now)
+    if (period === 'annual') expiresAt.setFullYear(expiresAt.getFullYear() + 1)
+    else expiresAt.setMonth(expiresAt.getMonth() + 1)
+
+    const { error: upsertErr } = await admin.from('subscriptions').upsert(
+      {
+        organization_id: appUser.organization_id,
+        tier: plan,
+        billing_period: period,
+        expires_at: expiresAt.toISOString(),
+        status: 'active',
+        country_code: txn.currency ?? 'USD',
+        paystack_reference: body.reference,
+        updated_at: now.toISOString(),
+      },
+      { onConflict: 'organization_id' },
+    )
+    if (upsertErr) throw upsertErr
+
+    return new Response(
+      JSON.stringify({ ok: true, tier: plan, expiresAt: expiresAt.toISOString() }),
+      withCors({ status: 200, headers: { 'Content-Type': 'application/json' } }),
+    )
+  } catch (err) {
+    console.error('verify-subscription-payment error:', err)
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), withCors({
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+  }
+})

@@ -51,6 +51,7 @@ export default function EnterprisesPage() {
   const tier        = useSubscriptionStore(s => s.tier)
 
   const handleUpdateFarm = () => {
+    if (atLimit) { navigate('/settings/subscription'); return }
     resetWizard()
     navigate('/farm-setup')
   }
@@ -102,22 +103,13 @@ export default function EnterprisesPage() {
               {activeCount} active production unit{activeCount !== 1 ? 's' : ''}
             </p>
           </div>
-          {canManage && !atLimit && (
+          {canManage && (
             <button
               onClick={handleUpdateFarm}
               className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-semibold px-3 py-2 rounded-xl transition-colors"
             >
               <PlusCircle size={16} />
               Add Units
-            </button>
-          )}
-          {canManage && atLimit && (
-            <button
-              onClick={() => navigate('/settings/subscription')}
-              className="flex items-center gap-1.5 bg-white text-primary-700 text-sm font-semibold px-3 py-2 rounded-xl transition-colors hover:bg-white/90"
-            >
-              <PlusCircle size={16} />
-              Upgrade
             </button>
           )}
         </div>

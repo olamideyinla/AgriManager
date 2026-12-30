@@ -7,6 +7,7 @@ import { getCurrencyConfig, getCurrencyConfigByCode, formatPrice, CURRENCY_MAP, 
 import { TIERS } from '@/core/config/tiers'
 import { useAuthStore } from '@/stores/auth-store'
 import { supabase } from '@/core/config/supabase'
+import { env } from '@/core/config/env'
 import { db } from '@/core/database/db'
 
 // ── Paystack v2 inline types ──────────────────────────────────────────────────
@@ -163,31 +164,30 @@ export default function SubscriptionPaymentPage() {
 
         onSuccess: async (transaction) => {
           try {
-            const now      = new Date()
-            const expiresAt = new Date(now)
-            if (isAnnual) expiresAt.setFullYear(expiresAt.getFullYear() + 1)
-            else          expiresAt.setMonth(expiresAt.getMonth() + 1)
-            const expiresIso = expiresAt.toISOString()
+            // The subscription row is no longer written here directly - a
+            // server-side function re-verifies the payment with Paystack's
+            // own API (using the secret key) before activating anything, so
+            // a client can't just claim success without a real charge.
+            const { data: { session } } = await supabase.auth.getSession()
+            if (!session) throw new Error('No active session')
 
-            await supabase.from('subscriptions').upsert(
-              {
-                organization_id:    appUser.organizationId,
-                tier:               plan,
-                billing_period:     isAnnual ? 'annual' : 'monthly',
-                expires_at:         expiresIso,
-                status:             'active',
-                country_code:       org?.currency ?? chargeCurrency.code,
-                paystack_reference: transaction.reference,
-                updated_at:         now.toISOString(),
+            const res = await fetch(`${env.supabaseUrl}/functions/v1/verify-subscription-payment`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${session.access_token}`,
               },
-              { onConflict: 'organization_id' },
-            )
+              body: JSON.stringify({ reference: transaction.reference }),
+            })
+            const json = await res.json()
+            if (!res.ok || !json.ok) throw new Error(json.error ?? `Verification failed (${res.status})`)
 
-            setSubscription(plan, isAnnual ? 'annual' : 'monthly', expiresIso)
+            setSubscription(json.tier, isAnnual ? 'annual' : 'monthly', json.expiresAt)
             setPaid(true)
-          } catch {
+          } catch (e: unknown) {
             setError(
               'Payment received but we could not activate your plan. ' +
+              ((e instanceof Error) ? e.message + ' ' : '') +
               'Please contact support with reference: ' + transaction.reference,
             )
           } finally {

@@ -31,6 +31,11 @@ export default function TeamPage() {
     navigate('/dashboard')
   }
 
+  const handleInvite = () => {
+    if (atLimit) { navigate('/settings/subscription'); return }
+    navigate('/team/invite')
+  }
+
   const members = useLiveQuery(async () => {
     if (!appUser) return []
     return db.appUsers
@@ -51,24 +56,13 @@ export default function TeamPage() {
             <ChevronLeft className="w-5 h-5 text-gray-500" />
           </button>
           <h1 className="text-lg font-semibold text-gray-900 flex-1">Team</h1>
-          {!atLimit && (
-            <button
-              onClick={() => navigate('/team/invite')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-sm font-medium"
-            >
-              <UserPlus className="w-4 h-4" />
-              Invite
-            </button>
-          )}
-          {atLimit && (
-            <button
-              onClick={() => navigate('/settings/subscription')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-sm font-medium"
-            >
-              <UserPlus className="w-4 h-4" />
-              Upgrade
-            </button>
-          )}
+          <button
+            onClick={handleInvite}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-sm font-medium"
+          >
+            <UserPlus className="w-4 h-4" />
+            Invite
+          </button>
         </div>
       </div>
 
