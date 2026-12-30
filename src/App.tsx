@@ -6,6 +6,7 @@ import { ErrorBoundary } from './shared/components/ErrorBoundary'
 import { ToastContainer } from './shared/components/ToastContainer'
 import { UpdateBanner } from './shared/components/UpdateBanner'
 import { InactiveAccountBanner } from './features/sync/InactiveAccountBanner'
+import { EnterpriseRlsFixNotice } from './features/sync/EnterpriseRlsFixNotice'
 import { checkSubscriptionStatus } from './core/services/subscription-checker'
 import { postDueRecurringTransactions } from './core/services/recurring-poster'
 import { attachWritePushHooks } from './core/sync/sync-triggers'
@@ -85,6 +86,7 @@ export default function App() {
     <ErrorBoundary>
       <UpdateBanner />
       <InactiveAccountBanner />
+      <EnterpriseRlsFixNotice />
       <AppRoutes />
       <ToastContainer />
     </ErrorBoundary>
