@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../../../stores/auth-store'
 import { db } from '../../../core/database/db'
+import { softDeleteRecord } from '../../../core/database/soft-delete'
 import { nowIso } from '../../../shared/types/base'
 import { useAuditLog } from '../../../core/database/hooks/useAuditLog'
 import { useAuditLogQuery } from '../../../core/database/hooks/useAuditLog'
@@ -172,7 +173,7 @@ export default function MemberDetailPage() {
     if (!canEdit || !userId) return
     setDeleting(true)
     try {
-      await db.appUsers.delete(userId)
+      await softDeleteRecord('appUsers', userId)
       navigate('/team', { replace: true })
     } catch {
       setDeleting(false)

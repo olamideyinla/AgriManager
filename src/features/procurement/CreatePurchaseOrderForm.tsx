@@ -10,6 +10,7 @@ import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { useCurrency } from '../../shared/hooks/useCurrency'
 import { db } from '../../core/database/db'
+import { softDeleteRecord } from '../../core/database/soft-delete'
 import { SaveButton } from '../../shared/components/entry/SaveButton'
 import type { PurchaseOrder, PurchaseOrderItem } from '../../shared/types'
 
@@ -211,7 +212,12 @@ export default function CreatePurchaseOrderForm() {
 
       await db.purchaseOrders.put(po)
       if (isEdit) {
-        await db.purchaseOrderItems.where('purchaseOrderId').equals(poIdFinal).delete()
+        // Tombstone only the line items that were removed in this edit (kept items
+        // reuse their id and are upserted below), so removals propagate to other
+        // devices instead of leaving server-side ghosts.
+        const keptIds = new Set(items.map(i => i.id))
+        const removed = (existingItems ?? []).filter(e => !keptIds.has(e.id))
+        for (const r of removed) await softDeleteRecord('purchaseOrderItems', r.id)
       }
       await db.purchaseOrderItems.bulkPut(items)
 

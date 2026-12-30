@@ -8,6 +8,7 @@ import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { useCurrency } from '../../shared/hooks/useCurrency'
 import { db } from '../../core/database/db'
+import { softDeleteRecord } from '../../core/database/soft-delete'
 import { newId, nowIso } from '../../shared/types/base'
 import type { RecurringFrequency, FinancialCategory } from '../../shared/types'
 
@@ -150,7 +151,7 @@ export default function RecurringTransactionForm() {
 
   const handleDelete = async () => {
     if (!recurringId) return
-    await db.recurringTransactions.delete(recurringId)
+    await softDeleteRecord('recurringTransactions', recurringId)
     addToast({ type: 'success', message: 'Recurring transaction removed' })
     navigate('/financials/recurring')
   }

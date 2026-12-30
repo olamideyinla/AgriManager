@@ -119,8 +119,11 @@ export const TABLE_SUPABASE_NAME: Record<SyncTableName, string> = {
  *   (`server_updated_at`): the DB sets it via trigger and it "must never be
  *   trusted from the client payload" (schema comment). We read it on pull to
  *   advance the cursor, but must never send it back on push.
+ * - `deletedAt` is the server soft-delete marker (`deleted_at`): it is only ever
+ *   set through the explicit tombstone push path, never on a normal row upsert,
+ *   so a routine create/update can't accidentally resurrect or delete a row.
  */
-export const CLIENT_ONLY_FIELDS = new Set(['syncStatus', 'serverUpdatedAt'])
+export const CLIENT_ONLY_FIELDS = new Set(['syncStatus', 'serverUpdatedAt', 'deletedAt'])
 
 // ── Key transformers ──────────────────────────────────────────────────────────
 
