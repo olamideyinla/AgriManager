@@ -55,6 +55,15 @@ export interface Tombstone {
   syncStatus: 'pending' | 'synced'
 }
 
+// P3 (G3): the last server-synced snapshot of a record, so a concurrent edit can
+// be resolved with a 3-way merge (base vs local vs remote) instead of a blind
+// newer-timestamp-wins that discards the other device's field changes.
+export interface SyncBase {
+  id: string            // `${tableName}:${recordId}`
+  snapshot: Record<string, unknown>
+  at: string            // ISO 8601
+}
+
 // A record the server permanently rejected (bad FK / RLS / constraint / schema).
 // Quarantined so it can't jam the rest of sync; surfaced on /sync for the user to
 // retry or remove.
@@ -92,6 +101,7 @@ export class AgriDatabase extends Dexie {
   syncMeta!: EntityTable<SyncMeta, 'tableName'>
   syncProblems!: EntityTable<SyncProblem, 'id'>
   tombstones!: EntityTable<Tombstone, 'id'>
+  syncBases!: EntityTable<SyncBase, 'id'>
   healthProtocols!: EntityTable<HealthProtocol, 'id'>
   scheduledHealthEvents!: EntityTable<ScheduledHealthEvent, 'id'>
   workers!: EntityTable<Worker, 'id'>
@@ -338,6 +348,12 @@ export class AgriDatabase extends Dexie {
     this.version(19).stores({
       tombstones:
         '&id, tableName, recordId, syncStatus',
+    })
+
+    // v20 — syncBases: last-synced snapshot per record for 3-way conflict merge
+    this.version(20).stores({
+      syncBases:
+        '&id',
     })
   }
 }

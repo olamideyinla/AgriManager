@@ -36,7 +36,7 @@ export async function softDeleteRecord(tableName: SyncTableName, recordId: strin
   const organizationId = existing.organizationId as string | undefined
   const deletedAt = new Date().toISOString()
 
-  await db.transaction('rw', db.table(tableName), db.tombstones, async () => {
+  await db.transaction('rw', db.table(tableName), db.tombstones, db.syncBases, async () => {
     await table.delete(recordId)
     await db.tombstones.put({
       id: `${tableName}:${recordId}`,
@@ -46,6 +46,7 @@ export async function softDeleteRecord(tableName: SyncTableName, recordId: strin
       deletedAt,
       syncStatus: 'pending',
     })
+    await db.syncBases.delete(`${tableName}:${recordId}`)
   })
 
   // A hard delete fires no Dexie creating/updating hook, so trigger the sync here.

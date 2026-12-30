@@ -826,6 +826,79 @@ describe('conflict resolution during pull', () => {
   })
 })
 
+// ── 3-way merge (P3 / G3) ────────────────────────────────────────────────────────
+
+describe('3-way merge with a synced base', () => {
+  const baseTs = '2026-01-01T00:00:00.000Z'
+
+  async function seedBaseAndLocal(entId: string, id: string, localPatch: Record<string, unknown>) {
+    const base = {
+      id, enterpriseInstanceId: entId, date: '2026-01-01', recordedBy: 'u',
+      totalEggs: 100, mortalityCount: 1, feedConsumedKg: 10,
+      createdAt: baseTs, updatedAt: baseTs,
+    }
+    await db.syncBases.put({ id: `layerDailyRecords:${id}`, snapshot: base, at: baseTs })
+    await db.layerDailyRecords.put({
+      ...base, ...localPatch, syncStatus: 'pending', updatedAt: '2026-01-02T00:00:00.000Z',
+    } as unknown as Record<string, unknown> as never)
+    return base
+  }
+
+  function remoteRow(entId: string, id: string, patch: Record<string, unknown>) {
+    return {
+      id, enterprise_instance_id: entId, date: '2026-01-01', recorded_by: 'u',
+      total_eggs: 100, mortality_count: 1, feed_consumed_kg: 10,
+      created_at: baseTs, updated_at: '2026-01-03T00:00:00.000Z',
+      server_updated_at: '2026-01-03T00:00:00.000Z', ...patch,
+    }
+  }
+
+  function pullReturning(remote: Record<string, unknown>) {
+    mockRange
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [remote], error: null })
+  }
+
+  it('merges non-overlapping concurrent edits — no data loss', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
+    await db.enterpriseInstances.put(ent)
+    const id = crypto.randomUUID()
+
+    await seedBaseAndLocal(ent.id, id, { totalEggs: 150 })        // local changed totalEggs
+    pullReturning(remoteRow(ent.id, id, { feed_consumed_kg: 20 })) // remote changed a DIFFERENT field
+
+    await syncEngine.pullChanges()
+
+    const saved = await db.layerDailyRecords.get(id)
+    expect(saved?.totalEggs).toBe(150)        // local edit kept
+    expect(saved?.feedConsumedKg).toBe(20)    // remote edit merged in
+    expect(saved?.syncStatus).toBe('pending') // merged → re-pushed on the push phase
+    expect(await db.conflicts.count()).toBe(0)
+  })
+
+  it('flags a genuine conflict when both change the SAME field differently', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, { enterpriseType: 'layers' })
+    await db.enterpriseInstances.put(ent)
+    const id = crypto.randomUUID()
+
+    await seedBaseAndLocal(ent.id, id, { totalEggs: 150 })        // local totalEggs 150
+    pullReturning(remoteRow(ent.id, id, { total_eggs: 200 }))     // remote totalEggs 200
+
+    await syncEngine.pullChanges()
+
+    const saved = await db.layerDailyRecords.get(id)
+    expect(saved?.syncStatus).toBe('conflict')
+    expect(saved?.totalEggs).toBe(150) // local value kept pending user resolution
+    const conflicts = await db.conflicts.toArray()
+    expect(conflicts.map(c => c.fieldName)).toContain('totalEggs')
+  })
+})
+
 // ── Auth retry ─────────────────────────────────────────────────────────────────
 
 describe('auth retry on 401', () => {

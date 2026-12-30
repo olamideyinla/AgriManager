@@ -129,6 +129,28 @@ function getDbTable(name: SyncTableName): SyncTable {
   return (db as unknown as Record<SyncTableName, SyncTable>)[name]
 }
 
+// ── 3-way-merge base snapshots (P3 / G3) ─────────────────────────────────────────
+// The last server-synced snapshot of a record, so a later concurrent edit can be
+// merged field-by-field instead of clobbered. Written whenever the engine accepts a
+// server state (pull) or confirms a push; read when reconciling a pending record.
+
+const baseKey = (tableName: SyncTableName, id: string) => `${tableName}:${id}`
+
+async function setBase(tableName: SyncTableName, record: Record<string, unknown>): Promise<void> {
+  const id = record.id as string | undefined
+  if (!id) return
+  await db.syncBases.put({ id: baseKey(tableName, id), snapshot: record, at: new Date().toISOString() })
+}
+
+async function getBase(tableName: SyncTableName, id: string): Promise<Record<string, unknown> | null> {
+  const row = await db.syncBases.get(baseKey(tableName, id))
+  return row?.snapshot ?? null
+}
+
+async function clearBase(tableName: SyncTableName, id: string): Promise<void> {
+  await db.syncBases.delete(baseKey(tableName, id))
+}
+
 // ── SyncEngine ────────────────────────────────────────────────────────────────
 
 class SyncEngine {
@@ -182,8 +204,11 @@ class SyncEngine {
     useSyncStore.getState().setStatus('syncing')
 
     try {
-      const pushFailed = await this.pushChanges()
+      // P3 (G3): pull BEFORE push. A device folds in peers' concurrent edits (3-way
+      // merge) first, so its subsequent push carries the merged result instead of a
+      // full-row upsert clobbering fields another device just changed.
       const pullFailed = await this.pullChanges()
+      const pushFailed = await this.pushChanges()
       const now = new Date()
       useSyncStore.getState().setLastSyncTime(now)
       await db.syncMeta.put({ tableName: '__lastSync__', lastSyncedAt: now.toISOString() })
@@ -359,6 +384,9 @@ class SyncEngine {
       if (!error && (count == null || count >= chunk.length)) {
         await table.bulkPut(chunk.map((r) => ({ ...r, syncStatus: 'synced' as const })))
         await db.syncProblems.bulkDelete(chunk.map((r) => `${tableName}:${String(r.id)}`))
+        // P3: pushed state is the new synced base for future 3-way merges.
+        const at = new Date().toISOString()
+        await db.syncBases.bulkPut(chunk.map((r) => ({ id: baseKey(tableName, String(r.id)), snapshot: r, at })))
         continue
       }
 
@@ -397,6 +425,7 @@ class SyncEngine {
       if (!error && (count == null || count > 0)) {
         await table.put({ ...record, syncStatus: 'synced' })
         await db.syncProblems.delete(`${tableName}:${String(record.id)}`)
+        await setBase(tableName, record)
         continue
       }
       if (error && (isNetworkError(error) || isAuthError(error))) throw error
@@ -414,6 +443,7 @@ class SyncEngine {
         if (!retryError && (retryCount == null || retryCount > 0)) {
           await table.put({ ...repaired, syncStatus: 'synced' })
           await db.syncProblems.delete(`${tableName}:${String(record.id)}`)
+          await setBase(tableName, repaired)
           continue
         }
       }
@@ -491,6 +521,8 @@ class SyncEngine {
     await table.put({ ...fresh, syncStatus: 'synced' })
     await table.delete(oldId)
     await db.syncProblems.delete(`${tableName}:${oldId}`)
+    await setBase(tableName, fresh)
+    await clearBase(tableName, oldId)
 
     // Re-key local children to the new parent id and re-queue them.
     for (const [childTable, fkField] of CHILD_FK_MAP[tableName] ?? []) {
@@ -640,23 +672,33 @@ class SyncEngine {
         if (record.deletedAt != null) {
           await table.delete(id)
           await db.tombstones.delete(`${tableName}:${id}`)
+          await clearBase(tableName, id)
           continue
         }
 
         const existing = await table.get(id)
         if (!existing) {
           await table.put({ ...record, syncStatus: 'synced' })
+          await setBase(tableName, record)
         } else if (existing.syncStatus === 'synced') {
           await table.put({ ...record, syncStatus: 'synced' })
+          await setBase(tableName, record)
         } else if (existing.syncStatus === 'pending' || existing.syncStatus === 'conflict') {
-          const resolution = await conflictResolver.resolveConflict(tableName, existing, record)
+          // P3 (G3): 3-way merge against the last-synced base so concurrent edits to
+          // DIFFERENT fields both survive. The server has advanced, so the new base
+          // is `record` regardless of outcome.
+          const base = await getBase(tableName, id)
+          const { resolution, merged } = await conflictResolver.resolveConflict(tableName, existing, record, base)
           if (resolution === 'remote') {
             await table.put({ ...record, syncStatus: 'synced' })
-          } else if (resolution === 'conflict_flagged') {
-            // Remote value stored, local marked as conflict
-            await table.put({ ...record, syncStatus: 'conflict' })
+          } else if (resolution === 'merged' && merged) {
+            // Remote-only changes folded in; re-push the merge next (pull-then-push).
+            await table.put({ ...merged, syncStatus: 'pending' })
+          } else if (resolution === 'conflict_flagged' && merged) {
+            await table.put({ ...merged, syncStatus: 'conflict' })
           }
-          // 'local' → keep existing, do nothing
+          // 'local' → keep existing (local-only edits), do nothing
+          await setBase(tableName, record)
         }
       }
 
