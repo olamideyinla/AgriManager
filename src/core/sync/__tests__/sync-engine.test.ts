@@ -413,6 +413,52 @@ describe('push', () => {
     mockUpsert.mockResolvedValue({ error: null, count: 1 })
     await syncEngine.pushChanges()
 
+    expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
+  })
+
+  it('re-mints a legacy non-UUID id (22P02) under a fresh id, not just 42501/silent-drop', async () => {
+    const { infra } = await seedOrgHierarchy()
+    // A record minted before newId() standardized on crypto.randomUUID() — an old
+    // nanoid-style id a uuid-typed column will reject forever.
+    const ent = createEnterpriseInstance(infra.id, {
+      id: 'xILOPli49BT8zAMn7Ccn7',
+      enterpriseType: 'layers',
+      syncStatus: 'pending',
+    })
+    await db.enterpriseInstances.put(ent)
+
+    const badUuid = { message: 'invalid input syntax for type uuid: "xILOPli49BT8zAMn7Ccn7"', code: '22P02' }
+    mockUpsert
+      .mockResolvedValueOnce({ error: badUuid })        // chunk
+      .mockResolvedValueOnce({ error: badUuid })        // individual
+      .mockResolvedValue({ error: null, count: 1 })     // re-mint insert
+
+    const failed = await syncEngine.pushChanges()
+
+    expect(failed).not.toContain('enterpriseInstances')
+    expect(await db.enterpriseInstances.get(ent.id)).toBeUndefined()
+    const minted = (await db.enterpriseInstances.toArray()).find((e) => e.id !== ent.id)
+    expect(minted?.syncStatus).toBe('synced')
+    expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
+  })
+
+  it('re-queues a previously-quarantined 22P02 malformed-id record so the re-mint path can run', async () => {
+    const { infra } = await seedOrgHierarchy()
+    const ent = createEnterpriseInstance(infra.id, {
+      id: 'xILOPli49BT8zAMn7Ccn7',
+      enterpriseType: 'layers',
+      syncStatus: 'error',
+    })
+    await db.enterpriseInstances.put(ent)
+    await db.syncProblems.put({
+      id: `enterpriseInstances:${ent.id}`, tableName: 'enterpriseInstances', recordId: ent.id,
+      reason: 'invalid input syntax for type uuid: "xILOPli49BT8zAMn7Ccn7"', code: '22P02',
+      at: new Date().toISOString(),
+    })
+
+    mockUpsert.mockResolvedValue({ error: null, count: 1 })
+    await syncEngine.pushChanges()
+
     expect((await db.enterpriseInstances.get(ent.id))?.syncStatus).toBe('synced')
     expect(await db.syncProblems.get(`enterpriseInstances:${ent.id}`)).toBeFalsy()
   })

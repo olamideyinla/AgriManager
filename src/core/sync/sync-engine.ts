@@ -55,6 +55,22 @@ const OPTIONAL_FK_REPAIRS: Partial<Record<SyncTableName, { constraint: string; f
 const FK_VIOLATION_CODE = '23503'
 /** Postgres insufficient_privilege (RLS rejection). */
 const RLS_VIOLATION_CODE = '42501'
+/** Postgres invalid_text_representation (e.g. a non-UUID string in a uuid column). */
+const INVALID_UUID_CODE = '22P02'
+
+/**
+ * True when a 22P02 names this record's OWN id as the bad value — a legacy
+ * local row minted before `newId()` standardized on `crypto.randomUUID()`
+ * (old nanoid-style ids), which a uuid-typed column will reject forever. Scoped
+ * to the record's own id (not just any 22P02) so a genuinely bad user-entered
+ * field elsewhere doesn't get silently re-minted away instead of surfaced.
+ */
+function isOwnIdMalformed(record: Record<string, unknown>, error: unknown): boolean {
+  if (!(error && typeof error === 'object')) return false
+  const e = error as Record<string, unknown>
+  if (String(e.code ?? '') !== INVALID_UUID_CODE) return false
+  return String(e.message ?? '').includes(`"${String(record.id)}"`)
+}
 
 // ── Id-collision self-repair ────────────────────────────────────────────────────
 // Offline-first ids are client-minted, so a record's id can collide with a row
@@ -451,10 +467,11 @@ class SyncEngine {
       // Id collision: the record's id already exists on the server under a row
       // this user can't see/update (phantom-org leftovers). The upsert then
       // either 42501s on its UPDATE arm or no-ops (0 rows). Retry under a FRESH
-      // id and re-key local children so the whole chain stays consistent.
+      // id and re-key local children so the whole chain stays consistent. Same
+      // remedy for a legacy non-UUID id (22P02) — the column will never accept it.
       const errCode =
         error && typeof error === 'object' ? String((error as Record<string, unknown>).code ?? '') : ''
-      if (silentDrop || errCode === RLS_VIOLATION_CODE) {
+      if (silentDrop || errCode === RLS_VIOLATION_CODE || isOwnIdMalformed(record, error)) {
         if (await this._remintAndRetry(tableName, supabaseTable, record)) continue
       }
 
@@ -552,9 +569,11 @@ class SyncEngine {
       return
     }
     for (const p of problems) {
-      // RLS-rejected / silently-dropped rows: re-queue so this push's
-      // re-mint path can retry them under a fresh id.
-      if (p.code === RLS_VIOLATION_CODE || p.code === 'SILENT_DROP') {
+      // RLS-rejected / silently-dropped / legacy-non-UUID-id rows: re-queue so
+      // this push's re-mint path can retry them under a fresh id.
+      const isMalformedOwnIdProblem =
+        p.code === INVALID_UUID_CODE && (p.reason ?? '').includes(`"${p.recordId}"`)
+      if (p.code === RLS_VIOLATION_CODE || p.code === 'SILENT_DROP' || isMalformedOwnIdProblem) {
         const t = getDbTable(p.tableName as SyncTableName)
         if (!t || REMINT_EXCLUDED.has(p.tableName as SyncTableName)) continue
         const rec = await t.get(p.recordId)
