@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Eye, EyeOff, Loader2, Zap, Crown, Ticket } from 'lucide-react'
 import { useAuthStore } from '../../../stores/auth-store'
 import { supabase } from '../../../core/config/supabase'
-import { getCurrencyConfig } from '../../../core/config/currencies'
+import { getCurrencyConfig, COUNTRY_OPTIONS } from '../../../core/config/currencies'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { trackEvent } from '../../../shared/utils/analytics'
 import { AuthShell } from '../AuthShell'
@@ -39,36 +39,7 @@ type Step3Form = z.infer<typeof step3Schema>
 
 // ── Country list (sorted alphabetically; currency is derived automatically) ───
 
-const COUNTRIES = [
-  { code: 'AU',      name: 'Australia' },
-  { code: 'BD',      name: 'Bangladesh' },
-  { code: 'BR',      name: 'Brazil' },
-  { code: 'CA',      name: 'Canada' },
-  { code: 'CI',      name: "Côte d'Ivoire" },
-  { code: 'CM',      name: 'Cameroon' },
-  { code: 'CO',      name: 'Colombia' },
-  { code: 'EG',      name: 'Egypt' },
-  { code: 'ET',      name: 'Ethiopia' },
-  { code: 'GB',      name: 'United Kingdom' },
-  { code: 'GH',      name: 'Ghana' },
-  { code: 'ID',      name: 'Indonesia' },
-  { code: 'IN',      name: 'India' },
-  { code: 'KE',      name: 'Kenya' },
-  { code: 'MW',      name: 'Malawi' },
-  { code: 'MX',      name: 'Mexico' },
-  { code: 'NG',      name: 'Nigeria' },
-  { code: 'PH',      name: 'Philippines' },
-  { code: 'PK',      name: 'Pakistan' },
-  { code: 'RW',      name: 'Rwanda' },
-  { code: 'SN',      name: 'Senegal' },
-  { code: 'TZ',      name: 'Tanzania' },
-  { code: 'UG',      name: 'Uganda' },
-  { code: 'US',      name: 'United States' },
-  { code: 'VN',      name: 'Vietnam' },
-  { code: 'ZA',      name: 'South Africa' },
-  { code: 'ZM',      name: 'Zambia' },
-  { code: 'DEFAULT', name: 'Other country' },
-]
+const COUNTRIES = COUNTRY_OPTIONS
 
 // ── Step indicator ────────────────────────────────────────────────────────────
 
