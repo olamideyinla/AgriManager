@@ -1,10 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { getRequestId } from '../_shared/request-id.ts'
 
 const APP_ORIGIN = 'https://www.agrimanagerx.com'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': APP_ORIGIN,
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-request-id',
 }
 
 const LOCKOUT_THRESHOLD = 5
@@ -28,6 +29,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
+
+  const requestId = getRequestId(req)
 
   try {
     const { phone, inviteCode } = await req.json()
@@ -70,11 +73,13 @@ Deno.serve(async (req) => {
       )
       const elapsedMs = Date.now() - new Date(throttleRow!.last_attempt_at).getTime()
       if (elapsedMs < lockoutSeconds * 1000) {
+        console.warn(`[worker-auth:${requestId}] throttled (${priorFailCount} prior failures)`)
         return jsonOk({ error: 'Too many attempts. Please wait a few minutes and try again.' })
       }
     }
 
     const fail = async (message: string) => {
+      console.warn(`[worker-auth:${requestId}] ${message}`)
       await supabaseAdmin.from('worker_auth_throttle').upsert({
         phone: throttleKey,
         fail_count: priorFailCount + 1,
@@ -83,6 +88,7 @@ Deno.serve(async (req) => {
       return jsonOk({ error: message })
     }
     const succeed = async (payload: Record<string, unknown>) => {
+      console.log(`[worker-auth:${requestId}] success`)
       if (priorFailCount > 0) {
         await supabaseAdmin.from('worker_auth_throttle').delete().eq('phone', throttleKey)
       }
@@ -196,6 +202,7 @@ Deno.serve(async (req) => {
 
     return succeed({ session: signInData2.session, user: signInData2.user, invite })
   } catch (e) {
+    console.error(`[worker-auth:${requestId}] unhandled error:`, e)
     return jsonOk({ error: (e as Error).message ?? 'Server error. Please try again.' })
   }
 })

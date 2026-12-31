@@ -32,6 +32,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { withCors } from '../_shared/cors.ts'
+import { getRequestId } from '../_shared/request-id.ts'
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
@@ -55,6 +56,7 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: 'POST only' }), withCors({ status: 405 }))
   }
 
+  const requestId = getRequestId(req)
   const auth = req.headers.get('Authorization') ?? ''
   const token = auth.replace(/^Bearer\s+/i, '')
   const claims = decodeJwtPayload(token)
@@ -123,6 +125,7 @@ Deno.serve(async (req: Request) => {
     const psJson = await psRes.json()
 
     if (!psRes.ok || !psJson?.status || psJson.data?.status !== 'success') {
+      console.warn(`[verify-subscription-payment:${requestId}] Paystack verify failed for ${body.reference}:`, psJson?.message)
       return new Response(JSON.stringify({ error: 'Payment could not be verified', detail: psJson?.message }), withCors({ status: 400 }))
     }
 
@@ -132,15 +135,19 @@ Deno.serve(async (req: Request) => {
     const period = metadata.period as string | undefined
 
     if (plan !== 'pro' && plan !== 'x') {
+      console.warn(`[verify-subscription-payment:${requestId}] invalid plan "${plan}" in metadata for ${body.reference}`)
       return new Response(JSON.stringify({ error: 'Invalid plan in transaction metadata' }), withCors({ status: 400 }))
     }
     if (period !== 'monthly' && period !== 'annual') {
+      console.warn(`[verify-subscription-payment:${requestId}] invalid period "${period}" in metadata for ${body.reference}`)
       return new Response(JSON.stringify({ error: 'Invalid billing period in transaction metadata' }), withCors({ status: 400 }))
     }
     if (metadata.organization_id !== appUser.organization_id) {
+      console.warn(`[verify-subscription-payment:${requestId}] org mismatch: txn org ${metadata.organization_id} vs caller org ${appUser.organization_id}`)
       return new Response(JSON.stringify({ error: 'This payment does not belong to your organization' }), withCors({ status: 403 }))
     }
     if (!txn.amount || txn.amount <= 0) {
+      console.warn(`[verify-subscription-payment:${requestId}] invalid amount ${txn.amount} for ${body.reference}`)
       return new Response(JSON.stringify({ error: 'Invalid payment amount' }), withCors({ status: 400 }))
     }
 
@@ -153,6 +160,7 @@ Deno.serve(async (req: Request) => {
       .maybeSingle()
 
     if (existing?.paystack_reference === body.reference) {
+      console.log(`[verify-subscription-payment:${requestId}] already applied for org ${appUser.organization_id}`)
       return new Response(JSON.stringify({ ok: true, tier: existing.tier, expiresAt: existing.expires_at, alreadyApplied: true }), withCors({ status: 200 }))
     }
 
@@ -175,13 +183,14 @@ Deno.serve(async (req: Request) => {
       { onConflict: 'organization_id' },
     )
     if (upsertErr) throw upsertErr
+    console.log(`[verify-subscription-payment:${requestId}] activated ${plan}/${period} for org ${appUser.organization_id}`)
 
     return new Response(
       JSON.stringify({ ok: true, tier: plan, expiresAt: expiresAt.toISOString() }),
       withCors({ status: 200, headers: { 'Content-Type': 'application/json' } }),
     )
   } catch (err) {
-    console.error('verify-subscription-payment error:', err)
+    console.error(`[verify-subscription-payment:${requestId}] error:`, err)
     return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), withCors({
       status: 500,
       headers: { 'Content-Type': 'application/json' },

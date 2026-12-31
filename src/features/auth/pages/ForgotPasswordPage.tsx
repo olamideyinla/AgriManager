@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { CheckCircle, Loader2 } from 'lucide-react'
 import { env } from '../../../core/config/env'
+import { newRequestId } from '../../../shared/utils/request-id'
 import { AuthShell } from '../AuthShell'
 import { authInput, authPrimaryBtn } from '../auth-styles'
 
@@ -28,16 +29,19 @@ export default function ForgotPasswordPage() {
     setIsLoading(true)
     setError(null)
     try {
+      const requestId = newRequestId()
       const res = await fetch(`${env.supabaseUrl}/functions/v1/request-password-reset`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${env.supabaseAnonKey}`,
+          'X-Request-Id': requestId,
         },
         body: JSON.stringify({ email: data.email }),
       })
       if (!res.ok) {
         const json = await res.json().catch(() => ({}))
+        console.warn(`[auth] request-password-reset (${requestId}) failed:`, json.error)
         setError(json.error ?? 'Something went wrong. Please try again.')
         return
       }

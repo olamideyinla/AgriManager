@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase'
+import { newRequestId } from '../../shared/utils/request-id'
 import { db, type Tombstone, type SyncProblem } from '../database/db'
 import { useSyncStore } from '../../stores/sync-store'
 import { conflictResolver } from './conflict-resolver'
@@ -171,6 +172,10 @@ async function clearBase(tableName: SyncTableName, id: string): Promise<void> {
 
 class SyncEngine {
   private _running = false
+  /** Correlation id for one fullSync() cycle — ties together every log line
+   *  (push/pull/tombstone/health-report) from the same cycle in the console,
+   *  without threading an id through every private method's signature. */
+  private _syncId = ''
 
   /** Push all pending records, then pull all remote changes. */
   async fullSync(): Promise<void> {
@@ -217,6 +222,8 @@ class SyncEngine {
   private async _fullSyncInner(): Promise<void> {
     if (this._running) return
     this._running = true
+    this._syncId = newRequestId()
+    console.log(`[SyncEngine:${this._syncId}] starting sync cycle`)
     useSyncStore.getState().setStatus('syncing')
 
     try {
@@ -236,7 +243,7 @@ class SyncEngine {
       // dashboard red when everything that could sync already did.
       useSyncStore.getState().setStatus(pushFailed.length + pullFailed.length > 0 ? 'error' : 'idle')
     } catch (err) {
-      console.error('[SyncEngine] fullSync error:', err)
+      console.error(`[SyncEngine:${this._syncId}] fullSync error:`, err)
       useSyncStore.getState().addError({
         id: crypto.randomUUID(),
         message: errText(err),
@@ -264,7 +271,7 @@ class SyncEngine {
       try {
         await this._withRetry(() => this._pushTable(tableName))
       } catch (err) {
-        console.error(`[SyncEngine] push failed for ${tableName}:`, err)
+        console.error(`[SyncEngine:${this._syncId}] push failed for ${tableName}:`, err)
         failedTables.push(tableName)
         useSyncStore.getState().addError({
           id: crypto.randomUUID(),
@@ -306,7 +313,7 @@ class SyncEngine {
           .eq('id', t.recordId)
         if (error) {
           if (isNetworkError(error) || isAuthError(error)) continue // retry next sync
-          console.warn(`[SyncEngine] tombstone ${t.id} permanently failed: ${errText(error)}`)
+          console.warn(`[SyncEngine:${this._syncId}] tombstone ${t.id} permanently failed: ${errText(error)}`)
           await db.tombstones.delete(t.id)
           continue
         }
@@ -314,7 +321,7 @@ class SyncEngine {
         await db.tombstones.delete(t.id)
       } catch (err) {
         if (isNetworkError(err) || isAuthError(err)) continue
-        console.warn(`[SyncEngine] tombstone ${t.id} error: ${errText(err)}`)
+        console.warn(`[SyncEngine:${this._syncId}] tombstone ${t.id} error: ${errText(err)}`)
         await db.tombstones.delete(t.id)
       }
     }
@@ -333,7 +340,7 @@ class SyncEngine {
       try {
         await this._withRetry(() => this._pullTable(tableName))
       } catch (err) {
-        console.error(`[SyncEngine] pull failed for ${tableName}:`, err)
+        console.error(`[SyncEngine:${this._syncId}] pull failed for ${tableName}:`, err)
         failedTables.push(tableName)
         useSyncStore.getState().addError({
           id: crypto.randomUUID(),
@@ -551,7 +558,7 @@ class SyncEngine {
         }
       }
     }
-    console.warn(`[SyncEngine] re-minted ${tableName}:${oldId} → ${newId} (id collision)`)
+    console.warn(`[SyncEngine:${this._syncId}] re-minted ${tableName}:${oldId} → ${newId} (id collision)`)
     return true
   }
 
@@ -618,7 +625,7 @@ class SyncEngine {
       label: describeRecord(record),
       at: new Date().toISOString(),
     })
-    console.warn(`[SyncEngine] quarantined ${tableName}:${recordId} — ${errText(error)}`)
+    console.warn(`[SyncEngine:${this._syncId}] quarantined ${tableName}:${recordId} — ${errText(error)}`)
   }
 
   /** Re-queue a quarantined record for the next sync. */
@@ -647,7 +654,7 @@ class SyncEngine {
       await this._pullTableWithCursor(tableName, 'server_updated_at', 'serverUpdatedAt', `pullsrv_${tableName}`)
     } catch (err) {
       if (!isUndefinedColumn(err)) throw err
-      console.warn(`[SyncEngine] ${tableName} has no server_updated_at — falling back to updated_at cursor`)
+      console.warn(`[SyncEngine:${this._syncId}] ${tableName} has no server_updated_at — falling back to updated_at cursor`)
       await this._pullTableWithCursor(tableName, 'updated_at', 'updatedAt', `pull_${tableName}`)
     }
   }
@@ -810,7 +817,7 @@ class SyncEngine {
         { onConflict: 'user_id' },
       )
     } catch (err) {
-      console.warn('[SyncEngine] health report failed (non-fatal):', err)
+      console.warn(`[SyncEngine:${this._syncId}] health report failed (non-fatal):`, err)
     }
   }
 

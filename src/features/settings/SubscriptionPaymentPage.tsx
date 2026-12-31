@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { supabase } from '@/core/config/supabase'
 import { env } from '@/core/config/env'
 import { db } from '@/core/database/db'
+import { newRequestId } from '@/shared/utils/request-id'
 
 // ── Paystack v2 inline types ──────────────────────────────────────────────────
 
@@ -183,16 +184,21 @@ export default function SubscriptionPaymentPage() {
             const { data: { session } } = await supabase.auth.getSession()
             if (!session) throw new Error('No active session')
 
+            const requestId = newRequestId()
             const res = await fetch(`${env.supabaseUrl}/functions/v1/verify-subscription-payment`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${session.access_token}`,
+                'X-Request-Id': requestId,
               },
               body: JSON.stringify({ reference: transaction.reference }),
             })
             const json = await res.json()
-            if (!res.ok || !json.ok) throw new Error(json.error ?? `Verification failed (${res.status})`)
+            if (!res.ok || !json.ok) {
+              console.warn(`[subscription] verify-subscription-payment (${requestId}) failed:`, json.error)
+              throw new Error(json.error ?? `Verification failed (${res.status})`)
+            }
 
             setSubscription(json.tier, isAnnual ? 'annual' : 'monthly', json.expiresAt)
             setPaid(true)

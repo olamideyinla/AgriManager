@@ -19,6 +19,7 @@ import { renderEmailShell, renderEmailText } from '../_shared/email-shell.ts'
 import { sendEmail } from '../_shared/resend.ts'
 import { APP_URL, TEMPLATES, type TemplateName, type TemplateResult } from '../_shared/templates.ts'
 import { withCors } from '../_shared/cors.ts'
+import { getRequestId } from '../_shared/request-id.ts'
 
 const ADMIN_EMAIL = 'olamide.eyinla@gmail.com'
 
@@ -63,7 +64,10 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: 'POST only' }), withCors({ status: 405 }))
   }
 
+  const requestId = getRequestId(req)
+
   if (!isAuthorizedCaller(req)) {
+    console.warn(`[send-notice:${requestId}] forbidden caller`)
     return new Response(JSON.stringify({ error: 'Forbidden' }), withCors({ status: 403 }))
   }
 
@@ -103,13 +107,14 @@ Deno.serve(async (req: Request) => {
     const text = renderEmailText(content)
 
     await sendEmail({ to: body.to, subject: content.subject, html, text })
+    console.log(`[send-notice:${requestId}] sent to ${Array.isArray(body.to) ? body.to.length + ' recipients' : body.to}`)
 
     return new Response(JSON.stringify({ sent: true }), withCors({
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     }))
   } catch (err) {
-    console.error('send-notice error:', err)
+    console.error(`[send-notice:${requestId}] error:`, err)
     return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), withCors({
       status: 500,
       headers: { 'Content-Type': 'application/json' },

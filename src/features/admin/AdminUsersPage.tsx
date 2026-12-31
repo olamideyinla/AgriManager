@@ -19,6 +19,7 @@ import {
 import { supabase } from '../../core/config/supabase'
 import { env } from '../../core/config/env'
 import { useAuthStore } from '../../stores/auth-store'
+import { newRequestId } from '../../shared/utils/request-id'
 import { getCountryInfo, getCountryFromPhone } from '../../core/config/currencies'
 
 type RegisteredUserRow = {
@@ -304,11 +305,13 @@ export default function AdminUsersPage() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) throw new Error('No active session')
 
+      const requestId = newRequestId()
       const res = await fetch(`${env.supabaseUrl}/functions/v1/send-notice`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`,
+          'X-Request-Id': requestId,
         },
         body: JSON.stringify({
           to: composeTarget.email,
@@ -318,7 +321,10 @@ export default function AdminUsersPage() {
         }),
       })
       const json = await res.json()
-      if (!res.ok) throw new Error(json.error ?? `Send failed (${res.status})`)
+      if (!res.ok) {
+        console.warn(`[admin] send-notice (${requestId}) failed:`, json.error)
+        throw new Error(json.error ?? `Send failed (${res.status})`)
+      }
 
       await supabase.rpc('admin_mark_sync_health_notified', { p_user_id: composeTarget.user_id })
       setComposeTarget(null)

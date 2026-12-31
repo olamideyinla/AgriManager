@@ -10,6 +10,7 @@ import { reconcilePhantomOrg, recoverRlsBlockedChain } from '../core/sync/phanto
 import { syncEngine } from '../core/sync/sync-engine'
 import { toSupabaseRecord } from '../core/sync/table-config'
 import { nowIso } from '../shared/types/base'
+import { newRequestId } from '../shared/utils/request-id'
 import type { AppUser, UserRole } from '../shared/types'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -173,11 +174,16 @@ export async function resolveOwnerProfile(params: {
 /** Best-effort, fire-and-forget — the function is self-idempotent (welcomed_at),
  *  so a dropped call just means no welcome email this time, nothing breaks. */
 function triggerWelcomeEmail(accessToken: string): void {
+  const requestId = newRequestId()
   fetch(`${env.supabaseUrl}/functions/v1/send-welcome-email`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+      'X-Request-Id': requestId,
+    },
     body: '{}',
-  }).catch(() => {})
+  }).catch(e => console.warn(`[auth] send-welcome-email (${requestId}) failed:`, e))
 }
 
 // ── Store ─────────────────────────────────────────────────────────────────────
@@ -349,14 +355,17 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       //   • invite lookup + phone verification (server-side)
       //   • returning workers (sign-in) vs new workers (admin createUser → sign-in)
       //   • redeemed-invite guards
+      const requestId = newRequestId()
       const { data, error: fnErr } = await supabase.functions.invoke('worker-auth', {
         body: { phone: normPhone, inviteCode: code },
+        headers: { 'X-Request-Id': requestId },
       })
 
       if (fnErr || !data || data.error) {
         // data?.error = business-logic message from Edge Function (shown as-is)
         // fnErr?.message = network/SDK error (mapped to a friendly string)
         const msg = data?.error ?? mapError(fnErr?.message ?? 'Failed to authenticate. Please check your details.')
+        console.warn(`[auth] worker-auth (${requestId}) failed:`, fnErr ?? data?.error)
         set({ error: msg, isLoading: false })
         return
       }

@@ -17,6 +17,7 @@ import { renderEmailShell, renderEmailText } from '../_shared/email-shell.ts'
 import { sendEmail } from '../_shared/resend.ts'
 import { APP_URL, TEMPLATES } from '../_shared/templates.ts'
 import { withCors } from '../_shared/cors.ts'
+import { getRequestId } from '../_shared/request-id.ts'
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
@@ -37,6 +38,7 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: 'POST only' }), withCors({ status: 405 }))
   }
 
+  const requestId = getRequestId(req)
   const auth = req.headers.get('Authorization') ?? ''
   const token = auth.replace(/^Bearer\s+/i, '')
   const claims = decodeJwtPayload(token)
@@ -74,13 +76,14 @@ Deno.serve(async (req: Request) => {
     await sendEmail({ to: appUser.email, subject: content.subject, html, text })
 
     await admin.from('app_users').update({ welcomed_at: new Date().toISOString() }).eq('id', uid)
+    console.log(`[send-welcome-email:${requestId}] sent to user ${uid}`)
 
     return new Response(JSON.stringify({ sent: true }), withCors({
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     }))
   } catch (err) {
-    console.error('send-welcome-email error:', err)
+    console.error(`[send-welcome-email:${requestId}] error:`, err)
     return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), withCors({
       status: 500,
       headers: { 'Content-Type': 'application/json' },

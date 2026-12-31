@@ -23,6 +23,7 @@ import { renderEmailShell, renderEmailText } from '../_shared/email-shell.ts'
 import { sendEmail } from '../_shared/resend.ts'
 import { APP_URL, TEMPLATES } from '../_shared/templates.ts'
 import { withCors } from '../_shared/cors.ts'
+import { getRequestId } from '../_shared/request-id.ts'
 
 const THROTTLE_SECONDS = 60
 const GENERIC_OK = { ok: true, message: 'If that email is registered, a reset link has been sent.' }
@@ -34,6 +35,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'POST only' }), withCors({ status: 405 }))
   }
+
+  const requestId = getRequestId(req)
 
   let body: { email?: string }
   try {
@@ -63,6 +66,7 @@ Deno.serve(async (req: Request) => {
     if (throttleRow) {
       const elapsedMs = Date.now() - new Date(throttleRow.last_requested_at).getTime()
       if (elapsedMs < THROTTLE_SECONDS * 1000) {
+        console.log(`[request-password-reset:${requestId}] throttled`)
         return new Response(JSON.stringify(GENERIC_OK), withCors({ status: 200 }))
       }
     }
@@ -77,6 +81,7 @@ Deno.serve(async (req: Request) => {
     // Unknown email, disabled account, etc. - still report generic success so
     // this endpoint can't be used to check which emails are registered.
     if (linkErr || !linkData?.properties?.action_link) {
+      console.log(`[request-password-reset:${requestId}] no link generated (unknown email or disabled account)`)
       return new Response(JSON.stringify(GENERIC_OK), withCors({ status: 200 }))
     }
 
@@ -84,10 +89,11 @@ Deno.serve(async (req: Request) => {
     const html = renderEmailShell({ ...content, appUrl: APP_URL })
     const text = renderEmailText(content)
     await sendEmail({ to: email, subject: content.subject, html, text })
+    console.log(`[request-password-reset:${requestId}] sent`)
 
     return new Response(JSON.stringify(GENERIC_OK), withCors({ status: 200, headers: { 'Content-Type': 'application/json' } }))
   } catch (err) {
-    console.error('request-password-reset error:', err)
+    console.error(`[request-password-reset:${requestId}] error:`, err)
     // Even on unexpected errors, don't leak detail to an unauthenticated caller.
     return new Response(JSON.stringify(GENERIC_OK), withCors({ status: 200 }))
   }
