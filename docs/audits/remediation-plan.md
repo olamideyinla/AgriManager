@@ -2,7 +2,7 @@
 
 This plan consolidates every finding across system-architecture.md, backend-audit.md, database-audit.md, security-audit.md, performance-audit.md, operational-readiness.md, disaster-recovery.md, and test-results.md into a single prioritized action list.
 
-**Status as of Dec 30 2026**: items 1-7 and 4 (worker-auth) below are fixed, verified, and deployed to production. Item 8 (Sentry) is deferred — needs a real Sentry account, which requires the user. Items 9-11 and the Medium/Low tiers remain open. Each fix was implemented on `main` directly (no long-lived branch per-item after the initial Critical-fixes branch), verified against production via rolled-back transactions / live reproduction before and after, and deployed.
+**Status as of Dec 31 2026**: every Critical and High item is fixed, verified, and deployed except #8 (Sentry — deferred, needs a real Sentry account from the user). Of the Medium tier, everything is fixed and deployed except #12 (PITR — skipped by user decision, needs a Dashboard billing action only the user can take) and #13 (restore test — needs a real, even if temporary, second Supabase project). The Low tier (23-30) remains open, to be picked up opportunistically. Each fix was implemented on `main` directly (no long-lived branch per-item after the initial Critical-fixes branch), verified against production via rolled-back transactions / live reproduction / real triggered runs before and after, and deployed.
 
 ---
 
