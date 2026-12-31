@@ -49,9 +49,9 @@ This plan consolidates every finding across system-architecture.md, backend-audi
 | # | Finding | Source | Suggested fix |
 |---|---|---|---|
 | 23 | `organizations` INSERT has no rate limit | database-audit.md §4 | Add a basic rate limit if abuse is ever observed |
-| 24 | Duplicate redundant anon SELECT policies on `team_invites` | database-audit.md §3 | Remove the duplicate once the Critical fix (#1) replaces both |
+| 24 | Duplicate redundant anon SELECT policies on `team_invites` | database-audit.md §3 | Remove the duplicate once the Critical fix (#1) replaces both | ✅ Fixed as a side effect of #1 (migration 055 drops both anon policies by name); confirmed applied in production via `supabase migration list --remote` |
 | 25 | Admin authority model is a single hardcoded email | security-audit.md §8 | Move to a `role='admin'` column/table only if/when a second admin is added |
-| 26 | Fish-biomass heuristic (`totalFeedKg * 0.25`) may read as a hard fact in the UI | backend-audit.md §4 | Confirm/add an "estimated" label in the UI |
+| 26 | Fish-biomass heuristic (`totalFeedKg * 0.25`) may read as a hard fact in the UI | backend-audit.md §4 | Confirm/add an "estimated" label in the UI | ✅ Fixed — `FishOverview.tsx` already labeled the biomass KPI itself "Est. Biomass" and the cost/kg-fish card "est. biomass"; added the missing `, est.` qualifier to the FCR card too, since it's derived from the same heuristic and was the one card still presented as a bare ratio |
 | 27 | `farm-photos` Storage bucket built but unused | security-audit.md §6 | No action needed unless/until a photo-upload feature is built |
 | 28 | Admin user list has no pagination | performance-audit.md §6 | Add pagination once registered-user count grows |
 | 29 | Client-side unfiltered full-table Dexie reads in report generators | performance-audit.md §5 | Add pagination/windowing if an unlimited-tier org with very large data volume appears |
@@ -66,4 +66,4 @@ This plan consolidates every finding across system-architecture.md, backend-audi
 3. **Medium items (12-22)** on a normal timeline; #13 (restore test) is the one item here that materially changes the disaster-recovery assessment and is worth prioritizing within this tier.
 4. **Low items (23-30)** opportunistically.
 
-**Nothing in this plan has been implemented.** This document is the proposed next phase, pending approval, per the audit's instruction to stop before remediation.
+See the status summary at the top of this document for current progress; this section records the originally-proposed order, not remaining work.

@@ -51,7 +51,7 @@ export function FishOverview({ enterprise }: Props) {
           <KPICard
             label="FCR"
             value={metrics.fcr > 0 ? String(metrics.fcr) : '—'}
-            subValue="feed:gain"
+            subValue="feed:gain, est."
             variant={metrics.fcr > 0 && metrics.fcr < 1.8 ? 'good' : metrics.fcr > 2.5 ? 'warning' : 'default'}
           />
         </div>
