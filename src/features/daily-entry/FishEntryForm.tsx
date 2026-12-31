@@ -100,7 +100,7 @@ export function FishEntryForm({ enterprise, date, onSaveSuccess }: EntryFormProp
   const { register, handleSubmit, watch, setValue, getValues, reset } = form
 
   const draftKey = `draft-fish-${enterprise.id}-${date}`
-  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, getValues, draftEnabled)
+  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, () => getValues(), draftEnabled)
 
   // ── Load existing / draft ─────────────────────────────────────────────────
 

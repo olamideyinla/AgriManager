@@ -68,7 +68,7 @@ export default function CreatePurchaseOrderForm() {
     () => isEdit && poId ? db.purchaseOrders.get(poId) : undefined,
     [poId, isEdit],
   )
-  const existingItems = useLiveQuery(
+  const existingItems = useLiveQuery<PurchaseOrderItem[] | undefined>(
     () => isEdit && poId
       ? db.purchaseOrderItems.where('purchaseOrderId').equals(poId).toArray()
       : undefined,
@@ -460,7 +460,7 @@ export default function CreatePurchaseOrderForm() {
             </span>
           </div>
 
-          <SaveButton isSaving={isSaving} isSuccess={isSuccess} />
+          <SaveButton isLoading={isSaving} isSuccess={isSuccess} />
         </form>
       </div>
     </div>

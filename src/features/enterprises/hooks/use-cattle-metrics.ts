@@ -53,10 +53,9 @@ export function useCattleMetrics(
       ? Math.round((totalMilkToday / herdCount) * 10) / 10
       : 0
 
-    const milkTrend30d = records
-      .slice(-30)
-      .filter(r => isDairy)
-      .map(r => ({ date: r.date.slice(5), value: r.milkYieldLiters ?? 0 }))
+    const milkTrend30d = isDairy
+      ? records.slice(-30).map(r => ({ date: r.date.slice(5), value: r.milkYieldLiters ?? 0 }))
+      : []
 
     return {
       isDairy, totalMilkToday: Math.round(totalMilkToday * 10) / 10,

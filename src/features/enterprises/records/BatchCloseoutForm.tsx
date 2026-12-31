@@ -29,7 +29,6 @@ interface FormValues {
 export default function BatchCloseoutForm() {
   const { id: enterpriseId } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const userId = useAuthStore(s => s.user?.id) ?? ''
   const orgId  = useAuthStore(s => s.appUser?.organizationId) ?? ''
   const addToast = useUIStore(s => s.addToast)
   const [isSaving, setIsSaving]   = useState(false)
@@ -38,7 +37,7 @@ export default function BatchCloseoutForm() {
 
   const today = new Date().toISOString().split('T')[0]
 
-  const { register, handleSubmit, watch, setValue, reset } = useForm<FormValues>({
+  const { register, handleSubmit, watch, setValue } = useForm<FormValues>({
     defaultValues: {
       closeoutDate:       today,
       totalDays:          '',

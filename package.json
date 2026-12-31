@@ -14,7 +14,7 @@
     "generate:og-image": "node scripts/generate-og-image.mjs",
     "generate:icons": "node scripts/generate-icons.mjs",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --build tsconfig.json",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

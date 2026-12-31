@@ -19,7 +19,7 @@ export function useMonthlyFinancials(
   year: number,
   month: number,
 ): MonthlyFinancials | undefined | null {
-  const userId = useAuthStore(s => s.userId)
+  const userId = useAuthStore(s => s.user?.id)
 
   // Compute date bounds outside the live query callback
   const from = `${year}-${String(month).padStart(2, '0')}-01`
@@ -63,7 +63,7 @@ export function useEnterpriseFinancials(
 export function useExpensesByCategory(
   dateRange: DateRange,
 ): Partial<Record<FinancialCategory, number>> | undefined {
-  const userId = useAuthStore(s => s.userId)
+  const userId = useAuthStore(s => s.user?.id)
 
   return useLiveQuery(async () => {
     if (!userId) return {}

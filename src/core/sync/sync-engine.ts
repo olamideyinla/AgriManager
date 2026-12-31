@@ -1,5 +1,5 @@
 import { supabase } from '../config/supabase'
-import { db } from '../database/db'
+import { db, type Tombstone, type SyncProblem } from '../database/db'
 import { useSyncStore } from '../../stores/sync-store'
 import { conflictResolver } from './conflict-resolver'
 import { reconcilePhantomOrg, recoverRlsBlockedChain } from './phantom-org-heal'
@@ -290,7 +290,7 @@ class SyncEngine {
    * one bad deletion can't jam the queue. Idempotent — re-setting deleted_at is a no-op.
    */
   private async _pushTombstones(): Promise<void> {
-    let tombstones: Awaited<ReturnType<typeof db.tombstones.toArray>>
+    let tombstones: Tombstone[]
     try {
       tombstones = await db.tombstones.where('syncStatus').equals('pending').toArray()
     } catch {
@@ -469,8 +469,7 @@ class SyncEngine {
       // either 42501s on its UPDATE arm or no-ops (0 rows). Retry under a FRESH
       // id and re-key local children so the whole chain stays consistent. Same
       // remedy for a legacy non-UUID id (22P02) — the column will never accept it.
-      const errCode =
-        error && typeof error === 'object' ? String((error as Record<string, unknown>).code ?? '') : ''
+      const errCode = error?.code ?? ''
       if (silentDrop || errCode === RLS_VIOLATION_CODE || isOwnIdMalformed(record, error)) {
         if (await this._remintAndRetry(tableName, supabaseTable, record)) continue
       }
@@ -562,7 +561,7 @@ class SyncEngine {
    * the server never received (FK 23503). Runs before each push.
    */
   private async _repairQuarantinedOrphanFks(): Promise<void> {
-    let problems: Awaited<ReturnType<typeof db.syncProblems.toArray>>
+    let problems: SyncProblem[]
     try {
       problems = await db.syncProblems.toArray()
     } catch {

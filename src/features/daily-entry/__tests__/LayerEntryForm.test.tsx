@@ -41,7 +41,7 @@ function getInputByLabel(labelText: string): HTMLInputElement {
 function renderForm(ent = enterprise, infra = infrastructure, date = TODAY) {
   return render(
     <MemoryRouter>
-      <LayerEntryForm enterprise={ent} infrastructure={infra} date={date} />
+      <LayerEntryForm enterprise={ent} infrastructure={infra} date={date} onSaveSuccess={() => {}} />
     </MemoryRouter>
   )
 }

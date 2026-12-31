@@ -143,7 +143,7 @@ function CustomTooltip({ active, payload, label, sym }: {
 
 export default function LayerDepletionAnalyzer() {
   const navigate   = useNavigate()
-  const { fmt, symbol: sym } = useCurrency()
+  const { symbol: sym } = useCurrency()
   const batchData  = useLayerData()
   const [selIdx,   setSelIdx]   = useState(0)
 
@@ -184,8 +184,8 @@ export default function LayerDepletionAnalyzer() {
 
   const optimalAgeWeeks = ageWeeks + optimalWeek
 
-  if (batchData === undefined) return <div className="flex h-dvh items-center justify-center text-gray-400 text-sm">Loading…</div>
-  if (batchData !== undefined && batchData.length === 0) {
+  if (batchData == null) return <div className="flex h-dvh items-center justify-center text-gray-400 text-sm">Loading…</div>
+  if (batchData.length === 0) {
     return (
       <div className="min-h-dvh bg-gray-50">
         <PageHeader onBack={() => navigate(-1)} title="Layer Depletion" />

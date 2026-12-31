@@ -105,6 +105,7 @@ const INITIAL_STATE: Omit<WizardState, 'isSubmitting' | 'isComplete'> = {
   reminderAmTime: '06:00',
   reminderPmTime: '18:00',
   language: 'en',
+  submitError: null,
 }
 
 export const useWizardStore = create<WizardState & WizardActions>()(
@@ -181,7 +182,6 @@ export const useWizardStore = create<WizardState & WizardActions>()(
         unitSystem: s.unitSystem,
         eggCountUnit: s.eggCountUnit,
         feedBagKg: s.feedBagKg,
-        currency: s.currency,
         reminderAmTime: s.reminderAmTime,
         reminderPmTime: s.reminderPmTime,
         language: s.language,

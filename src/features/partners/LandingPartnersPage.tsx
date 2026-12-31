@@ -4,7 +4,7 @@ import { LandingNav } from '../landing/components/LandingNav'
 import { LandingFooter } from '../landing/components/LandingFooter'
 import { usePageMeta } from '../../shared/hooks/usePageMeta'
 import {
-  DollarSign, Users, TrendingUp, CheckCircle, ChevronDown, ChevronUp,
+  DollarSign, Users, TrendingUp, ChevronDown, ChevronUp,
   Briefcase, Leaf, HandshakeIcon, GraduationCap,
 } from 'lucide-react'
 

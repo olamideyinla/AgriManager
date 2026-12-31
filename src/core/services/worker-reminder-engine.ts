@@ -44,9 +44,13 @@ export function saveReminderConfig(cfg: Partial<ReminderConfig>): void {
 // Uses SW registration so Android vibration is supported.
 // Vibrate pattern: [on, off, on, ...] in milliseconds.
 
+// lib.dom's NotificationOptions omits `vibrate` even though the spec (and
+// ServiceWorkerRegistration.showNotification) supports it.
+type NotificationOptionsWithVibrate = NotificationOptions & { vibrate?: number[] }
+
 async function showNotification(title: string, body: string, tag: string, vibrate: number[] = [200, 100, 200]): Promise<void> {
   if (!('Notification' in window) || Notification.permission !== 'granted') return
-  const opts: NotificationOptions = { body, icon: '/icon-192.png', tag, badge: '/icon-192.png', vibrate }
+  const opts: NotificationOptionsWithVibrate = { body, icon: '/icon-192.png', tag, badge: '/icon-192.png', vibrate }
   if ('serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.ready

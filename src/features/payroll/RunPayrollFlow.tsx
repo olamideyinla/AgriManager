@@ -236,8 +236,9 @@ export default function RunPayrollFlow() {
           </div>
         )}
 
-        {/* Phase: review */}
-        {phase === 'review' && run && (
+        {/* Phase: review (stays mounted through approving/paying so the action
+            buttons below can show their in-flight state instead of unmounting) */}
+        {(phase === 'review' || phase === 'approving' || phase === 'paying') && run && (
           <div>
             {/* Summary stats */}
             <div className="p-4 grid grid-cols-2 gap-3">

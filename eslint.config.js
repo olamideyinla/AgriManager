@@ -41,4 +41,33 @@ export default defineConfig([
       }],
     },
   },
+  // Deno Edge Functions never run in a browser — the base config's
+  // globals.browser was producing false-positive 'Deno' is not defined
+  // warnings here. A config object's `languageOptions.globals` fully
+  // replaces (not merges with) an earlier matching config's, so this
+  // deliberately does NOT spread in globals.browser too.
+  {
+    files: ['supabase/functions/**/*.ts'],
+    languageOptions: { globals: globals.denoBuiltin },
+  },
+  // The service worker runs in its own global scope (self, caches, clients),
+  // not a window/document browser context.
+  {
+    files: ['src/sw.ts'],
+    languageOptions: { globals: globals.serviceworker },
+  },
+  // Repo-root Node config files (not matched by the test/e2e override below).
+  {
+    files: ['vite.config.ts', 'vitest.config.ts', 'playwright.config.ts'],
+    languageOptions: { globals: globals.node },
+  },
+  // Unit tests run in jsdom (browser-like) but under Node (process.env is
+  // real); e2e specs run in actual Node via the Playwright test runner, with
+  // some browser globals (e.g. localStorage) only ever referenced inside
+  // page.evaluate() callback bodies, not executed directly by Node itself —
+  // harmless to also declare them available for linting purposes.
+  {
+    files: ['**/*.test.{ts,tsx}', 'e2e/**/*.ts'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+  },
 ])

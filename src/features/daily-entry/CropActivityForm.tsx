@@ -72,7 +72,7 @@ export function CropActivityForm({ enterprise, date, onSaveSuccess }: EntryFormP
       notes:             '',
     },
   })
-  const { register, handleSubmit, watch, setValue, getValues } = form
+  const { register, handleSubmit, watch, setValue } = form
 
   // Note: Crop records are INSERTs (multiple allowed per day), no compound-index upsert
 

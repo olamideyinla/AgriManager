@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Network, Users } from 'lucide-react'
+import { Network } from 'lucide-react'
 import { usePartnerStore } from '../../../stores/partner-store'
 import { partnerSupabase } from '../../../core/config/supabase-partner'
 import type { PartnerStatus, PartnerTier } from '../../../shared/types/partner'

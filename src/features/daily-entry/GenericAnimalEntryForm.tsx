@@ -77,7 +77,7 @@ export function GenericAnimalEntryForm({ enterprise, date, onSaveSuccess }: Entr
 
   const tableKey = isPig(type) ? 'pig' : type === 'rabbit' ? 'rabbit' : 'custom'
   const draftKey = `draft-${tableKey}-${enterprise.id}-${date}`
-  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, getValues, draftEnabled)
+  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, () => getValues(), draftEnabled)
 
   // ── Load existing record ──────────────────────────────────────────────────
 

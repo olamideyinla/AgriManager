@@ -78,7 +78,7 @@ export function BroilerEntryForm({ enterprise, date, onSaveSuccess }: EntryFormP
   const { register, handleSubmit, watch, setValue, getValues, reset } = form
 
   const draftKey = `draft-broiler-${enterprise.id}-${date}`
-  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, getValues, draftEnabled)
+  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, () => getValues(), draftEnabled)
 
   // ── Load existing / draft ─────────────────────────────────────────────────
 

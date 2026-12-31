@@ -58,7 +58,7 @@ export function CattleEntryForm({ enterprise, date, onSaveSuccess }: EntryFormPr
   const { register, handleSubmit, watch, setValue, getValues, reset } = form
 
   const draftKey = `draft-cattle-${enterprise.id}-${date}`
-  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, getValues, draftEnabled)
+  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, () => getValues(), draftEnabled)
 
   // ── Load existing / draft ─────────────────────────────────────────────────
 

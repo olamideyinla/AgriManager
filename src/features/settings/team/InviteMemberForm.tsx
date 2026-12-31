@@ -8,7 +8,7 @@ import { supabase } from '../../../core/config/supabase'
 import { db } from '../../../core/database/db'
 import { newId, nowIso } from '../../../shared/types/base'
 import { useLiveQuery } from 'dexie-react-hooks'
-import type { AppUser, UserRole, FarmLocation, Infrastructure } from '../../../shared/types'
+import type { AppUser, UserRole, Infrastructure } from '../../../shared/types'
 import { useAuditLog } from '../../../core/database/hooks/useAuditLog'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -165,7 +165,6 @@ export default function InviteMemberForm() {
   // ── Success screen ─────────────────────────────────────────────────────────
 
   if (invited) {
-    const org = appUser?.organizationId ?? ''
     const msg = `Hi ${invited.member.fullName}! You've been added to our farm management team on AgriManagerX.\n\nYour invite code: *${invited.code}*\n\nTo get started:\n1. Visit *AgriManagerX.com*\n2. On the welcome screen, tap *"Join with invite code"*\n3. Sign in with your phone number (${invited.member.phone})\n4. Enter the code above when prompted`
     const waUrl = `https://wa.me/${invited.member.phone?.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`
 

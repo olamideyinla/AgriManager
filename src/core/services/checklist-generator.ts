@@ -55,7 +55,6 @@ function buildRoutineTasks(
   sortBase: number,
   skip: RoutineSkip = {},
 ): DailyTask[] {
-  const now = nowIso()
   const tasks: DailyTask[] = []
 
   let o = 0
@@ -76,7 +75,6 @@ function buildRoutineTasks(
     completedAt: null, completedBy: null, linkedRecordId: null,
     notes: null,
     sortOrder: sortBase + o++,
-    createdAt: now, updatedAt: now, syncStatus: 'pending',
   })
 
   const dow = new Date(date + 'T00:00:00').getDay() // 0=Sun
@@ -199,8 +197,6 @@ function buildDataEntryTasks(
   sortBase: number,
 ): DailyTask[] {
   const tasks: DailyTask[] = []
-
-  const now = nowIso()
 
   const make = (
     title: string,

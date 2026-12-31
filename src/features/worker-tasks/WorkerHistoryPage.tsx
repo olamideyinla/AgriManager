@@ -106,7 +106,7 @@ export default function WorkerHistoryPage() {
   // Days to show (last 30, grouped into weeks of 7)
   const days = Array.from({ length: 30 }, (_, i) => {
     const d = format(subDays(new Date(), 29 - i), 'yyyy-MM-dd')
-    return { date: d, ...(historyMap.get(d) ?? { pct: -1, hasChecklist: false }) }
+    return { ...(historyMap.get(d) ?? { pct: -1, hasChecklist: false }), date: d }
   })
 
   // Monthly stats

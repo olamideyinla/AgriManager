@@ -172,7 +172,6 @@ describe('parseSetupCSV — enterprises', () => {
     // Should detect the date format (either DD/MM or MM/DD)
     expect(result.detectedDateFormat).not.toBeNull()
     // The parsed date should be valid
-    const dateVal = result.validRows[0]?.['startDate'] ?? result.errorRows[0]?.row['startDate']
     if (result.validRows.length > 0) {
       expect(typeof result.validRows[0]['startDate']).toBe('string')
     }

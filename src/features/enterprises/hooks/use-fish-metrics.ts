@@ -43,7 +43,6 @@ export function useFishMetrics(
     if (records.length === 0) return empty
 
     const totalFeed = records.reduce((s, r) => s + r.feedGivenKg, 0)
-    const totalMort = records.reduce((s, r) => s + (r.estimatedMortality ?? 0), 0)
     const survivalPct = initialStockCount > 0
       ? Math.round((currentStockCount / initialStockCount) * 1000) / 10
       : 100

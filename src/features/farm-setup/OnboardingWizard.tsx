@@ -239,7 +239,7 @@ export default function OnboardingWizard() {
           areaValue: loc?.totalAreaHectares != null ? String(loc.totalAreaHectares) : '',
           areaUnit: 'hectares',
         })
-        if (org) setStep4({ currency: org.currency, unitSystem: org.defaultUnitSystem })
+        if (org) setStep4({ unitSystem: org.defaultUnitSystem })
       })
     })
   }, [appUser, setStep1, setStep4])
@@ -268,7 +268,6 @@ export default function OnboardingWizard() {
       unitSystem: data.unitSystem,
       eggCountUnit: data.eggCountUnit,
       feedBagKg: feedBag,
-      currency: data.currency,
       reminderAmTime: data.reminderAmTime,
       reminderPmTime: data.reminderPmTime,
       language: data.language,

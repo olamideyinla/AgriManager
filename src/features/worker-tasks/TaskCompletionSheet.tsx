@@ -20,7 +20,7 @@ interface Props {
 }
 
 export function TaskCompletionSheet({ task, onClose, onCompleted }: Props) {
-  const userId  = useAuthStore(s => s.userId) ?? ''
+  const userId  = useAuthStore(s => s.user?.id) ?? ''
   const [notes, setNotes]         = useState('')
   const [showSkip, setShowSkip]   = useState(false)
   const [skipReason, setSkipReason] = useState('')

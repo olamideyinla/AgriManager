@@ -35,7 +35,7 @@ export function ComparisonBarChart({
 
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }} animationDuration={800}>
+      <BarChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
         <XAxis
           dataKey="label"
@@ -51,11 +51,11 @@ export function ComparisonBarChart({
         />
         <Tooltip
           contentStyle={{ fontSize: 13, borderRadius: 8, border: '1px solid #e5e7eb', padding: '6px 10px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-          formatter={(v: number, name: string) => [`${v}${unit}`, name]}
+          formatter={(v: any, name: any) => [`${v}${unit}`, name]}
         />
         <Legend iconSize={12} wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="current" name={currentLabel} fill="#2D6A4F" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="compared" name={comparedLabel} fill="#9ca3af" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="current" name={currentLabel} fill="#2D6A4F" radius={[4, 4, 0, 0]} animationDuration={800} />
+        <Bar dataKey="compared" name={comparedLabel} fill="#9ca3af" radius={[4, 4, 0, 0]} animationDuration={800} />
       </BarChart>
     </ResponsiveContainer>
   )

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, TrendingUp, TrendingDown } from 'lucide-react'
 import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell,
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts'
 import { useAuthStore } from '../../stores/auth-store'
 import { useCurrency } from '../../shared/hooks/useCurrency'
@@ -176,11 +176,11 @@ export default function BroilerSellCalculator() {
 
   const waitIsBetter = calc.netBenefitWait > 0
 
-  if (batchData === undefined) {
+  if (batchData == null) {
     return <div className="flex h-dvh items-center justify-center text-gray-400 text-sm">Loading…</div>
   }
 
-  if (batchData !== undefined && batchData.length === 0) {
+  if (batchData.length === 0) {
     return (
       <div className="min-h-dvh bg-gray-50">
         <Header onBack={() => navigate(-1)} title="Sell or Wait?" />
@@ -289,7 +289,7 @@ export default function BroilerSellCalculator() {
                 tickFormatter={v => `${symbol}${(v / 1000).toFixed(0)}k`} />
               <Tooltip
                 contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid #e5e7eb' }}
-                formatter={(v: number) => [fmtUSD(v)]}
+                formatter={(v: any) => [fmtUSD(Number(v))]}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar dataKey="today" name="Sell Today" fill="#10b981" radius={[4, 4, 0, 0]} />

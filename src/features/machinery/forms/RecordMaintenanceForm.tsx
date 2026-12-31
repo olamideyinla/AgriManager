@@ -12,7 +12,7 @@ import { newId, nowIso } from '../../../shared/types/base'
 import { useMachines, useMaintenanceSchedules } from '../../../core/database/hooks/use-machinery'
 import { calculateNextMaintenanceDue } from '../services/machinery-calculator'
 import { SaveButton } from '../../../shared/components/entry/SaveButton'
-import type { MaintenanceType, MaintenancePart } from '../../../shared/types'
+import type { MaintenanceType, MaintenancePart, Machine } from '../../../shared/types'
 
 const TYPES: { value: MaintenanceType; label: string }[] = [
   { value: 'scheduled', label: 'Scheduled Service' },
@@ -165,7 +165,7 @@ export default function RecordMaintenanceForm() {
       })
 
       // Update machine's hour meter / odometer if a newer reading was given
-      const machineUpdates: Record<string, unknown> = { updatedAt: now, syncStatus: 'pending' }
+      const machineUpdates: Partial<Machine> = { updatedAt: now, syncStatus: 'pending' }
       if (hourMeterReading != null && (machine.hoursCounter == null || hourMeterReading > machine.hoursCounter)) {
         machineUpdates.hoursCounter = hourMeterReading
       }

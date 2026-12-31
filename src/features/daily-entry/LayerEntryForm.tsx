@@ -92,10 +92,10 @@ export function LayerEntryForm({ enterprise, date, onSaveSuccess }: EntryFormPro
       notes: '',
     },
   })
-  const { register, handleSubmit, watch, setValue, getValues, reset, formState: { errors } } = form
+  const { register, handleSubmit, watch, setValue, getValues, reset } = form
 
   const draftKey = `draft-layer-${enterprise.id}-${date}`
-  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, getValues, draftEnabled)
+  const { hasDraft, getDraft, clearDraft } = useDraftSave(draftKey, () => getValues(), draftEnabled)
 
   // ── Load existing record or draft ──────────────────────────────────────────
 

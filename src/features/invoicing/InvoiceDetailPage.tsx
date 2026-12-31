@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { format, parseISO } from 'date-fns'
@@ -42,13 +42,11 @@ function toFinancialPaymentMethod(m: InvoicePaymentMethod): FinancialTransaction
 function RecordPaymentSheet({
   invoiceId,
   amountDue,
-  currency,
   onClose,
   onSaved,
 }: {
   invoiceId: string
   amountDue: number
-  currency: string
   onClose: () => void
   onSaved: () => void
 }) {
@@ -188,7 +186,7 @@ export default function InvoiceDetailPage() {
   const { id }          = useParams<{ id: string }>()
   const navigate        = useNavigate()
   const appUser         = useAuthStore(s => s.appUser)
-  const { fmt, currency } = useCurrency()
+  const { fmt } = useCurrency()
   const [showPaySheet, setShowPaySheet] = useState(false)
   const [downloading, setDownloading]   = useState(false)
   const [copied, setCopied]             = useState(false)
@@ -414,7 +412,6 @@ export default function InvoiceDetailPage() {
         <RecordPaymentSheet
           invoiceId={invoice.id}
           amountDue={invoice.amountDue}
-          currency={currency}
           onClose={() => setShowPaySheet(false)}
           onSaved={() => {}}
         />

@@ -3,7 +3,7 @@ import { db } from '../db'
 import { useAuthStore } from '../../../stores/auth-store'
 
 export function useEnterprises(status?: 'active' | 'completed' | 'suspended') {
-  const userId = useAuthStore(s => s.userId)
+  const userId = useAuthStore(s => s.user?.id)
 
   return useLiveQuery(async () => {
     if (!userId) return []

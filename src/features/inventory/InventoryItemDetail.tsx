@@ -138,7 +138,7 @@ function StockTrendChart({ transactions, currentStock, unit }: {
           tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
         <YAxis tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false}
           unit={` ${unit}`} width={55} />
-        <Tooltip formatter={(v: number) => [`${v} ${unit}`, 'Stock']} labelFormatter={fmtDate}
+        <Tooltip formatter={(v: any) => [`${v} ${unit}`, 'Stock']} labelFormatter={(label) => fmtDate(String(label))}
           contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }} />
         <Area type="monotone" dataKey="stock" stroke="#7c3aed" strokeWidth={2}
           fill="url(#stockGrad)" dot={false} activeDot={{ r: 4, fill: '#7c3aed' }} />
@@ -188,7 +188,7 @@ function ConsumptionPie({ transactions, unit }: { transactions: InventoryTransac
           paddingAngle={2} dataKey="value" animationDuration={600}>
           {pieData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
         </Pie>
-        <Tooltip formatter={(v: number) => [`${v} ${unit}`, '']}
+        <Tooltip formatter={(v: any) => [`${v} ${unit}`, '']}
           contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }} />
         <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
       </PieChart>
@@ -211,7 +211,7 @@ export default function InventoryItemDetail() {
     () => id
       ? db.inventoryTransactions.where('inventoryItemId').equals(id)
           .sortBy('date').then(arr => arr.reverse())
-      : Promise.resolve([]),
+      : Promise.resolve([] as InventoryTransaction[]),
     [id],
   )
 

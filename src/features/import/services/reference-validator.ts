@@ -66,9 +66,6 @@ export async function validateReferences(
   // ── Validate Infrastructure → Location refs ──────────────────────────────────
   const infraResult = parsedFiles['infrastructure']
   if (infraResult) {
-    for (const err of infraResult.errorRows) {
-      // Already has errors — skip reference check for this row
-    }
     for (let i = 0; i < infraResult.validRows.length; i++) {
       const row = infraResult.validRows[i]
       const locName = (row['locationName'] as string | null)?.toLowerCase()

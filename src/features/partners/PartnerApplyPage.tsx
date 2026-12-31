@@ -27,7 +27,7 @@ const step2Schema = z.object({
 const step3Schema = z.object({
   password:        z.string().min(8, 'Password must be at least 8 characters'),
   confirmPassword: z.string().min(1, 'Confirm your password'),
-  agreeTerms:      z.literal(true, { errorMap: () => ({ message: 'You must agree to the partner terms' }) }),
+  agreeTerms:      z.literal(true, { message: 'You must agree to the partner terms' }),
 }).refine(d => d.password === d.confirmPassword, {
   message: 'Passwords do not match',
   path: ['confirmPassword'],

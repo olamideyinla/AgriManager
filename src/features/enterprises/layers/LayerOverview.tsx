@@ -136,7 +136,7 @@ export function LayerOverview({ enterprise }: Props) {
               />
               <Tooltip
                 contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb', padding: '6px 10px' }}
-                formatter={(v: number, name: string) => [v.toLocaleString(), name]}
+                formatter={(v: any, name: any) => [Number(v).toLocaleString(), name]}
                 labelFormatter={(label) => `Date: ${label}`}
               />
               <Legend iconSize={10} wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />

@@ -15,7 +15,7 @@ function daysBefore(n: number): string {
 
 async function countAlerts(ruleId: string): Promise<number> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (db.alerts as any).filter((a: any) => a.ruleId === ruleId).count()
+  return (db.alerts as any).filter((a: any) => a.type === ruleId).count()
 }
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
@@ -453,12 +453,14 @@ describe('dedup expiry', () => {
     // A 25-hour-old createdAt is before the cutoff, so existing=0 and a new alert is created.
     await (db.alerts as any).add({
       id: crypto.randomUUID(),
-      ruleId: AlertRuleId.invLowStock(item.id),
+      type: AlertRuleId.invLowStock(item.id),
       severity: 'medium',
       message: 'old low stock alert',
       isRead: false,
       isDismissed: false,
-      createdAt: new Date(Date.now() - 25 * 3600000),  // 25 hours ago
+      createdAt: new Date(Date.now() - 25 * 3600000).toISOString(),  // 25 hours ago
+      updatedAt: new Date().toISOString(),
+      syncStatus: 'synced',
     })
     expect(await countAlerts(AlertRuleId.invLowStock(item.id))).toBe(1)
 
@@ -478,7 +480,7 @@ describe('alert severity', () => {
     await engine.checkAlerts(orgId)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const alerts = await (db.alerts as any).toArray()
-    const doAlert = alerts.find((a: any) => a.ruleId === AlertRuleId.fishDoCritical)
+    const doAlert = alerts.find((a: any) => a.type === AlertRuleId.fishDoCritical)
     expect(doAlert?.severity).toBe('critical')
   })
 
@@ -495,7 +497,7 @@ describe('alert severity', () => {
     await engine.checkAlerts(orgId)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const alerts = await (db.alerts as any).toArray()
-    const alert = alerts.find((a: any) => a.ruleId === AlertRuleId.layerProductionDrop)
+    const alert = alerts.find((a: any) => a.type === AlertRuleId.layerProductionDrop)
     expect(alert?.severity).toBe('high')
   })
 
@@ -521,7 +523,7 @@ describe('alert severity', () => {
     await engine.checkAlerts(orgId)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const alerts = await (db.alerts as any).toArray()
-    const alert = alerts.find((a: any) => a.ruleId === AlertRuleId.layerFeedAnomaly)
+    const alert = alerts.find((a: any) => a.type === AlertRuleId.layerFeedAnomaly)
     expect(alert?.severity).toBe('medium')
   })
 })

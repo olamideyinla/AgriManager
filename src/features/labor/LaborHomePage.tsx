@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { format } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useWorkers, useMonthlyLaborCost } from '../../core/database/hooks/use-labor'
 import { FeatureGate } from '../../shared/components/FeatureGate'

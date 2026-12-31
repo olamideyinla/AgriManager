@@ -5,6 +5,7 @@ import { AlertRuleId, AlertThresholds } from '../config/constants'
 import { henDayProductionPct, ross308WeightForDay } from './kpi-calculator'
 import { checkBudgetAlerts } from './budget-alert-checker'
 import { calculateNextMaintenanceDue } from '../../features/machinery/services/machinery-calculator'
+import { nowIso } from '../../shared/types/base'
 import type { Alert, AlertSeverity } from '../../shared/types'
 
 export class AlertEngine {
@@ -107,7 +108,7 @@ export class AlertEngine {
       }
 
       // Weight behind standard
-      const dayAge = Math.floor((Date.now() - ent.startDate.getTime()) / 86400000)
+      const dayAge = Math.floor((Date.now() - new Date(ent.startDate).getTime()) / 86400000)
       const standard = ross308WeightForDay(dayAge)
       if (standard && latest.bodyWeightSampleAvg) {
         const behind = (standard - latest.bodyWeightSampleAvg) / standard
@@ -124,7 +125,7 @@ export class AlertEngine {
 
       // Near market
       if (ent.expectedEndDate) {
-        const daysLeft = Math.floor((ent.expectedEndDate.getTime() - Date.now()) / 86400000)
+        const daysLeft = Math.floor((new Date(ent.expectedEndDate).getTime() - Date.now()) / 86400000)
         if (daysLeft >= 0 && daysLeft <= AlertThresholds.broilerNearMarketDays) {
           await this._maybeCreate({
             ruleId: AlertRuleId.broilerNearMarket,
@@ -240,7 +241,7 @@ export class AlertEngine {
     for (const ent of enterprises) {
       // Batch nearing end
       if (ent.expectedEndDate) {
-        const daysLeft = Math.floor((ent.expectedEndDate.getTime() - Date.now()) / 86400000)
+        const daysLeft = Math.floor((new Date(ent.expectedEndDate).getTime() - Date.now()) / 86400000)
         if (daysLeft >= 0 && daysLeft <= AlertThresholds.opBatchNearingEndDays) {
           await this._maybeCreate({
             ruleId: AlertRuleId.opBatchNearingEnd(ent.id),
@@ -348,11 +349,12 @@ export class AlertEngine {
     const dedupHours = params.dedupHours ?? AlertThresholds.defaultDedupHours
     const cutoff = new Date(Date.now() - dedupHours * 3600000)
 
+    const cutoffIso = cutoff.toISOString()
     const existing = await db.alerts
       .filter(a =>
-        a.ruleId === params.ruleId &&
+        a.type === params.ruleId &&
         !a.isDismissed &&
-        a.createdAt >= cutoff &&
+        a.createdAt >= cutoffIso &&
         a.enterpriseInstanceId === (params.enterpriseId ?? undefined)
       )
       .count()
@@ -361,7 +363,7 @@ export class AlertEngine {
 
     const alert: Alert = {
       id: uuidv4(),
-      ruleId: params.ruleId,
+      type: params.ruleId,
       severity: params.severity,
       message: params.message,
       enterpriseInstanceId: params.enterpriseId,
@@ -369,7 +371,9 @@ export class AlertEngine {
       isDismissed: false,
       actionRoute: params.actionRoute,
       actionLabel: params.actionLabel,
-      createdAt: new Date(),
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+      syncStatus: 'pending',
     }
     await db.alerts.add(alert)
   }

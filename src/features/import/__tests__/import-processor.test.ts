@@ -201,7 +201,7 @@ describe('processSetupImport', () => {
     await processSetupImport(parsedFiles, ORG_ID, DEFAULT_LOC_ID, 'pro')
     expect(mockInventoryItems).toHaveLength(1)
     expect(mockInventoryTxns).toHaveLength(1)
-    expect(mockInventoryTxns[0].type).toBe('stockIn')
+    expect(mockInventoryTxns[0].type).toBe('in')
     expect(mockInventoryTxns[0].quantity).toBe(45)
   })
 

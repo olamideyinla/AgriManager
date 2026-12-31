@@ -22,6 +22,7 @@ const CATEGORY_LABEL: Record<FinancialCategory, string> = {
   labor:          'Labor',
   medication:     'Medication',
   transport:      'Transport',
+  fuel:           'Fuel',
   utilities:      'Utilities',
   sales_eggs:     'Egg Sales',
   sales_birds:    'Bird Sales',
@@ -276,16 +277,16 @@ function OverviewTab() {
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={sixMonthData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }} animationDuration={800}>
+            <BarChart data={sixMonthData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis dataKey="label" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip
-                formatter={(val: number) => [fmt(val), undefined]}
+                formatter={(val: any) => [fmt(Number(val)), undefined]}
                 contentStyle={{ fontSize: 12 }}
               />
-              <Bar dataKey="income"   name="Income"   fill="#10b981" radius={[3, 3, 0, 0]} maxBarSize={20} />
-              <Bar dataKey="expenses" name="Expenses" fill="#ef4444" radius={[3, 3, 0, 0]} maxBarSize={20} />
+              <Bar dataKey="income"   name="Income"   fill="#10b981" radius={[3, 3, 0, 0]} maxBarSize={20} animationDuration={800} />
+              <Bar dataKey="expenses" name="Expenses" fill="#ef4444" radius={[3, 3, 0, 0]} maxBarSize={20} animationDuration={800} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -317,14 +318,14 @@ function OverviewTab() {
                 cy="50%"
                 outerRadius={70}
                 dataKey="value"
-                label={({ name, percent }: { name: string; percent: number }) =>
-                  `${name} ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent }: { name?: string; percent?: number }) =>
+                  `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
                 labelLine={false}
               >
                 {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
               </Pie>
               <Tooltip
-                formatter={(val: number) => [fmt(val), undefined]}
+                formatter={(val: any) => [fmt(Number(val)), undefined]}
                 contentStyle={{ fontSize: 11 }}
               />
             </PieChart>
@@ -364,7 +365,6 @@ export default function FinancialsPage() {
   const monthly  = useMonthlyFinancials(now.getFullYear(), now.getMonth() + 1)
   const loading  = monthly === undefined
   const [tab, setTab] = useState<TabId>('income')
-  const { fmt }  = useCurrency()
 
   const enterpriseNames = useLiveQuery(async () => {
     const all = await db.enterpriseInstances.toArray()

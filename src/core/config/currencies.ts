@@ -548,7 +548,7 @@ export function getCurrencyConfigByCode(currencyCode: string): CurrencyConfig {
  *  explicit country selection) — covers the markets this app has actually
  *  seen signups from. Extend as needed; an unmatched prefix safely falls
  *  through to the USD default, it doesn't error. */
-const PHONE_PREFIX_MAP: ReadonlyArray<[string, string]> = [
+const PHONE_PREFIX_MAP: ReadonlyArray<[string, string]> = ([
   ['+880', 'BD'], ['+255', 'TZ'], ['+256', 'UG'], ['+250', 'RW'],
   ['+260', 'ZM'], ['+265', 'MW'], ['+237', 'CM'], ['+221', 'SN'],
   ['+225', 'CI'], ['+234', 'NG'], ['+233', 'GH'], ['+254', 'KE'],
@@ -557,7 +557,7 @@ const PHONE_PREFIX_MAP: ReadonlyArray<[string, string]> = [
   ['+55',  'BR'], ['+52',  'MX'], ['+57',  'CO'], ['+44',  'GB'],
   ['+1',   'US'], ['+61',  'AU'], ['+64',  'NZ'], ['+49',  'DE'],
   ['+33',  'FR'], ['+39',  'IT'], ['+34',  'ES'], ['+31',  'NL'],
-].sort((a, b) => b[0].length - a[0].length)
+] as [string, string][]).sort((a, b) => b[0].length - a[0].length)
 
 /** Infer a CURRENCY_MAP country key from a phone number (e.g. '+2348012…' → 'NG').
  *  Returns null if the number is absent or the prefix is not in our map. */

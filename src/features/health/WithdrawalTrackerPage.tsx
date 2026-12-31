@@ -2,13 +2,12 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Plus, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { newId } from '../../shared/types/base'
+import { newId, nowIso } from '../../shared/types/base'
 import { differenceInDays, format, addDays } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
 import { db } from '../../core/database/db'
 import { useOrgActiveWithdrawals, useWithdrawalRecords } from '../../core/database/hooks/use-withdrawal-records'
-import { NumberInput } from '../../shared/components/entry/NumberInput'
 import { SaveButton } from '../../shared/components/entry/SaveButton'
 import type { WithdrawalRecord } from '../../shared/types'
 
@@ -158,8 +157,8 @@ function AddWithdrawalForm({
         notes:               values.notes || undefined,
         recordedBy:          userId,
         syncStatus:          'pending',
-        createdAt:           new Date(),
-        updatedAt:           new Date(),
+        createdAt:           nowIso(),
+        updatedAt:           nowIso(),
       })
       setIsSuccess(true)
       addToast({ type: 'success', message: 'Withdrawal record added' })
@@ -203,7 +202,12 @@ function AddWithdrawalForm({
           </div>
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Withdrawal Days *</label>
-            <NumberInput name="withdrawalDays" register={register} placeholder="0" />
+            <input
+              type="number"
+              placeholder="0"
+              {...register('withdrawalDays', { required: true })}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400"
+            />
           </div>
         </div>
         {endDate && (
@@ -235,7 +239,7 @@ function AddWithdrawalForm({
         />
       </div>
 
-      <SaveButton isSaving={isSaving} isSuccess={isSuccess} label="Save Withdrawal Record" />
+      <SaveButton isLoading={isSaving} isSuccess={isSuccess} label="Save Withdrawal Record" />
     </form>
   )
 }

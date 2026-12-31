@@ -70,7 +70,6 @@ function getPeriodDates(preset: PeriodPreset, customFrom: string, customTo: stri
 
 function WorkerPayrollRow({
   worker,
-  orgId,
   periodFrom,
   periodTo,
   periodDays,
@@ -78,7 +77,6 @@ function WorkerPayrollRow({
   onPay,
 }: {
   worker: Worker
-  orgId: string
   periodFrom: string
   periodTo: string
   periodDays: number
@@ -147,7 +145,6 @@ export function PayrollTab({ orgId }: { orgId: string }) {
 
   const handleExportCsv = () => {
     const rows = permanent.map(w => {
-      const records: AttendanceRecord[] = [] // will be computed client-side without hook
       const e = existingMap.get(w.id)
       return {
         Name: w.name,
@@ -236,7 +233,6 @@ export function PayrollTab({ orgId }: { orgId: string }) {
             <WorkerPayrollRow
               key={w.id}
               worker={w}
-              orgId={orgId}
               periodFrom={from}
               periodTo={to}
               periodDays={days}

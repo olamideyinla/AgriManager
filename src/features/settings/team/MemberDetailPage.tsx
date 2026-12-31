@@ -94,7 +94,7 @@ export default function MemberDetailPage() {
 
   // Invite code — local syncMeta first (instant), then Supabase fallback
   const localCode = useLiveQuery(
-    () => userId ? db.syncMeta.get(`invite_${userId}`).then(r => r?.lastSyncedAt ?? null) : Promise.resolve(null),
+    async () => userId ? (await db.syncMeta.get(`invite_${userId}`))?.lastSyncedAt ?? null : null,
     [userId]
   )
 

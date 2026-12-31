@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Plus, X, Check } from 'lucide-react'
+import { ArrowLeft, Plus, X } from 'lucide-react'
 import { useAuthStore } from '../../../stores/auth-store'
 import { useTaskTemplates } from '../../../core/database/hooks/use-worker-tasks'
 import { db } from '../../../core/database/db'

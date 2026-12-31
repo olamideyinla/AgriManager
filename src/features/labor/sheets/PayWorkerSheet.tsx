@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 import { format } from 'date-fns'
 import { db } from '../../../core/database/db'
-import { useAuthStore } from '../../../stores/auth-store'
 import { useCurrency } from '../../../shared/hooks/useCurrency'
 import { newId, nowIso } from '../../../shared/types/base'
 import type { Worker, PaymentMethod } from '../../../shared/types'
@@ -22,7 +21,6 @@ export function PayWorkerSheet({
   worker, orgId, periodStart, periodEnd,
   daysWorked, basePay, overtimePay, onClose,
 }: PayWorkerSheetProps) {
-  const userId      = useAuthStore(s => s.user?.id) ?? ''
   const { symbol }  = useCurrency()
   const [deductions, setDeductions] = useState('0')
   const [notes, setNotes]           = useState('')

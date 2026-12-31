@@ -56,7 +56,7 @@ export default function FarmLocationsPage() {
   const [locating, setLocating] = useState(false)
 
   const locations = useLiveQuery(
-    () => orgId ? db.farmLocations.where('organizationId').equals(orgId).sortBy('name') : Promise.resolve([]),
+    () => orgId ? db.farmLocations.where('organizationId').equals(orgId).sortBy('name') : Promise.resolve([] as FarmLocation[]),
     [orgId],
   )
 

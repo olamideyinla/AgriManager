@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, Download, Save } from 'lucide-react'
 import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend,
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell,
 } from 'recharts'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
@@ -261,7 +261,7 @@ export default function BatchPlanner() {
               <YAxis tick={{ fontSize: 9, fill: '#9ca3af' }} tickLine={false} axisLine={false}
                 tickFormatter={v => `${sym}${Math.abs(v / 1000).toFixed(0)}k`} />
               <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }}
-                formatter={(v: number, name: string) => [fmt(Math.abs(v)), name === 'cashOut' ? 'Cost' : 'Revenue']} />
+                formatter={(v: any, name: any) => [fmt(Math.abs(Number(v))), name === 'cashOut' ? 'Cost' : 'Revenue']} />
               <Bar dataKey="cashOut" name="cashOut" fill="#ef4444" radius={[2, 2, 0, 0]} />
               <Bar dataKey="cashIn"  name="cashIn"  fill="#10b981" radius={[2, 2, 0, 0]} />
             </BarChart>
@@ -278,7 +278,7 @@ export default function BatchPlanner() {
                 labelLine={{ fontSize: 9 }}>
                 {plan.costBreakdown.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
               </Pie>
-              <Tooltip formatter={(v: number) => [fmt(v)]} />
+              <Tooltip formatter={(v: any) => [fmt(Number(v))]} />
             </PieChart>
           </ResponsiveContainer>
         </div>

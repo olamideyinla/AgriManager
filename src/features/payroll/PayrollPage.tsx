@@ -15,7 +15,7 @@ import { useAuthStore } from '../../stores/auth-store'
 import { useCurrency } from '../../shared/hooks/useCurrency'
 import { db } from '../../core/database/db'
 import { FeatureGate } from '../../shared/components/FeatureGate'
-import type { PayrollRun, RemittanceObligation } from '../../shared/types'
+import type { RemittanceObligation } from '../../shared/types'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

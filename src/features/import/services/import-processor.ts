@@ -356,7 +356,7 @@ export async function processSetupImport(
           await db.inventoryTransactions.add({
             id: newId(),
             inventoryItemId: id,
-            type: 'stockIn',
+            type: 'in',
             quantity: stockVal,
             unitCost,
             supplierId,

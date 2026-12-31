@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowUpDown, Copy } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { format } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useCurrency } from '../../shared/hooks/useCurrency'
 import { db } from '../../core/database/db'
@@ -14,9 +13,9 @@ function ThCol({
   label, k, sortKey, onSort,
 }: {
   label: string
-  k: string
-  sortKey: string
-  onSort: (k: string) => void
+  k: SortKey
+  sortKey: SortKey
+  onSort: (k: SortKey) => void
 }) {
   return (
     <button

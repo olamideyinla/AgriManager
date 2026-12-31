@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { newId } from '../../shared/types/base'
+import { newId, nowIso } from '../../shared/types/base'
 import { format } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUIStore } from '../../stores/ui-store'
@@ -154,8 +154,8 @@ function AddPriceForm({
         source:       values.source || undefined,
         notes:        values.notes || undefined,
         syncStatus:   'pending',
-        createdAt:    new Date(),
-        updatedAt:    new Date(),
+        createdAt:    nowIso(),
+        updatedAt:    nowIso(),
       })
       addToast({ type: 'success', message: 'Market price saved' })
       onClose()

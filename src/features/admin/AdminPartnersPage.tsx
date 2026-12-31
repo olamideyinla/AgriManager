@@ -55,10 +55,6 @@ const STATUS_FILTERS: { label: string; value: PartnerStatus | 'all' | 'super' }[
   { label: 'Rejected',  value: 'rejected'  },
 ]
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime()
   const days = Math.floor(diff / 86400000)

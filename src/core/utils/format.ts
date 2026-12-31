@@ -1,24 +1,4 @@
-import type { AlertSeverity, ProductionType, EnterpriseStatus, InventoryCategory } from '../../shared/types'
-
-export function productionTypeLabel(type: ProductionType): string {
-  const map: Record<ProductionType, string> = {
-    layer: 'Layer Flock',
-    broiler: 'Broilers',
-    cattle: 'Cattle',
-    fish: 'Fish / Aquaculture',
-    crop: 'Crops',
-  }
-  return map[type]
-}
-
-export function enterpriseStatusLabel(status: EnterpriseStatus): string {
-  const map: Record<EnterpriseStatus, string> = {
-    active: 'Active',
-    completed: 'Completed',
-    suspended: 'Suspended',
-  }
-  return map[status]
-}
+import type { AlertSeverity, InventoryCategory } from '../../shared/types'
 
 export function inventoryCategoryLabel(cat: InventoryCategory): string {
   const map: Record<InventoryCategory, string> = {

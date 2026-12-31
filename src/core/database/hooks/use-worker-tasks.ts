@@ -177,7 +177,7 @@ export function useTeamDailyStatus(
   orgId: string | undefined,
   date: string,
 ): TeamMemberStatus[] | undefined {
-  const userId = useAuthStore(s => s.userId)
+  const userId = useAuthStore(s => s.user?.id)
   return useLiveQuery(async () => {
     if (!orgId || !userId) return []
     const workers = await db.appUsers
@@ -249,7 +249,7 @@ export function useWorkerWeeklyGrid(
   weekStart: string,
   weekEnd: string,
 ): WeeklyGridRow[] | undefined {
-  const userId = useAuthStore(s => s.userId)
+  const userId = useAuthStore(s => s.user?.id)
   return useLiveQuery(async () => {
     if (!orgId || !userId) return []
     const workers = await db.appUsers

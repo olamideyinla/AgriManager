@@ -8,13 +8,13 @@ import { useUIStore } from '../../stores/ui-store'
 import { useCurrency } from '../../shared/hooks/useCurrency'
 import { db } from '../../core/database/db'
 import { nowIso } from '../../shared/types/base'
-import type { FinancialCategory, FinancialTransaction, Contact } from '../../shared/types'
+import type { FinancialCategory, Contact } from '../../shared/types'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const CATEGORY_LABEL: Record<FinancialCategory, string> = {
   feed: 'Feed', labor: 'Labor', medication: 'Medication', transport: 'Transport',
-  utilities: 'Utilities', sales_eggs: 'Egg Sales', sales_birds: 'Bird Sales',
+  fuel: 'Fuel', utilities: 'Utilities', sales_eggs: 'Egg Sales', sales_birds: 'Bird Sales',
   sales_milk: 'Milk Sales', sales_fish: 'Fish Sales', sales_crops: 'Crop Sales',
   sales_other: 'Other Sales', rent: 'Rent', insurance: 'Insurance',
   equipment: 'Equipment', administrative: 'Admin', other: 'Other',

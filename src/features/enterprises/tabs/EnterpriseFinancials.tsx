@@ -12,7 +12,7 @@ import { db } from '../../../core/database/db'
 import { useCurrency } from '../../../shared/hooks/useCurrency'
 import { FeatureGate } from '../../../shared/components/FeatureGate'
 import { useUnitEconomics } from '../../../core/database/hooks/use-unit-economics'
-import type { EnterpriseInstance, FinancialCategory, FinancialTransaction, EnterpriseBudget } from '../../../shared/types'
+import type { EnterpriseInstance, FinancialCategory, EnterpriseBudget } from '../../../shared/types'
 import type { AnyDailyRecord } from '../../../core/database/hooks/use-daily-records'
 
 // ── Colour map for categories ──────────────────────────────────────────────────

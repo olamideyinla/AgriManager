@@ -123,7 +123,7 @@ export function useLatestRecord(
 
 /** Which active enterprises have or haven't had an entry recorded today */
 export function useTodayEntryStatus(): TodayEntryStatus[] | undefined {
-  const userId = useAuthStore(s => s.userId)
+  const userId = useAuthStore(s => s.user?.id)
   return useLiveQuery(async () => {
     if (!userId) return []
     const user = await db.appUsers.get(userId)

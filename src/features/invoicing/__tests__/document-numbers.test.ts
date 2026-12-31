@@ -59,7 +59,7 @@ import { db } from '../../../core/database/db'
 
 describe('getOrCreateInvoiceSettings', () => {
   beforeEach(() => {
-    vi.mocked(db.invoiceSettings.first).mockResolvedValue(BASE_SETTINGS)
+    vi.mocked((db.invoiceSettings as any).first).mockResolvedValue(BASE_SETTINGS)
   })
 
   it('returns existing settings when found', async () => {
@@ -69,7 +69,7 @@ describe('getOrCreateInvoiceSettings', () => {
   })
 
   it('creates new settings when not found', async () => {
-    vi.mocked(db.invoiceSettings.first).mockResolvedValue(undefined)
+    vi.mocked((db.invoiceSettings as any).first).mockResolvedValue(undefined)
     const result = await getOrCreateInvoiceSettings('org-1')
     expect(db.invoiceSettings.add).toHaveBeenCalled()
     expect(result.id).toBe('new-settings-id')
@@ -78,7 +78,7 @@ describe('getOrCreateInvoiceSettings', () => {
 
 describe('getNextInvoiceNumber', () => {
   beforeEach(() => {
-    vi.mocked(db.invoiceSettings.first).mockResolvedValue(BASE_SETTINGS)
+    vi.mocked((db.invoiceSettings as any).first).mockResolvedValue(BASE_SETTINGS)
     vi.mocked(db.invoiceSettings.update).mockResolvedValue(1)
   })
 
@@ -96,7 +96,7 @@ describe('getNextInvoiceNumber', () => {
   })
 
   it('pads to 4 digits for 3-digit numbers', async () => {
-    vi.mocked(db.invoiceSettings.first).mockResolvedValue({
+    vi.mocked((db.invoiceSettings as any).first).mockResolvedValue({
       ...BASE_SETTINGS,
       nextInvoiceNumber: 100,
     })
@@ -107,7 +107,7 @@ describe('getNextInvoiceNumber', () => {
 
 describe('getNextReceiptNumber', () => {
   beforeEach(() => {
-    vi.mocked(db.invoiceSettings.first).mockResolvedValue(BASE_SETTINGS)
+    vi.mocked((db.invoiceSettings as any).first).mockResolvedValue(BASE_SETTINGS)
     vi.mocked(db.invoiceSettings.update).mockResolvedValue(1)
   })
 

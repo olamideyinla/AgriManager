@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 
 interface NumberStepperProps {
+  label?: string
   value: number
   onChange: (v: number) => void
   min?: number
@@ -10,6 +11,7 @@ interface NumberStepperProps {
 }
 
 export function NumberStepper({
+  label,
   value,
   onChange,
   min = 0,
@@ -29,7 +31,9 @@ export function NumberStepper({
     : 'text-2xl font-bold w-16 text-center text-gray-900'
 
   return (
-    <div className="flex items-center gap-3">
+    <div>
+      {label && <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>}
+      <div className="flex items-center gap-3">
       <button
         type="button"
         onClick={dec}
@@ -62,6 +66,7 @@ export function NumberStepper({
       >
         <Plus size={size === 'md' ? 22 : 18} />
       </button>
+      </div>
     </div>
   )
 }

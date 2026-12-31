@@ -148,11 +148,13 @@ export default function SignUpPage() {
     if (state.isAuthenticated && state.appUser) {
       const refCode = localStorage.getItem('agri-ref-code')
       if (refCode) {
-        await supabase.rpc('record_partner_referral', {
-          ref_code:  refCode,
-          org_id:    state.appUser.organizationId,
-          ref_email: step1Data?.email ?? '',
-        }).catch(() => {}) // non-fatal — never block signup
+        try {
+          await supabase.rpc('record_partner_referral', {
+            ref_code:  refCode,
+            org_id:    state.appUser.organizationId,
+            ref_email: step1Data?.email ?? '',
+          })
+        } catch { /* non-fatal — never block signup */ }
         localStorage.removeItem('agri-ref-code')
       }
     }

@@ -285,7 +285,7 @@ describe('Hour meter update re-evaluates overdue status', () => {
 
     /* eslint-disable @typescript-eslint/no-explicit-any */
     const alertCount = await (db.alerts as any)
-      .filter((a: any) => a.ruleId === AlertRuleId.machineryMaintenanceOverdue(scheduleId))
+      .filter((a: any) => a.type === AlertRuleId.machineryMaintenanceOverdue(scheduleId))
       .count()
     /* eslint-enable @typescript-eslint/no-explicit-any */
     expect(alertCount).toBe(1)

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { format, subDays, parseISO } from 'date-fns'
+import { format, subDays } from 'date-fns'
 import { ArrowLeft, Share2 } from 'lucide-react'
 import { useAuthStore } from '../../stores/auth-store'
 import { useCurrency } from '../../shared/hooks/useCurrency'

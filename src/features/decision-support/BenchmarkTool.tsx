@@ -7,7 +7,7 @@ import {
 } from 'recharts'
 import { useAuthStore } from '../../stores/auth-store'
 import { db } from '../../core/database/db'
-import { BROILER_BENCHMARKS, LAYER_BENCHMARKS, ross308StandardFCR } from '../../core/constants/breed-standards'
+import { BROILER_BENCHMARKS, LAYER_BENCHMARKS } from '../../core/constants/breed-standards'
 import type { EnterpriseInstance } from '../../shared/types'
 
 // ── Metric calculation ────────────────────────────────────────────────────────
@@ -22,7 +22,6 @@ async function calcBroilerMetrics(ent: EnterpriseInstance): Promise<BroilerMetri
   if (!records.length) return null
 
   const totalFeed   = records.reduce((s, r) => s + r.feedConsumedKg, 0)
-  const totalDeaths = records.reduce((s, r) => s + r.mortalityCount, 0)
   const ageDays     = records.length
   const birdsStart  = ent.initialStockCount
   const birdsEnd    = ent.currentStockCount

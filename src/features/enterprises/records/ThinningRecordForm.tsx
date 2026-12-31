@@ -23,7 +23,6 @@ interface FormValues {
 export default function ThinningRecordForm() {
   const { id: enterpriseId } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const userId = useAuthStore(s => s.user?.id) ?? ''
   const orgId  = useAuthStore(s => s.appUser?.organizationId) ?? ''
   const addToast = useUIStore(s => s.addToast)
   const [isSaving, setIsSaving] = useState(false)

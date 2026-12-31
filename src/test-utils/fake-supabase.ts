@@ -80,7 +80,12 @@ export class FakeSupabase {
 class FakeQuery {
   private _since = '1970-01-01T00:00:00.000Z'
   private _updateVals: Row | null = null
-  constructor(private srv: FakeSupabase, private table: string) {}
+  private srv: FakeSupabase
+  private table: string
+  constructor(srv: FakeSupabase, table: string) {
+    this.srv = srv
+    this.table = table
+  }
 
   select() { return this }
   order() { return this }

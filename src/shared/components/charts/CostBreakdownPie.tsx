@@ -59,10 +59,10 @@ export function CostBreakdownPie({
         </Pie>
         <Tooltip
           contentStyle={{ fontSize: 13, borderRadius: 8, border: '1px solid #e5e7eb', padding: '6px 10px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-          formatter={(value: number, name: string) => [
-            `${currency}${value.toLocaleString()} (${Math.round((value / total) * 100)}%)`,
-            name,
-          ]}
+          formatter={(value: any, name: any) => {
+            const v = Number(value)
+            return [`${currency}${v.toLocaleString()} (${Math.round((v / total) * 100)}%)`, name]
+          }}
         />
         <Legend
           iconSize={10}

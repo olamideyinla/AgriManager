@@ -219,7 +219,6 @@ export default function SetupImportWizard({ onSkip, fromOnboarding = false }: Se
   const [validatingRefs, setValidatingRefs] = useState(false)
 
   // Import progress
-  const [importStep, setImportStep] = useState('')
   const [importStepIdx, setImportStepIdx] = useState(0)
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const validationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -339,8 +338,7 @@ export default function SetupImportWizard({ onSkip, fromOnboarding = false }: Se
       appUser.organizationId,
       defaultLocId,
       tier,
-      (stepLabel, idx) => {
-        setImportStep(stepLabel)
+      (_stepLabel, idx) => {
         setImportStepIdx(idx)
       },
     )
@@ -659,16 +657,16 @@ export default function SetupImportWizard({ onSkip, fromOnboarding = false }: Se
 
             <div className="space-y-3">
               <button
-                onClick={() => navigate('/daily-entry')}
+                onClick={() => navigate(fromOnboarding ? '/farm-setup?step=3' : '/daily-entry')}
                 className="w-full py-3.5 rounded-2xl bg-primary-600 text-white font-bold text-sm active:scale-[0.98] transition-transform"
               >
-                Start Entering Data →
+                {fromOnboarding ? 'Continue Setup →' : 'Start Entering Data →'}
               </button>
               <button
-                onClick={() => navigate('/dashboard')}
+                onClick={() => navigate(fromOnboarding ? '/farm-setup?step=3' : '/dashboard')}
                 className="w-full py-3.5 rounded-2xl border-2 border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50 active:scale-[0.98] transition-transform"
               >
-                Go to Dashboard
+                {fromOnboarding ? 'Finish Setup' : 'Go to Dashboard'}
               </button>
             </div>
           </div>

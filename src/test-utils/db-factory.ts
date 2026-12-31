@@ -163,16 +163,15 @@ export function createAppUser(orgId: string, userId: string, overrides: Partial<
   }
 }
 
-// Alert factory — uses ruleId and Date for createdAt to match what the engine actually stores
 export function createAlert(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: crypto.randomUUID(),
-    ruleId: 'test_rule',
+    type: 'test_rule',
     severity: 'medium',
     message: 'Test alert',
     isRead: false,
     isDismissed: false,
-    createdAt: new Date(),
+    createdAt: now(),
     syncStatus: 'synced',
     updatedAt: now(),
     ...overrides,

@@ -1,6 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useForm, useFieldArray, Controller } from 'react-hook-form'
+import { useForm, useFieldArray, Controller, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -89,7 +89,7 @@ export default function CreateReceiptPage() {
   }, [prefillInvoiceId])
 
   const { register, control, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema) as Resolver<FormValues>,
     defaultValues: {
       date:           format(new Date(), 'yyyy-MM-dd'),
       type:           prefillInvoiceId ? 'payment_received' : 'sale',
@@ -103,6 +103,17 @@ export default function CreateReceiptPage() {
   })
 
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
+
+  // Prefill buyer/amount from the linked invoice once it loads
+  useEffect(() => {
+    if (!linkedInvoice) return
+    setValue('buyerName', linkedInvoice.buyerName)
+    setValue('amountReceived', linkedInvoice.amountDue)
+    if (linkedInvoice.enterpriseInstanceId) {
+      setValue('enterpriseInstanceId', linkedInvoice.enterpriseInstanceId)
+    }
+  }, [linkedInvoice, setValue])
+
   const watchedItems   = watch('items')
   const watchedTax     = watch('taxEnabled')
   const watchedTaxRate = watch('taxRate')
@@ -143,7 +154,7 @@ export default function CreateReceiptPage() {
 
       // Map receipt payment method to FinancialTransaction paymentMethod
       const financialPaymentMethod: PaymentMethod =
-        (['cash', 'bank', 'mobile_money'] as const).includes(values.paymentMethod as PaymentMethod)
+        (['cash', 'bank', 'mobile_money'] as readonly string[]).includes(values.paymentMethod)
           ? (values.paymentMethod as PaymentMethod)
           : 'bank'
 

@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { newId } from '../../../shared/types/base'
+import { newId, nowIso } from '../../../shared/types/base'
 import { useAuthStore } from '../../../stores/auth-store'
 import { useUIStore } from '../../../stores/ui-store'
 import { db } from '../../../core/database/db'
-import { NumberInput } from '../../../shared/components/entry/NumberInput'
 import { SaveButton } from '../../../shared/components/entry/SaveButton'
 import type { ReproductiveEventType } from '../../../shared/types'
 
@@ -95,8 +94,8 @@ export default function RecordReproductiveEventForm() {
         notes:               values.notes            || undefined,
         recordedBy:          userId,
         syncStatus:          'pending',
-        createdAt:           new Date(),
-        updatedAt:           new Date(),
+        createdAt:           nowIso(),
+        updatedAt:           nowIso(),
       })
       setIsSuccess(true)
       addToast({ type: 'success', message: 'Reproductive event recorded' })
@@ -164,27 +163,27 @@ export default function RecordReproductiveEventForm() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-gray-500 mb-1 block">Total Born</label>
-                <NumberInput name="litterSize" register={register} placeholder="0" />
+                <input type="number" placeholder="0" className="input-base" {...register('litterSize')} />
               </div>
               <div>
                 <label className="text-xs text-gray-500 mb-1 block">Born Alive</label>
-                <NumberInput name="litterSizeAlive" register={register} placeholder="0" />
+                <input type="number" placeholder="0" className="input-base" {...register('litterSizeAlive')} />
               </div>
               <div>
                 <label className="text-xs text-gray-500 mb-1 block">Males</label>
-                <NumberInput name="maleCount" register={register} placeholder="0" />
+                <input type="number" placeholder="0" className="input-base" {...register('maleCount')} />
               </div>
               <div>
                 <label className="text-xs text-gray-500 mb-1 block">Females</label>
-                <NumberInput name="femaleCount" register={register} placeholder="0" />
+                <input type="number" placeholder="0" className="input-base" {...register('femaleCount')} />
               </div>
               <div>
                 <label className="text-xs text-gray-500 mb-1 block">Gestation (days)</label>
-                <NumberInput name="gestationDays" register={register} placeholder="0" />
+                <input type="number" placeholder="0" className="input-base" {...register('gestationDays')} />
               </div>
               <div>
                 <label className="text-xs text-gray-500 mb-1 block">Weaning Wt (kg avg)</label>
-                <NumberInput name="weaningWeight" register={register} placeholder="0.0" decimal />
+                <input type="number" step="0.1" placeholder="0.0" className="input-base" {...register('weaningWeight')} />
               </div>
             </div>
           </div>
@@ -226,7 +225,7 @@ export default function RecordReproductiveEventForm() {
           />
         </div>
 
-        <SaveButton isSaving={isSaving} isSuccess={isSuccess} label="Save Event" />
+        <SaveButton isLoading={isSaving} isSuccess={isSuccess} label="Save Event" />
       </form>
     </div>
   )

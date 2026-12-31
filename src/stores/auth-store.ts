@@ -170,12 +170,6 @@ export async function resolveOwnerProfile(params: {
   return loadAppUser(params.userId)
 }
 
-/** Normalise to last 8 digits for loose phone matching.
- *  Handles +254712345678 / 0712345678 / 712345678 all matching each other. */
-function normalizePhone(p: string): string {
-  return p.replace(/\D/g, '').slice(-8)
-}
-
 /** Best-effort, fire-and-forget — the function is self-idempotent (welcomed_at),
  *  so a dropped call just means no welcome email this time, nothing breaks. */
 function triggerWelcomeEmail(accessToken: string): void {
