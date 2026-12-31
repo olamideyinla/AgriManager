@@ -4,6 +4,7 @@ import { db, type Tombstone, type SyncProblem } from '../database/db'
 import { useSyncStore } from '../../stores/sync-store'
 import { conflictResolver } from './conflict-resolver'
 import { reconcilePhantomOrg, recoverRlsBlockedChain } from './phantom-org-heal'
+import { webLocksFallback } from './web-locks-fallback'
 import {
   SYNC_ORDER,
   TABLE_SUPABASE_NAME,
@@ -187,16 +188,15 @@ class SyncEngine {
     // Cross-tab mutex: two tabs syncing at once fight over supabase-js's shared
     // auth Web-Lock ("Lock broken … 'steal'"), aborting each other's pushes so
     // nothing ever lands. Only one tab syncs at a time; the other simply skips
-    // (its data is the same IndexedDB anyway).
+    // (its data is the same IndexedDB anyway). Browsers without navigator.locks
+    // (older Safari, some in-app WebViews) get the same ifAvailable semantics
+    // via a localStorage-backed fallback instead of racing unprotected.
     const locks = (navigator as Navigator & { locks?: LockManager }).locks
-    if (locks?.request) {
-      await locks.request('agrimanagerx-sync', { ifAvailable: true }, async (lock) => {
-        if (!lock) return // another tab holds the sync lock
-        await this._fullSyncInner()
-      })
-      return
-    }
-    await this._fullSyncInner()
+    const lockManager = locks ?? webLocksFallback
+    await lockManager.request('agrimanagerx-sync', { ifAvailable: true }, async (lock) => {
+      if (!lock) return // another tab holds the sync lock
+      await this._fullSyncInner()
+    })
   }
 
   /**
