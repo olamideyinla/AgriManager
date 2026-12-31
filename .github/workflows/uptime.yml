@@ -1,0 +1,56 @@
+name: Uptime Monitor
+
+# Scheduled, ongoing health check — distinct from deploy-prod.yml's one-off
+# post-deploy smoke test. That one only runs when a `v*` tag is pushed (and
+# in practice this project deploys via the Vercel CLI directly, not tags —
+# see docs/audits/system-architecture.md §6 — so it rarely fires at all).
+# This runs on a fixed schedule regardless of how/when the last deploy
+# happened, so an outage gets caught even if nothing was just deployed.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: uptime-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check production health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check frontend (marketing + app shell)
+        run: |
+          check() {
+            for attempt in 1 2 3; do
+              STATUS=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 15 "$1")
+              if [ "$STATUS" = "200" ]; then
+                echo "✓ $1 → $STATUS"
+                return 0
+              fi
+              echo "attempt $attempt: $1 → $STATUS"
+              sleep 5
+            done
+            echo "✗ $1 failed after 3 attempts (last: HTTP $STATUS)"
+            return 1
+          }
+          check "https://www.agrimanagerx.com/"
+          check "https://www.agrimanagerx.com/auth/signin"
+
+      - name: Check backend (Supabase Auth health)
+        run: |
+          # /rest/v1/ root needs the service_role key, which has no business
+          # being in a routine scheduled ping — GoTrue's dedicated health
+          # endpoint only needs the anon key and is a true backend-liveness
+          # signal (API gateway + GoTrue both have to be up to answer it).
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 \
+            -H "apikey: ${{ secrets.PROD_SUPABASE_ANON_KEY }}" \
+            "${{ secrets.PROD_SUPABASE_URL }}/auth/v1/health")
+          echo "Supabase Auth health → $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "✗ Supabase backend unreachable (HTTP $STATUS)"
+            exit 1
+          fi
+          echo "✓ Supabase backend reachable"
