@@ -3,7 +3,7 @@ import { newRequestId } from '../../shared/utils/request-id'
 import { db, type Tombstone, type SyncProblem } from '../database/db'
 import { useSyncStore } from '../../stores/sync-store'
 import { conflictResolver } from './conflict-resolver'
-import { reconcilePhantomOrg, recoverRlsBlockedChain } from './phantom-org-heal'
+import { reconcilePhantomOrg, recoverRlsBlockedChain, recoverQuotaBlockedLocation } from './phantom-org-heal'
 import { webLocksFallback } from './web-locks-fallback'
 import {
   SYNC_ORDER,
@@ -208,14 +208,17 @@ class SyncEngine {
    * re-quarantine it, so the one action a user reaches for on seeing a sync error
    * could never actually fix it.
    *
-   * Both heal routines are gated and idempotent: `reconcilePhantomOrg` no-ops
-   * unless the server reports a different org id, and `recoverRlsBlockedChain`
-   * no-ops unless a chain-table 42501 is quarantined locally. Failures are
-   * swallowed so a heal hiccup never blocks the sync that follows.
+   * All heal routines are gated and idempotent: `reconcilePhantomOrg` no-ops
+   * unless the server reports a different org id, `recoverRlsBlockedChain`
+   * no-ops unless a chain-table 42501 is quarantined locally, and
+   * `recoverQuotaBlockedLocation` no-ops unless a `farmLocations` P0001 is
+   * quarantined locally. Failures are swallowed so a heal hiccup never blocks
+   * the sync that follows.
    */
   async healAndSync(userId: string): Promise<void> {
     await reconcilePhantomOrg(userId).catch(() => {})
     await recoverRlsBlockedChain(userId).catch(() => {})
+    await recoverQuotaBlockedLocation(userId).catch(() => {})
     await this.fullSync()
   }
 

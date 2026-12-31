@@ -1,5 +1,5 @@
 import { supabase } from '../config/supabase'
-import { db } from '../database/db'
+import { db, type SyncProblem } from '../database/db'
 import { SYNC_ORDER } from './table-config'
 
 /**
@@ -230,4 +230,103 @@ export async function recoverRlsBlockedChain(userId: string): Promise<ChainRecov
   }
 
   return { recovered: true, requeued }
+}
+
+export interface QuotaDuplicateRecoverResult {
+  recovered: boolean
+  requeued?: number
+}
+
+/**
+ * Recover a farm location permanently stuck behind the free-tier location quota
+ * (Postgres P0001 from `enforce_location_limit`, migration 054) by merging it
+ * into the org's existing synced location instead of trying to push it as a
+ * 2nd row forever.
+ *
+ * Root cause: `reconcilePhantomOrg` re-keys every org-scoped local row onto the
+ * real org id, including a device's own phantom farm location — but it never
+ * checks whether the real org already has one on the server. On a free-tier
+ * org (quota 1) that phantom location can then never land: every sync re-tries
+ * the same push and gets the same P0001, permanently trapping its whole local
+ * descendant chain (infrastructures → enterprise instances → daily records)
+ * behind it. Observed live: 2 production accounts stuck exactly this way,
+ * surfaced via admin sync-health as a `farmLocations` / P0001 error with a
+ * growing "pending" count behind it.
+ *
+ * Fix: confirm (against the server, not just a local flag) that the org
+ * already has a DIFFERENT, really-synced location, then re-point every local
+ * descendant of the stuck location onto that one and drop the now-redundant
+ * duplicate locally — never deletes anything the server has. If no other
+ * synced location is confirmed, this is left alone (e.g. a deliberate
+ * attempted 2nd location via direct API access, which should correctly stay
+ * blocked for the user to resolve by upgrading).
+ *
+ * Gated on an actual P0001 quarantined specifically against `farmLocations`;
+ * never fires for a healthy device.
+ */
+export async function recoverQuotaBlockedLocation(userId: string): Promise<QuotaDuplicateRecoverResult> {
+  let problems: SyncProblem[]
+  try {
+    problems = await db.syncProblems.toArray()
+  } catch {
+    return { recovered: false }
+  }
+  const stuckLocations = problems.filter(p => p.tableName === 'farmLocations' && p.code === 'P0001')
+  if (stuckLocations.length === 0) return { recovered: false }
+
+  const user = await db.appUsers.get(userId)
+  if (!user) return { recovered: false }
+  const orgId = user.organizationId
+
+  let serverLocationIds = new Set<string>()
+  try {
+    const { data, error } = await supabase.from('farm_locations').select('id').eq('organization_id', orgId)
+    if (!error && Array.isArray(data)) serverLocationIds = new Set(data.map((r) => (r as { id: string }).id))
+  } catch {
+    return { recovered: false } // offline — try again next sync
+  }
+
+  const ts = new Date().toISOString()
+  let requeued = 0
+  let recovered = false
+
+  for (const stuck of stuckLocations) {
+    const target = [...serverLocationIds].find((id) => id !== stuck.recordId)
+    if (!target) continue // no confirmed synced sibling to merge into — leave quarantined
+
+    const infra = await db.infrastructures.where('farmLocationId').equals(stuck.recordId).toArray()
+    const infraIds = new Set(infra.map((i) => i.id))
+    for (const i of infra) {
+      await db.infrastructures.update(i.id as string, {
+        farmLocationId: target, syncStatus: 'pending', updatedAt: ts,
+      })
+      requeued++
+    }
+
+    const allEnt = await db.enterpriseInstances.toArray()
+    const ent = allEnt.filter((e) => infraIds.has(e.infrastructureId as string))
+    const entIds = new Set(ent.map((e) => e.id))
+    for (const e of ent) {
+      await db.enterpriseInstances.update(e.id as string, { syncStatus: 'pending', updatedAt: ts })
+      requeued++
+    }
+
+    for (const tableName of DAILY_RECORD_TABLES) {
+      const t = table(tableName)
+      if (!t) continue
+      const rows = await t.toArray()
+      for (const r of rows) {
+        if (entIds.has(r.enterpriseInstanceId as string) && r.syncStatus !== 'synced') {
+          await t.put({ ...r, syncStatus: 'pending', updatedAt: ts })
+          requeued++
+        }
+      }
+    }
+
+    await db.farmLocations.delete(stuck.recordId)
+    await db.syncProblems.delete(`farmLocations:${stuck.recordId}`)
+    recovered = true
+  }
+
+  return { recovered, requeued }
 }

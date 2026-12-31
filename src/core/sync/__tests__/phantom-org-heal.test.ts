@@ -1,27 +1,30 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { db } from '../../database/db'
-import { reconcilePhantomOrg, recoverRlsBlockedChain } from '../phantom-org-heal'
+import { reconcilePhantomOrg, recoverRlsBlockedChain, recoverQuotaBlockedLocation } from '../phantom-org-heal'
 import {
   createOrganization, createFarmLocation, createInfrastructure,
   createEnterpriseInstance, createLayerDailyRecord, createAppUser,
 } from '../../../test-utils/test-db'
 
 // ── Supabase mock ──────────────────────────────────────────────────────────────
-// app_users → .select().eq().maybeSingle(); infrastructures → .select() resolves
-// to the configured server rows.
-const { mockMaybeSingle, mockFrom, infraHolder } = vi.hoisted(() => {
+// app_users → .select().eq().maybeSingle(); infrastructures/farm_locations →
+// .select().eq() resolves to the configured server rows.
+const { mockMaybeSingle, mockFrom, infraHolder, locationHolder } = vi.hoisted(() => {
   const mockMaybeSingle = vi.fn()
   const infraHolder: { rows: { id: string }[] } = { rows: [] }
+  const locationHolder: { rows: { id: string }[] } = { rows: [] }
   const appUsersChain: Record<string, unknown> = {}
   appUsersChain.select = () => appUsersChain
   appUsersChain.eq = () => appUsersChain
   appUsersChain.maybeSingle = (...a: unknown[]) => mockMaybeSingle(...a)
-  const mockFrom = vi.fn((t: string) =>
-    t === 'infrastructures'
-      ? { select: () => Promise.resolve({ data: infraHolder.rows, error: null }) }
-      : appUsersChain,
-  )
-  return { mockMaybeSingle, mockFrom, infraHolder }
+  const mockFrom = vi.fn((t: string) => {
+    if (t === 'infrastructures') return { select: () => Promise.resolve({ data: infraHolder.rows, error: null }) }
+    if (t === 'farm_locations') {
+      return { select: () => ({ eq: () => Promise.resolve({ data: locationHolder.rows, error: null }) }) }
+    }
+    return appUsersChain
+  })
+  return { mockMaybeSingle, mockFrom, infraHolder, locationHolder }
 })
 vi.mock('../../config/supabase', () => ({ supabase: { from: mockFrom } }))
 
@@ -30,6 +33,7 @@ const REAL_ORG = 'org-real-server'
 beforeEach(() => {
   vi.clearAllMocks()
   infraHolder.rows = []
+  locationHolder.rows = []
   mockMaybeSingle.mockResolvedValue({ data: { organization_id: REAL_ORG }, error: null })
 })
 
@@ -193,5 +197,80 @@ describe('reconcilePhantomOrg', () => {
 
     const result = await reconcilePhantomOrg(userId)
     expect(result.healed).toBe(false)
+  })
+
+  describe('recoverQuotaBlockedLocation', () => {
+    const ORG = 'org-quota'
+
+    it('merges a P0001-stuck location into a server-confirmed sibling and drops the duplicate', async () => {
+      const userId = 'u-quota'
+      const org = createOrganization({ id: ORG, name: 'My Farm' })
+      const goodLoc = createFarmLocation(ORG, { name: 'Real Location', syncStatus: 'synced' })
+      const stuckLoc = createFarmLocation(ORG, { name: 'Duplicate Location', syncStatus: 'error' })
+      const infra = createInfrastructure(stuckLoc.id, { syncStatus: 'error' })
+      const ent = createEnterpriseInstance(infra.id, { name: 'Flock 1', enterpriseType: 'layers', syncStatus: 'error' })
+      const rec = createLayerDailyRecord(ent.id, { syncStatus: 'error' })
+      await db.organizations.put(org)
+      await db.farmLocations.bulkPut([goodLoc, stuckLoc])
+      await db.infrastructures.put(infra)
+      await db.enterpriseInstances.put(ent)
+      await db.layerDailyRecords.put(rec)
+      await db.appUsers.put(createAppUser(ORG, userId, { role: 'owner', syncStatus: 'synced' }))
+      // server only ever confirmed the real (non-stuck) location
+      locationHolder.rows = [{ id: goodLoc.id }]
+      await db.syncProblems.put({
+        id: `farmLocations:${stuckLoc.id}`, tableName: 'farmLocations', recordId: stuckLoc.id,
+        reason: 'Your free plan allows up to 1 farm location(s). Upgrade to add more.',
+        code: 'P0001', at: new Date().toISOString(),
+      })
+
+      const result = await recoverQuotaBlockedLocation(userId)
+
+      expect(result.recovered).toBe(true)
+      // the duplicate location is gone, never retried
+      expect(await db.farmLocations.get(stuckLoc.id)).toBeUndefined()
+      expect(await db.syncProblems.get(`farmLocations:${stuckLoc.id}`)).toBeFalsy()
+      // the whole descendant chain re-points onto the real location and re-queues
+      const healedInfra = await db.infrastructures.get(infra.id)
+      expect(healedInfra?.farmLocationId).toBe(goodLoc.id)
+      expect(healedInfra?.syncStatus).toBe('pending')
+      expect((await db.enterpriseInstances.get(ent.id))?.syncStatus).toBe('pending')
+      expect((await db.layerDailyRecords.get(rec.id))?.syncStatus).toBe('pending')
+    })
+
+    it('is a no-op when there is no P0001 farmLocations problem', async () => {
+      const userId = 'u-noquota'
+      const org = createOrganization({ id: ORG, name: 'My Farm' })
+      const loc = createFarmLocation(ORG, { syncStatus: 'synced' })
+      await db.organizations.put(org)
+      await db.farmLocations.put(loc)
+      await db.appUsers.put(createAppUser(ORG, userId, { role: 'owner', syncStatus: 'synced' }))
+
+      const result = await recoverQuotaBlockedLocation(userId)
+      expect(result.recovered).toBe(false)
+    })
+
+    it('leaves a genuinely-blocked 2nd location quarantined when no other synced location is confirmed', async () => {
+      const userId = 'u-nosibling'
+      const org = createOrganization({ id: ORG, name: 'My Farm' })
+      const onlyLoc = createFarmLocation(ORG, { syncStatus: 'error' })
+      await db.organizations.put(org)
+      await db.farmLocations.put(onlyLoc)
+      await db.appUsers.put(createAppUser(ORG, userId, { role: 'owner', syncStatus: 'synced' }))
+      // server confirms nothing for this org yet
+      locationHolder.rows = []
+      await db.syncProblems.put({
+        id: `farmLocations:${onlyLoc.id}`, tableName: 'farmLocations', recordId: onlyLoc.id,
+        reason: 'Your free plan allows up to 1 farm location(s). Upgrade to add more.',
+        code: 'P0001', at: new Date().toISOString(),
+      })
+
+      const result = await recoverQuotaBlockedLocation(userId)
+
+      expect(result.recovered).toBe(false)
+      // left untouched — still there, still quarantined
+      expect(await db.farmLocations.get(onlyLoc.id)).toBeTruthy()
+      expect(await db.syncProblems.get(`farmLocations:${onlyLoc.id}`)).toBeTruthy()
+    })
   })
 })

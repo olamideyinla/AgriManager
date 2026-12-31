@@ -6,7 +6,7 @@ import { db } from '../core/database/db'
 import { seedInitialData } from '../core/database/seed'
 import { cancelDebouncedPush } from '../core/sync/sync-triggers'
 import { ensureOrgBootstrapped } from '../core/sync/org-bootstrap'
-import { reconcilePhantomOrg, recoverRlsBlockedChain } from '../core/sync/phantom-org-heal'
+import { reconcilePhantomOrg, recoverRlsBlockedChain, recoverQuotaBlockedLocation } from '../core/sync/phantom-org-heal'
 import { syncEngine } from '../core/sync/sync-engine'
 import { toSupabaseRecord } from '../core/sync/table-config'
 import { nowIso } from '../shared/types/base'
@@ -114,6 +114,15 @@ async function bootstrapAndSync(userId: string): Promise<void> {
     const chain = await recoverRlsBlockedChain(userId).catch(() => ({ recovered: false as const }))
     if (chain.recovered) {
       console.warn(`[auth] re-queued RLS-blocked farm chain (${chain.requeued} rows)`)
+      syncEngine.fullSync().catch(console.error)
+      return
+    }
+    // Merge a farm location permanently stuck behind the free-tier quota (P0001)
+    // into the org's existing synced location — see phantom-org-heal.ts for why
+    // this duplicate exists in the first place.
+    const quota = await recoverQuotaBlockedLocation(userId).catch(() => ({ recovered: false as const }))
+    if (quota.recovered) {
+      console.warn(`[auth] merged quota-blocked duplicate farm location (${quota.requeued} rows re-queued)`)
       syncEngine.fullSync().catch(console.error)
       return
     }
