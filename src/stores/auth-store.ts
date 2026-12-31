@@ -32,6 +32,12 @@ interface AuthState {
   isAuthenticated: boolean
   hasInitialized: boolean
   error: string | null
+  /** True when the session ended because the refresh token stopped working
+   *  (expired/revoked), not because the user chose to sign out — lets the
+   *  sign-in screen show "Your session expired" instead of silently landing
+   *  there with no explanation. Cleared by signOut() and by any new sign-in
+   *  attempt. */
+  sessionExpired: boolean
   /** Non-null when the owner is previewing another team member's perspective. */
   viewingAs: AppUser | null
 
@@ -49,6 +55,11 @@ interface AuthState {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+// Supabase fires the same 'SIGNED_OUT' event whether signOut() was called
+// deliberately or the refresh token just stopped working — this is the only
+// way to tell those two apart from inside the listener below.
+let intentionalSignOut = false
 
 function mapError(msg: string): string {
   if (/invalid.*(login|credentials)|invalid_grant/i.test(msg))
@@ -196,6 +207,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   isAuthenticated: false,
   hasInitialized: false,
   error: null,
+  sessionExpired: false,
   viewingAs: null,
 
   initialize: async () => {
@@ -229,7 +241,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     // Watch for external changes: token refresh, sign-out from another tab
     supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') {
-        set({ session: null, user: null, appUser: null, isAuthenticated: false })
+        set({
+          session: null, user: null, appUser: null, isAuthenticated: false,
+          sessionExpired: !intentionalSignOut,
+        })
       } else if (event === 'TOKEN_REFRESHED' && session) {
         set({ session })
       } else if (event === 'USER_UPDATED' && session?.user) {
@@ -281,7 +296,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   signInWithEmail: async (email, password) => {
-    set({ isLoading: true, error: null })
+    set({ isLoading: true, error: null, sessionExpired: false })
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) { set({ error: mapError(error.message), isLoading: false }); return }
@@ -304,7 +319,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   signInWithPhone: async (phone) => {
-    set({ isLoading: true, error: null })
+    set({ isLoading: true, error: null, sessionExpired: false })
     try {
       const { error } = await supabase.auth.signInWithOtp({ phone })
       if (error) { set({ error: mapError(error.message), isLoading: false }); return }
@@ -315,7 +330,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   verifyOtp: async (phone, otp) => {
-    set({ isLoading: true, error: null })
+    set({ isLoading: true, error: null, sessionExpired: false })
     try {
       const { data, error } = await supabase.auth.verifyOtp({ phone, token: otp, type: 'sms' })
       if (error) { set({ error: mapError(error.message), isLoading: false }); return }
@@ -469,9 +484,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   signOut: async () => {
+    intentionalSignOut = true
     cancelDebouncedPush()
     try { await supabase.auth.signOut() } catch { /* ignore */ }
-    set({ session: null, user: null, appUser: null, isAuthenticated: false, error: null })
+    set({ session: null, user: null, appUser: null, isAuthenticated: false, error: null, sessionExpired: false })
+    intentionalSignOut = false
   },
 
   updateProfile: async (updates) => {

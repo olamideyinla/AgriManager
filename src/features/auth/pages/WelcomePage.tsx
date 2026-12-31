@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
-import { Users, HardHat, BarChart3, Wallet, WifiOff } from 'lucide-react'
+import { Users, HardHat, BarChart3, Wallet, WifiOff, Clock } from 'lucide-react'
 import { HERO_SKY, authPrimaryBtn, authSecondaryBtn } from '../auth-styles'
+import { useAuthStore } from '../../../stores/auth-store'
 
 const FEATURES = [
   { icon: BarChart3, text: 'Track daily production & health' },
@@ -10,10 +11,17 @@ const FEATURES = [
 
 export default function WelcomePage() {
   const navigate = useNavigate()
+  const sessionExpired = useAuthStore(s => s.sessionExpired)
 
   return (
     <div className="min-h-dvh overflow-y-auto safe-top safe-bottom" style={HERO_SKY}>
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-10">
+        {sessionExpired && (
+          <div className="mb-5 flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <Clock size={18} className="shrink-0" />
+            <span>Your session expired. Please sign in again.</span>
+          </div>
+        )}
         {/* Branding */}
         <div className="flex flex-col items-center text-center">
           <span className="grid size-16 place-items-center rounded-3xl bg-ag-600 text-4xl shadow-lg shadow-ag-900/10" aria-hidden>🌾</span>

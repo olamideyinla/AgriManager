@@ -2,7 +2,7 @@
 
 This plan consolidates every finding across system-architecture.md, backend-audit.md, database-audit.md, security-audit.md, performance-audit.md, operational-readiness.md, disaster-recovery.md, and test-results.md into a single prioritized action list.
 
-**Status as of Dec 31 2026**: every Critical and High item is fixed, verified, and deployed except #8 (Sentry — deferred, needs a real Sentry account from the user). Of the Medium tier, everything is fixed and deployed except #12 (PITR — skipped by user decision, needs a Dashboard billing action only the user can take) and #13 (restore test — needs a real, even if temporary, second Supabase project). The Low tier (23-30) remains open, to be picked up opportunistically. Each fix was implemented on `main` directly (no long-lived branch per-item after the initial Critical-fixes branch), verified against production via rolled-back transactions / live reproduction / real triggered runs before and after, and deployed.
+**Status as of Dec 31 2026**: every Critical and High item is fixed, verified, and deployed except #8 (Sentry — deferred, needs a real Sentry account from the user). Of the Medium tier, everything is fixed and deployed except #12 (PITR — skipped by user decision, needs a Dashboard billing action only the user can take) and #13 (restore test — needs a real, even if temporary, second Supabase project). Of the Low tier, #30 (session-expiry UX) is fixed; #23-29 remain open, to be picked up opportunistically. Each fix was implemented on `main` directly (no long-lived branch per-item after the initial Critical-fixes branch), verified against production via rolled-back transactions / live reproduction / real triggered runs before and after, and deployed.
 
 ---
 
@@ -55,7 +55,7 @@ This plan consolidates every finding across system-architecture.md, backend-audi
 | 27 | `farm-photos` Storage bucket built but unused | security-audit.md §6 | No action needed unless/until a photo-upload feature is built |
 | 28 | Admin user list has no pagination | performance-audit.md §6 | Add pagination once registered-user count grows |
 | 29 | Client-side unfiltered full-table Dexie reads in report generators | performance-audit.md §5 | Add pagination/windowing if an unlimited-tier org with very large data volume appears |
-| 30 | Session-expiry UX shows a plain logout, not a distinct "session expired" message | disaster-recovery.md §4 | Minor UX polish |
+| 30 | Session-expiry UX shows a plain logout, not a distinct "session expired" message | disaster-recovery.md §4 | Added a `sessionExpired` flag to `auth-store.ts`, set only when `SIGNED_OUT` fires without `signOut()` having been called (tracked via an `intentionalSignOut` flag), cleared on deliberate sign-out and on any new sign-in attempt; `WelcomePage.tsx` (the page `ProtectedRoute` redirects unauthenticated users to) shows an amber banner "Your session expired. Please sign in again." when set | ✅ Fixed, verified (3 new unit tests covering deliberate sign-out, forced sign-out, and flag-clearing on new sign-in; `npm run deploy:check` green) |
 
 ---
 

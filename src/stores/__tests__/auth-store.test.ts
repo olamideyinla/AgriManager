@@ -4,11 +4,20 @@ import { createAppUser, createOrganization } from '../../test-utils/test-db'
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 // auth-store imports supabase at module load — stub it so no network/config runs.
+
+const { authStateListeners } = vi.hoisted(() => ({
+  authStateListeners: [] as Array<(event: string, session: unknown) => void>,
+}))
+
 vi.mock('../../core/config/supabase', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
-      onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
+      onAuthStateChange: vi.fn((cb: (event: string, session: unknown) => void) => {
+        authStateListeners.push(cb)
+        return { data: { subscription: { unsubscribe: vi.fn() } } }
+      }),
+      signOut: vi.fn().mockResolvedValue({ error: null }),
     },
   },
 }))
@@ -26,7 +35,7 @@ vi.mock('../../core/database/seed', () => ({
 // org-bootstrap is imported by auth-store; stub to avoid supabase.rpc.
 vi.mock('../../core/sync/org-bootstrap', () => ({ ensureOrgBootstrapped: vi.fn().mockResolvedValue(false) }))
 
-import { resolveOwnerProfile } from '../auth-store'
+import { resolveOwnerProfile, useAuthStore } from '../auth-store'
 
 const USER_ID = 'owner-1'
 const ORG_ID = 'org-1'
@@ -108,5 +117,48 @@ describe('resolveOwnerProfile', () => {
 
     expect(mockSeed).not.toHaveBeenCalled()
     expect(result).toBeNull()
+  })
+})
+
+// ── sessionExpired flag (remediation #30) ───────────────────────────────────
+// Supabase fires the same 'SIGNED_OUT' event whether the user chose to sign
+// out or their refresh token just stopped working — the store has to tell
+// those apart itself so the sign-in screen can explain why the user landed
+// there instead of silently looking like a random logout.
+
+describe('sessionExpired', () => {
+  beforeEach(async () => {
+    authStateListeners.length = 0
+    useAuthStore.setState({ hasInitialized: false, sessionExpired: false, isAuthenticated: false })
+    await useAuthStore.getState().initialize()
+  })
+
+  it('does NOT set sessionExpired when signOut() is called deliberately', async () => {
+    useAuthStore.setState({ isAuthenticated: true })
+
+    const signOutPromise = useAuthStore.getState().signOut()
+    // Simulate Supabase firing SIGNED_OUT as part of the same signOut() call.
+    for (const listener of authStateListeners) listener('SIGNED_OUT', null)
+    await signOutPromise
+
+    expect(useAuthStore.getState().sessionExpired).toBe(false)
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  })
+
+  it('sets sessionExpired when SIGNED_OUT fires without signOut() having been called', async () => {
+    useAuthStore.setState({ isAuthenticated: true })
+
+    for (const listener of authStateListeners) listener('SIGNED_OUT', null)
+
+    expect(useAuthStore.getState().sessionExpired).toBe(true)
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  })
+
+  it('clears a stale sessionExpired flag when a new sign-in attempt starts', async () => {
+    useAuthStore.setState({ sessionExpired: true })
+
+    void useAuthStore.getState().signInWithPhone('+15551234567')
+    // signInWithPhone sets sessionExpired:false synchronously before awaiting Supabase.
+    expect(useAuthStore.getState().sessionExpired).toBe(false)
   })
 })
