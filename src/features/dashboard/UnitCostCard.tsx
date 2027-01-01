@@ -24,25 +24,34 @@ const EXPECTED_CATEGORIES: Partial<Record<EnterpriseType, { category: FinancialC
   crop_perennial:  [{ category: 'labor', label: 'labor' }],
 }
 
+// Cost-per-head fallback label per type, used whenever the specialized
+// per-output-unit metric below isn't available yet (e.g. a broiler batch
+// with expenses logged but no body-weight sample taken yet has costPerKgMeat
+// = undefined) — every type still shows a real number rather than a bare
+// dash, it's just less precise until there's enough production data.
+const HEAD_LABEL: Partial<Record<EnterpriseType, string>> = {
+  layers: '/ bird (est.)', broilers: '/ bird (est.)',
+  cattle_dairy: '/ head (est.)', cattle_beef: '/ head',
+  fish: '/ fish (est.)',
+  pigs_breeding: '/ pig', pigs_growfinish: '/ pig',
+  rabbit: '/ rabbit', custom_animal: '/ animal',
+}
+
 // Every enterprise type gets a real figure here — layers/broilers/cattle_dairy/
-// fish/crops use the specialized per-output-unit metric useUnitEconomics
-// already computes; everything else (beef cattle, pigs, rabbits, custom
-// animals) falls back to cost-per-head, since there's no weight/yield
-// tracking for those types yet to divide by instead.
+// fish/crops prefer the specialized per-output-unit metric useUnitEconomics
+// computes (needs a weight sample / harvest record to exist); until then, and
+// for types with no such metric at all (beef cattle, pigs, rabbits, custom
+// animals), this falls back to cost-per-head so the card never goes blank.
 function primaryUnitCost(type: EnterpriseType, econ: UnitEconomics): { value: number | undefined; unitLabel: string } {
+  const fallback = { value: econ.costPerBird, unitLabel: HEAD_LABEL[type] ?? '/ head' }
   switch (type) {
-    case 'layers':          return { value: econ.costPerEgg,      unitLabel: '/ egg' }
-    case 'broilers':        return { value: econ.costPerKgMeat,   unitLabel: '/ kg' }
-    case 'cattle_dairy':    return { value: econ.costPerLiterMilk, unitLabel: '/ liter' }
-    case 'fish':            return { value: econ.costPerKgFish,   unitLabel: '/ kg (est.)' }
+    case 'layers':         return econ.costPerEgg != null ? { value: econ.costPerEgg, unitLabel: '/ egg' } : fallback
+    case 'broilers':       return econ.costPerKgMeat != null ? { value: econ.costPerKgMeat, unitLabel: '/ kg' } : fallback
+    case 'cattle_dairy':   return econ.costPerLiterMilk != null ? { value: econ.costPerLiterMilk, unitLabel: '/ liter' } : fallback
+    case 'fish':           return econ.costPerKgFish != null ? { value: econ.costPerKgFish, unitLabel: '/ kg (est.)' } : fallback
     case 'crop_annual':
-    case 'crop_perennial':  return { value: econ.costPerKgHarvest, unitLabel: '/ kg' }
-    case 'cattle_beef':     return { value: econ.costPerBird,     unitLabel: '/ head' }
-    case 'pigs_breeding':
-    case 'pigs_growfinish': return { value: econ.costPerBird,     unitLabel: '/ pig' }
-    case 'rabbit':          return { value: econ.costPerBird,     unitLabel: '/ rabbit' }
-    case 'custom_animal':   return { value: econ.costPerBird,     unitLabel: '/ animal' }
-    default:                return { value: econ.costPerBird,     unitLabel: '/ head' }
+    case 'crop_perennial': return econ.costPerKgHarvest != null ? { value: econ.costPerKgHarvest, unitLabel: '/ kg' } : fallback
+    default:               return fallback
   }
 }
 
