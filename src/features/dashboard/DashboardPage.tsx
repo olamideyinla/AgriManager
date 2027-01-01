@@ -433,8 +433,8 @@ export default function DashboardPage() {
     { icon: <FileText size={18} />, label: 'Generate Report', desc: 'Share weekly results', path: '/reports', tint: 'bg-violet-50 text-violet-500', show: !isWorker },
     { icon: <UserPlus size={18} />, label: 'Invite Team', desc: 'Add workers by code', path: '/team', tint: 'bg-emerald-50 text-code-green', show: isManager },
     { icon: <Receipt size={18} />, label: 'Create Invoice', desc: 'Bill your buyers', path: '/invoicing', tint: 'bg-amber-50 text-code-amber', show: !isWorker },
-    { icon: <ShoppingCart size={18} />, label: 'Record Sale', desc: 'Log income', path: '/financials/sale', tint: 'bg-emerald-50 text-code-green', show: isWorker },
-    { icon: <CreditCard size={18} />, label: 'Record Expense', desc: 'Log a cost', path: '/financials/expense', tint: 'bg-amber-50 text-code-amber', show: isWorker },
+    { icon: <ShoppingCart size={18} />, label: 'Record Sale', desc: 'Log income', path: '/financials/sale', tint: 'bg-emerald-50 text-code-green', show: true },
+    { icon: <CreditCard size={18} />, label: 'Record Expense', desc: 'Log a cost', path: '/financials/expense', tint: 'bg-amber-50 text-code-amber', show: true },
   ].filter(a => a.show)
 
   const isLoading = data === undefined
