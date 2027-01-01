@@ -75,6 +75,7 @@ const InventoryItemDetail  = lazy(() => import('../features/inventory/InventoryI
 const ReceiveStockForm     = lazy(() => import('../features/inventory/forms/ReceiveStockForm'))
 const IssueStockForm       = lazy(() => import('../features/inventory/forms/IssueStockForm'))
 const StockAdjustmentForm  = lazy(() => import('../features/inventory/forms/StockAdjustmentForm'))
+const AddInventoryItemForm = lazy(() => import('../features/inventory/forms/AddInventoryItemForm'))
 
 // Financials sub-pages
 const AccountsReceivable   = lazy(() => import('../features/financials/AccountsReceivable'))
@@ -342,6 +343,7 @@ export function AppRoutes() {
           <Route path="/inventory/receive" element={<ProtectedRoute><ReceiveStockForm /></ProtectedRoute>} />
           <Route path="/inventory/issue" element={<ProtectedRoute><IssueStockForm /></ProtectedRoute>} />
           <Route path="/inventory/adjust" element={<ProtectedRoute><StockAdjustmentForm /></ProtectedRoute>} />
+          <Route path="/inventory/add-item" element={<ProtectedRoute><AddInventoryItemForm /></ProtectedRoute>} />
           <Route path="/inventory/:id" element={<ProtectedRoute><InventoryItemDetail /></ProtectedRoute>} />
 
           {/* Reports — outside shell */}

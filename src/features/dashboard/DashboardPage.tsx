@@ -5,25 +5,31 @@ import {
   Bell, TrendingUp, TrendingDown, ShoppingCart, CreditCard, CheckCircle,
   Clock, Stethoscope, Users2, ClipboardList, Wrench, Plus, PenLine,
   FileText, UserPlus, Receipt, ArrowRight, WifiOff, AlertTriangle,
+  PackageX, Landmark, Banknote, CalendarClock,
 } from 'lucide-react'
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { useAuthStore } from '../../stores/auth-store'
 import { useEffectiveAppUser } from '../../shared/hooks/useEffectiveUser'
 import { useUIStore } from '../../stores/ui-store'
 import { useSyncStore } from '../../stores/sync-store'
+import { useSubscriptionStore } from '../../stores/subscription-store'
 import { db } from '../../core/database/db'
-import { useTodayEntryStatus } from '../../core/database/hooks/use-daily-records'
+import { useTodayEntryStatus, useLastEntryStatus } from '../../core/database/hooks/use-daily-records'
 import { useMonthlyFinancials } from '../../core/database/hooks/use-financials'
 import { useUpcomingHealthEvents } from '../../core/database/hooks/use-health'
 import { useTodayAttendanceSummary } from '../../core/database/hooks/use-labor'
 import { useTeamDailyStatus } from '../../core/database/hooks/use-worker-tasks'
 import { useMachineryDashboardSummary } from '../../core/database/hooks/use-machinery'
+import { useLowStockItems } from '../../core/database/hooks/use-inventory'
+import { useAccountsReceivableSummary } from '../../core/database/hooks/use-accounts-receivable'
+import { useOrgUsageCounts } from '../../core/database/hooks/use-org-usage'
+import { TIERS } from '../../core/config/tiers'
 import { useCurrency } from '../../shared/hooks/useCurrency'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
 import { FeatureGate } from '../../shared/components/FeatureGate'
 import { BudgetWidget } from './BudgetWidget'
 import { UnitCostCard } from './UnitCostCard'
-import type { EnterpriseType, EnterpriseInstance } from '../../shared/types'
+import type { EnterpriseType, EnterpriseInstance, RemittanceObligation } from '../../shared/types'
 
 
 // ── Greeting ─────────────────────────────────────────────────────────────────
@@ -196,6 +202,24 @@ function useAlertCounts(userId: string | undefined) {
   }, [userId])
 }
 
+// The stored `status` field never actually transitions to 'overdue' anywhere
+// in the codebase, so overdue has to be computed here from dueDate instead
+// of trusted from the record.
+function useRemittanceStatus(orgId: string | undefined) {
+  return useLiveQuery(async () => {
+    if (!orgId) return { due: 0, overdue: 0 }
+    const obligations = await db.remittanceObligations
+      .where('organizationId').equals(orgId)
+      .filter((r: RemittanceObligation) => r.status !== 'remitted')
+      .toArray() as RemittanceObligation[]
+    const today = format(new Date(), 'yyyy-MM-dd')
+    return {
+      due: obligations.length,
+      overdue: obligations.filter(r => r.dueDate < today).length,
+    }
+  }, [orgId])
+}
+
 // ── Design-system primitives (mirrors the homepage dashboard preview) ──────────
 
 const CARD = 'rounded-2xl border border-ag-border bg-white shadow-sm'
@@ -228,11 +252,25 @@ function SyncPill({ pendingSync, problemCount, isOnline }: { pendingSync: number
 
 type Delta = { text: string; up: boolean } | null
 
+// Currency values come formatted as "NGN 1,800,000.00" — too long to fit one
+// line in this card width without break-words cutting mid-number. Splitting
+// off the code onto its own line keeps both lines short enough to never wrap.
+const CURRENCY_CODE_VALUE = /^([A-Z]{2,3})\s(.+)$/
+
 function StatCard({ label, value, delta, sub }: { label: string; value: string; delta?: Delta; sub?: string }) {
+  const currencyMatch = value.match(CURRENCY_CODE_VALUE)
+
   return (
     <div className="rounded-xl border border-appc-line bg-appc-panel p-4">
       <p className="truncate text-xs text-appc-muted">{label}</p>
-      <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-appc-ink sm:text-2xl">{value}</p>
+      {currencyMatch ? (
+        <p className="mt-1 leading-tight tabular-nums text-appc-ink">
+          <span className="block text-xs font-semibold text-appc-muted">{currencyMatch[1]}</span>
+          <span className="block truncate text-xl font-bold sm:text-2xl">{currencyMatch[2]}</span>
+        </p>
+      ) : (
+        <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-appc-ink sm:text-2xl">{value}</p>
+      )}
       {delta ? (
         <p className={`mt-1 flex items-center gap-1 text-xs font-medium ${delta.up ? 'text-appc-up' : 'text-code-coral'}`}>
           {delta.up ? <TrendingUp size={12} /> : <TrendingDown size={12} />} {delta.text}
@@ -312,6 +350,13 @@ export default function DashboardPage() {
   const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 }
   const lastFinancials = useMonthlyFinancials(prev.y, prev.m)
 
+  const lowStockItems = useLowStockItems()
+  const arSummary = useAccountsReceivableSummary(appUser?.organizationId)
+  const usageCounts = useOrgUsageCounts(appUser?.organizationId)
+  const remittanceStatus = useRemittanceStatus(isManager ? appUser?.organizationId : undefined)
+  const lastEntryStatus = useLastEntryStatus()
+  const tier = useSubscriptionStore(s => s.tier)
+
   const totalAlerts    = (alertCounts?.critical ?? 0) + (alertCounts?.high ?? 0)
   const pendingEntries = entryStatus?.filter(s => !s.hasEntryToday) ?? []
   const dueHealthEvents = (healthEvents ?? []).filter(e => e.status === 'due_today' || e.status === 'overdue')
@@ -319,6 +364,27 @@ export default function DashboardPage() {
     ? Math.round(teamTaskStatus.reduce((s, w) => s + w.pct, 0) / teamTaskStatus.length)
     : null
   const teamTasksDoneCount = teamTaskStatus?.filter(w => w.pct === 100).length ?? 0
+
+  // Approaching-limit = at/above 80% of any non-unlimited cap for this tier.
+  const limitWarning = (() => {
+    if (!usageCounts) return null
+    const limits = TIERS[tier].limits
+    const checks: { key: string; count: number; max: number }[] = [
+      { key: 'production units', count: usageCounts.enterprises, max: limits.maxEnterprises },
+      { key: 'farm locations',   count: usageCounts.locations,   max: limits.maxLocations },
+      { key: 'team members',     count: usageCounts.users,       max: limits.maxUsers },
+    ]
+    const hit = checks.find(c => c.max !== -1 && c.count >= c.max * 0.8)
+    return hit ? { ...hit, tierName: TIERS[tier].name } : null
+  })()
+
+  // A unit with no entry ever recorded only counts as "stale" once it has
+  // existed for 3+ days — a unit added this morning shouldn't nudge immediately.
+  const dayOfCycleById = new Map((data?.items ?? []).map(i => [i.enterprise.id, i.dayOfCycle]))
+  const staleUnits = (lastEntryStatus ?? []).filter(s => {
+    if (s.daysSinceLastEntry !== null) return s.daysSinceLastEntry >= 3
+    return (dayOfCycleById.get(s.enterpriseId) ?? 0) >= 3
+  })
 
   const firstName  = appUser?.fullName?.split(' ')[0] ?? ''
   const initial    = firstName.charAt(0).toUpperCase() || 'U'
@@ -334,16 +400,32 @@ export default function DashboardPage() {
       }
     : null
 
-  // Real activity feed — most-recent production records across units
-  const activity = (data?.items ?? [])
+  // Real activity feed — most-recent production records and financial
+  // transactions across the org, merged and capped at 5 total.
+  const productionActivity = (data?.items ?? [])
     .filter(i => i.latestRecord?.date)
-    .sort((a, b) => String(b.latestRecord.date).localeCompare(String(a.latestRecord.date)))
-    .slice(0, 5)
     .map(i => ({
-      ent: i.enterprise,
+      kind: 'production' as const,
+      key: i.enterprise.id,
       when: i.latestRecord.date as string,
-      metric: productionMetric(i.enterprise, i.latestRecord, i.dayOfCycle),
+      icon: TYPE_ICON[i.enterprise.enterpriseType],
+      title: i.enterprise.name,
+      detail: productionMetric(i.enterprise, i.latestRecord, i.dayOfCycle),
+      onClick: () => navigate(`/enterprises/${i.enterprise.id}`),
     }))
+  const financialActivity = (financials?.transactions ?? [])
+    .map(t => ({
+      kind: 'financial' as const,
+      key: t.id,
+      when: t.date,
+      icon: t.type === 'income' ? <ShoppingCart size={15} /> : <CreditCard size={15} />,
+      title: t.type === 'income' ? 'Sale recorded' : 'Expense recorded',
+      detail: fmt(t.amount),
+      onClick: () => navigate('/financials'),
+    }))
+  const activity = [...productionActivity, ...financialActivity]
+    .sort((a, b) => String(b.when).localeCompare(String(a.when)))
+    .slice(0, 5)
 
   // Quick actions — mirror the homepage preview, gated by role / feature
   const quickActions = [
@@ -351,8 +433,8 @@ export default function DashboardPage() {
     { icon: <FileText size={18} />, label: 'Generate Report', desc: 'Share weekly results', path: '/reports', tint: 'bg-violet-50 text-violet-500', show: !isWorker },
     { icon: <UserPlus size={18} />, label: 'Invite Team', desc: 'Add workers by code', path: '/team', tint: 'bg-emerald-50 text-code-green', show: isManager },
     { icon: <Receipt size={18} />, label: 'Create Invoice', desc: 'Bill your buyers', path: '/invoicing', tint: 'bg-amber-50 text-code-amber', show: !isWorker },
-    { icon: <ShoppingCart size={18} />, label: 'Record Sale', desc: 'Log income', path: '/financials?type=sale', tint: 'bg-emerald-50 text-code-green', show: isWorker },
-    { icon: <CreditCard size={18} />, label: 'Record Expense', desc: 'Log a cost', path: '/financials?type=expense', tint: 'bg-amber-50 text-code-amber', show: isWorker },
+    { icon: <ShoppingCart size={18} />, label: 'Record Sale', desc: 'Log income', path: '/financials/sale', tint: 'bg-emerald-50 text-code-green', show: isWorker },
+    { icon: <CreditCard size={18} />, label: 'Record Expense', desc: 'Log a cost', path: '/financials/expense', tint: 'bg-amber-50 text-code-amber', show: isWorker },
   ].filter(a => a.show)
 
   const isLoading = data === undefined
@@ -462,6 +544,23 @@ export default function DashboardPage() {
           </button>
         )}
 
+        {/* ── Stale-entry nudge ────────────────────────────────────────── */}
+        {staleUnits.length > 0 && (
+          <button
+            onClick={() => navigate('/daily-entry')}
+            className="flex w-full items-center gap-3 rounded-2xl border border-code-amber/30 bg-code-amber/10 p-4 text-left transition-colors hover:bg-code-amber/15"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-code-amber/15 text-code-amber"><CalendarClock size={18} /></span>
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-ag-ink">
+                {staleUnits.length} unit{staleUnits.length > 1 ? 's haven\'t' : ' hasn\'t'} been updated in a while
+              </p>
+              <p className="text-xs text-ag-body">{staleUnits.slice(0, 3).map(s => s.enterpriseName).join(' · ')}</p>
+            </div>
+            <ArrowRight size={16} className="text-code-amber" />
+          </button>
+        )}
+
         {/* ── Main grid ────────────────────────────────────────────────── */}
         {data?.items && data.items.length > 0 && (
           <div className="grid gap-5 lg:grid-cols-3">
@@ -544,19 +643,19 @@ export default function DashboardPage() {
               <Panel title="Activity Feed" desc="Latest records across your farm.">
                 {activity.length > 0 ? (
                   <div className="divide-y divide-ag-border">
-                    {activity.map(({ ent, when, metric }) => (
+                    {activity.map(item => (
                       <button
-                        key={ent.id}
-                        onClick={() => navigate(`/enterprises/${ent.id}`)}
+                        key={`${item.kind}-${item.key}`}
+                        onClick={item.onClick}
                         className="flex w-full items-start gap-3 py-3 text-left first:pt-0 last:pb-0 transition-colors hover:bg-ag-subtle/40"
                       >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ag-subtle text-base">{TYPE_ICON[ent.enterpriseType]}</span>
+                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ag-subtle text-base">{item.icon}</span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-ag-ink">{ent.name}</p>
-                          <p className="truncate text-xs text-ag-body">{metric}</p>
+                          <p className="truncate text-sm font-medium text-ag-ink">{item.title}</p>
+                          <p className="truncate text-xs text-ag-body">{item.detail}</p>
                         </div>
                         <span className="shrink-0 text-xs text-appc-faint">
-                          {(() => { try { return formatDistanceToNow(parseISO(when), { addSuffix: true }) } catch { return '' } })()}
+                          {(() => { try { return formatDistanceToNow(parseISO(item.when), { addSuffix: true }) } catch { return '' } })()}
                         </span>
                       </button>
                     ))}
@@ -639,6 +738,38 @@ export default function DashboardPage() {
                     icon={<Wrench size={18} />} tint="bg-slate-100 text-slate-500" title="Machinery"
                     sub={<>{machinerySummary.activeCount} machine{machinerySummary.activeCount !== 1 ? 's' : ''} active{machinerySummary.maintenanceDueCount > 0 ? <span className="font-medium text-code-amber"> · {machinerySummary.maintenanceDueCount} maintenance due</span> : null}</>}
                     onClick={() => navigate('/machinery')}
+                  />
+                </FeatureGate>
+              )}
+              {lowStockItems && lowStockItems.length > 0 && (
+                <StatusCard
+                  icon={<PackageX size={18} />} tint="bg-rose-50 text-rose-500" title="Low on stock" badge={lowStockItems.length}
+                  sub={lowStockItems.slice(0, 2).map(i => i.name).join(' · ')}
+                  onClick={() => navigate('/inventory')}
+                />
+              )}
+              {isManager && arSummary && arSummary.count > 0 && (
+                <FeatureGate feature="accounts_receivable">
+                  <StatusCard
+                    icon={<Landmark size={18} />} tint="bg-cyan-50 text-cyan-600" title="Accounts receivable"
+                    sub={`${fmt(arSummary.totalOutstanding)} outstanding${arSummary.overdueCount > 0 ? ` · ${arSummary.overdueCount} overdue` : ''}`}
+                    onClick={() => navigate('/financials/ar')}
+                  />
+                </FeatureGate>
+              )}
+              {isManager && limitWarning && (
+                <StatusCard
+                  icon={<AlertTriangle size={18} />} tint="bg-amber-50 text-code-amber" title={`Approaching your ${limitWarning.tierName} plan limit`}
+                  sub={`${limitWarning.count}/${limitWarning.max} ${limitWarning.key} used`}
+                  onClick={() => navigate('/settings/subscription')}
+                />
+              )}
+              {isManager && remittanceStatus && remittanceStatus.due > 0 && (
+                <FeatureGate feature="payroll">
+                  <StatusCard
+                    icon={<Banknote size={18} />} tint="bg-fuchsia-50 text-fuchsia-600" title="Payroll remittances" badge={remittanceStatus.due}
+                    sub={remittanceStatus.overdue > 0 ? `${remittanceStatus.overdue} overdue` : `${remittanceStatus.due} due`}
+                    onClick={() => navigate('/payroll')}
                   />
                 </FeatureGate>
               )}

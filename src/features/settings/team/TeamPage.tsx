@@ -31,11 +31,6 @@ export default function TeamPage() {
     navigate('/dashboard')
   }
 
-  const handleInvite = () => {
-    if (atLimit) { navigate('/settings/subscription'); return }
-    navigate('/team/invite')
-  }
-
   const members = useLiveQuery(async () => {
     if (!appUser) return []
     return db.appUsers
@@ -44,8 +39,17 @@ export default function TeamPage() {
   }, [appUser?.organizationId])
 
   const maxUsers = TIERS[tier].limits.maxUsers
-  const memberCount = members?.length ?? 0
+  // While members is still loading, default the count to the limit itself
+  // (not 0) — otherwise an at-limit org briefly reads as under-limit and a
+  // fast click on Invite slips through to the real form instead of the
+  // paywall, only to get rejected later at submit time.
+  const memberCount = members?.length ?? maxUsers
   const atLimit = maxUsers !== -1 && memberCount >= maxUsers
+
+  const handleInvite = () => {
+    if (atLimit) { navigate('/settings/subscription'); return }
+    navigate('/team/invite')
+  }
 
   return (
     <div className="min-h-dvh bg-gray-50">

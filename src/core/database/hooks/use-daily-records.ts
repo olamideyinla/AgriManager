@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { differenceInDays, parseISO } from 'date-fns'
 import { db } from '../db'
 import { useAuthStore } from '../../../stores/auth-store'
 import type {
@@ -25,6 +26,13 @@ export interface TodayEntryStatus {
   enterpriseName: string
   enterpriseType: EnterpriseType
   hasEntryToday: boolean
+}
+
+export interface LastEntryStatus {
+  enterpriseId: string
+  enterpriseName: string
+  /** null = no entry has ever been recorded for this unit */
+  daysSinceLastEntry: number | null
 }
 
 export interface WeeklySummary {
@@ -171,6 +179,66 @@ export function useTodayEntryStatus(): TodayEntryStatus[] | undefined {
         enterpriseName: ent.name,
         enterpriseType: ent.enterpriseType,
         hasEntryToday,
+      })
+    }
+
+    return results
+  }, [userId])
+}
+
+// ── useLastEntryStatus ────────────────────────────────────────────────────────
+
+/** Days since the last entry of any kind for each active enterprise — a
+ *  longer-horizon signal than useTodayEntryStatus (which only tracks today),
+ *  for flagging units that have gone quiet for several days. */
+export function useLastEntryStatus(): LastEntryStatus[] | undefined {
+  const userId = useAuthStore(s => s.user?.id)
+  return useLiveQuery(async () => {
+    if (!userId) return []
+    const user = await db.appUsers.get(userId)
+    if (!user) return []
+
+    const locations = await db.farmLocations
+      .where('organizationId').equals(user.organizationId).toArray()
+    const locationIds = new Set(locations.map(l => l.id))
+    const infras = await db.infrastructures.toArray()
+    const orgInfraIds = infras.filter(i => locationIds.has(i.farmLocationId)).map(i => i.id)
+    const enterprises = await db.enterpriseInstances
+      .where('infrastructureId').anyOf(orgInfraIds)
+      .filter(e => e.status === 'active')
+      .toArray()
+
+    const results: LastEntryStatus[] = []
+    const today = new Date()
+
+    for (const ent of enterprises) {
+      const getLatest = async (table: any): Promise<AnyDailyRecord | null> => {
+        const records = await table
+          .where('enterpriseInstanceId').equals(ent.id)
+          .reverse()
+          .sortBy('date')
+        return (records as AnyDailyRecord[])[0] ?? null
+      }
+
+      let latest: AnyDailyRecord | null = null
+      switch (ent.enterpriseType) {
+        case 'layers':          latest = await getLatest(db.layerDailyRecords); break
+        case 'broilers':        latest = await getLatest(db.broilerDailyRecords); break
+        case 'cattle_dairy':
+        case 'cattle_beef':     latest = await getLatest(db.cattleDailyRecords); break
+        case 'fish':            latest = await getLatest(db.fishDailyRecords); break
+        case 'pigs_breeding':
+        case 'pigs_growfinish': latest = await getLatest(db.pigDailyRecords); break
+        case 'rabbit':          latest = await getLatest(db.rabbitDailyRecords); break
+        case 'custom_animal':   latest = await getLatest(db.customAnimalDailyRecords); break
+        case 'crop_annual':
+        case 'crop_perennial':  latest = await getLatest(db.cropActivityRecords); break
+      }
+
+      results.push({
+        enterpriseId: ent.id,
+        enterpriseName: ent.name,
+        daysSinceLastEntry: latest ? differenceInDays(today, parseISO(latest.date)) : null,
       })
     }
 
