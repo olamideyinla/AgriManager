@@ -13,6 +13,7 @@ const UPGRADE_MESSAGES: Record<string, { title: string; description: string; tie
   labor_tracking:      { title: 'Labor Tracking',         description: 'Track attendance, wages, and worker performance.',      tier: 'pro' },
   full_alerts:         { title: 'Full Alerts',            description: 'Get all alert types including predictive warnings.',    tier: 'pro' },
   inventory_analytics: { title: 'Inventory Analytics',   description: 'Advanced inventory insights and consumption tracking.',  tier: 'pro' },
+  unit_economics:      { title: 'Unit Cost Intelligence', description: 'See your real cost per unit, and catch missing expense inputs before they skew the number.', tier: 'pro' },
   multi_user:          { title: 'Team Management',        description: 'Invite team members and manage permissions.',           tier: 'pro' },
   cross_location_dashboard: { title: 'Cross-Location Dashboard', description: 'View all locations from one command center.', tier: 'x' },
   custom_report_builder:    { title: 'Custom Reports',   description: 'Build and schedule custom reports.',                    tier: 'x' },

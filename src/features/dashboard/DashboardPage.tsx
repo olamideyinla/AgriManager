@@ -505,7 +505,7 @@ export default function DashboardPage() {
               </Panel>
 
               {/* Unit cost per production unit */}
-              <FeatureGate feature="unit_economics">
+              <FeatureGate feature="unit_economics" softLock>
                 <Panel title="Unit Cost" desc="Cost per unit, based on expenses logged against each production unit.">
                   <UnitCostCard enterprises={data.items.map(i => i.enterprise)} />
                 </Panel>
