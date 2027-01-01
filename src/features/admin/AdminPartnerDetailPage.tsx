@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, RefreshCw, CheckCircle, DollarSign, Save, Loader2, Star, Link2 } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
+import { CURRENCY_MAP } from '../../core/config/currencies'
 import type { PartnerCommission, PartnerPayout, PartnerReferral, ReferralStatus, PartnerStatus } from '../../shared/types/partner'
 
 interface PartnerRow {
@@ -39,9 +40,15 @@ const REFERRAL_STATUS_COLORS: Record<ReferralStatus, string> = {
   churned:   'bg-red-100 text-red-700',
 }
 
+// Paystack always settles in NGN regardless of the partner's or referred org's
+// displayed local currency (see the earlier currency-charging fix), so the
+// NG price is the real amount an admin should expect here. Read live from
+// CURRENCY_MAP rather than a second hardcoded number — the last hardcoded
+// copy of this went stale after a price increase and silently halved
+// commissions for months.
 const PLAN_TYPES: { value: string; label: string; defaultAmount: number }[] = [
-  { value: 'pro_monthly', label: 'Pro Monthly',  defaultAmount: 15000  },
-  { value: 'pro_annual',  label: 'Pro Annual',   defaultAmount: 120000 },
+  { value: 'pro_monthly', label: 'Pro Monthly', defaultAmount: CURRENCY_MAP.NG.pro.monthly },
+  { value: 'pro_annual',  label: 'Pro Annual',  defaultAmount: CURRENCY_MAP.NG.pro.annual },
 ]
 
 function fmt(iso: string) {

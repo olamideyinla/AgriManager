@@ -194,7 +194,6 @@ Deno.serve(async (req: Request) => {
       try {
         const planType = period === 'annual' ? 'pro_annual' : 'pro_monthly'
         const paidAmount = txn.amount / 100 // Paystack amounts are in minor units
-        const commissionAmount = Math.round(paidAmount * 0.20 * 100) / 100
         const periodKey = now.toISOString().slice(0, 7) // 'YYYY-MM'
 
         const { data: referrals } = await admin
@@ -204,6 +203,9 @@ Deno.serve(async (req: Request) => {
 
         for (const referral of referrals ?? []) {
           const commissionType = referral.status === 'signup' ? 'initial' : 'renewal'
+          // 20% on the first qualifying subscription, 10% on every renewal thereafter.
+          const rate = commissionType === 'initial' ? 0.20 : 0.10
+          const commissionAmount = Math.round(paidAmount * rate * 100) / 100
           if (referral.status === 'signup') {
             await admin
               .from('user_referrals')
@@ -225,7 +227,7 @@ Deno.serve(async (req: Request) => {
                 period: periodKey,
                 commission_type: commissionType,
                 amount: commissionAmount,
-                rate: 0.20,
+                rate,
                 status: 'pending',
               },
               { onConflict: 'referral_id,period', ignoreDuplicates: true },
