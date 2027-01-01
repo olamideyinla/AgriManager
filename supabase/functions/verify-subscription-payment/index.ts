@@ -185,6 +185,61 @@ Deno.serve(async (req: Request) => {
     if (upsertErr) throw upsertErr
     console.log(`[verify-subscription-payment:${requestId}] activated ${plan}/${period} for org ${appUser.organization_id}`)
 
+    // Farmer referral program (migration 060): this is the one real, verified
+    // payment event in the whole app — the only correct place to convert a
+    // pending referral and create its commission. 'x' tier has no referral
+    // plan_type to record against (see user_referrals' check constraint, which
+    // mirrors the Partner program's pro-only PlanType) so only 'pro' qualifies.
+    if (plan === 'pro') {
+      try {
+        const planType = period === 'annual' ? 'pro_annual' : 'pro_monthly'
+        const paidAmount = txn.amount / 100 // Paystack amounts are in minor units
+        const commissionAmount = Math.round(paidAmount * 0.20 * 100) / 100
+        const periodKey = now.toISOString().slice(0, 7) // 'YYYY-MM'
+
+        const { data: referrals } = await admin
+          .from('user_referrals')
+          .select('id, status, referrer_user_id')
+          .eq('referred_org_id', appUser.organization_id)
+
+        for (const referral of referrals ?? []) {
+          const commissionType = referral.status === 'signup' ? 'initial' : 'renewal'
+          if (referral.status === 'signup') {
+            await admin
+              .from('user_referrals')
+              .update({
+                status: 'converted',
+                plan_type: planType,
+                subscription_amount: paidAmount,
+                converted_at: now.toISOString(),
+                updated_at: now.toISOString(),
+              })
+              .eq('id', referral.id)
+          }
+          await admin
+            .from('user_referral_commissions')
+            .upsert(
+              {
+                referrer_user_id: referral.referrer_user_id,
+                referral_id: referral.id,
+                period: periodKey,
+                commission_type: commissionType,
+                amount: commissionAmount,
+                rate: 0.20,
+                status: 'pending',
+              },
+              { onConflict: 'referral_id,period', ignoreDuplicates: true },
+            )
+        }
+        if (referrals?.length) {
+          console.log(`[verify-subscription-payment:${requestId}] processed ${referrals.length} referral commission(s) for org ${appUser.organization_id}`)
+        }
+      } catch (referralErr) {
+        // Never let referral bookkeeping block a real, already-verified payment.
+        console.error(`[verify-subscription-payment:${requestId}] referral commission error (non-fatal):`, referralErr)
+      }
+    }
+
     return new Response(
       JSON.stringify({ ok: true, tier: plan, expiresAt: expiresAt.toISOString() }),
       withCors({ status: 200, headers: { 'Content-Type': 'application/json' } }),

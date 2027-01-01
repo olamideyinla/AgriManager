@@ -22,6 +22,7 @@ const STATIC_MARKETING = new Set([
   '/faq',
   '/partners',
   '/partners/apply',
+  '/why-agrimanagerx',
   '/privacy',
   '/terms',
   '/farm-calculators',

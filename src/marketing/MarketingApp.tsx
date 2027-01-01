@@ -34,6 +34,7 @@ import BlogCategoryPage from '../features/blog/CategoryPage'
 import ArticlePage from '../features/blog/ArticlePage'
 import LandingPartnersPage from '../features/partners/LandingPartnersPage'
 import PartnerApplyPage from '../features/partners/PartnerApplyPage'
+import WhyAgriManagerXPage from '../features/landing/WhyAgriManagerXPage'
 
 export default function MarketingApp() {
   return (
@@ -54,6 +55,7 @@ export default function MarketingApp() {
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/partners" element={<LandingPartnersPage />} />
           <Route path="/partners/apply" element={<PartnerApplyPage />} />
+          <Route path="/why-agrimanagerx" element={<WhyAgriManagerXPage />} />
 
           {SEO_PAGES.map((p) => (
             <Route key={p.slug} path={`/${p.slug}`} element={<SeoLandingPage slug={p.slug} />} />

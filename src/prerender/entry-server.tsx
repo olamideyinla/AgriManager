@@ -7,6 +7,7 @@ import PrivacyPage from '../features/landing/PrivacyPage'
 import TermsPage from '../features/landing/TermsPage'
 import ContactPage from '../features/landing/ContactPage'
 import FeaturesPage from '../features/landing/FeaturesPage'
+import WhyAgriManagerXPage from '../features/landing/WhyAgriManagerXPage'
 import SolutionPage from '../features/landing/SolutionPage'
 import AboutPage from '../features/landing/AboutPage'
 import PricingPage from '../features/landing/PricingPage'
@@ -36,6 +37,7 @@ const PAGES: Record<string, { pattern: string; Component: ComponentType }> = {
   '/terms':                { pattern: '/terms',            Component: TermsPage },
   '/contact':              { pattern: '/contact',          Component: ContactPage },
   '/features':             { pattern: '/features',         Component: FeaturesPage },
+  '/why-agrimanagerx':     { pattern: '/why-agrimanagerx', Component: WhyAgriManagerXPage },
   '/how-it-works':         { pattern: '/how-it-works',     Component: HowItWorksPage },
   '/about':                { pattern: '/about',            Component: AboutPage },
   '/pricing':              { pattern: '/pricing',          Component: PricingPage },

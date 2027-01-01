@@ -13,7 +13,7 @@ export function FeaturesSection() {
           <h2 className="font-display text-3xl sm:text-4xl text-gray-900 mb-4">
             Everything Your Farm Needs
           </h2>
-          <p className="text-gray-500 text-lg font-body">Six powerful modules, one simple platform.</p>
+          <p className="text-gray-500 text-lg font-body">Every tool your farm needs, one simple platform.</p>
         </div>
 
         <div ref={ref} className="reveal grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -14,6 +14,7 @@ import { ARTICLES, nonEmptyCategories } from '../features/blog/content'
 const AdminContactsPage           = lazy(() => import('../features/admin/AdminContactsPage'))
 const AdminUsersPage              = lazy(() => import('../features/admin/AdminUsersPage'))
 const AdminPartnersPage           = lazy(() => import('../features/admin/AdminPartnersPage'))
+const AdminUserReferralsPage      = lazy(() => import('../features/admin/AdminUserReferralsPage'))
 const AdminPartnerDetailPage      = lazy(() => import('../features/admin/AdminPartnerDetailPage'))
 const AdminPartnerPerformancePage = lazy(() => import('../features/admin/AdminPartnerPerformancePage'))
 
@@ -34,6 +35,7 @@ const PrivacyPage  = lazy(() => import('../features/landing/PrivacyPage'))
 const TermsPage    = lazy(() => import('../features/landing/TermsPage'))
 const ContactPage  = lazy(() => import('../features/landing/ContactPage'))
 const FeaturesPage = lazy(() => import('../features/landing/FeaturesPage'))
+const WhyAgriManagerXPage = lazy(() => import('../features/landing/WhyAgriManagerXPage'))
 const HowItWorksPage = lazy(() => import('../features/landing/home/HowItWorksPage'))
 const SolutionPage = lazy(() => import('../features/landing/SolutionPage'))
 const AboutPage    = lazy(() => import('../features/landing/AboutPage'))
@@ -126,6 +128,7 @@ const ProtocolManagement   = lazy(() => import('../features/health/ProtocolManag
 // Profile settings
 const ProfilePage              = lazy(() => import('../features/settings/ProfilePage'))
 const FarmLocationsPage        = lazy(() => import('../features/settings/FarmLocationsPage'))
+const ReferralsPage            = lazy(() => import('../features/settings/ReferralsPage'))
 
 // Subscription pages
 const SubscriptionPage         = lazy(() => import('../features/settings/SubscriptionPage'))
@@ -227,6 +230,7 @@ export function AppRoutes() {
           <Route path="/admin/partners"           element={<AdminRoute><AdminPartnersPage /></AdminRoute>} />
           <Route path="/admin/partners/:id"       element={<AdminRoute><AdminPartnerDetailPage /></AdminRoute>} />
           <Route path="/admin/performance"        element={<AdminRoute><AdminPartnerPerformancePage /></AdminRoute>} />
+          <Route path="/admin/user-referrals"     element={<AdminRoute><AdminUserReferralsPage /></AdminRoute>} />
 
           {/* Landing & public pages */}
           <Route path="/" element={<GuestRoute><HomePage /></GuestRoute>} />
@@ -234,6 +238,7 @@ export function AppRoutes() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/why-agrimanagerx" element={<WhyAgriManagerXPage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/solutions/:slug" element={<SolutionPage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -383,6 +388,7 @@ export function AppRoutes() {
           {/* Profile — outside shell */}
           <Route path="/settings/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
           <Route path="/settings/farms" element={<ProtectedRoute allowedRoles={['owner', 'manager']}><FarmLocationsPage /></ProtectedRoute>} />
+          <Route path="/settings/referrals" element={<ProtectedRoute><ReferralsPage /></ProtectedRoute>} />
 
           {/* Subscription — outside shell */}
           <Route path="/settings/subscription"         element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />

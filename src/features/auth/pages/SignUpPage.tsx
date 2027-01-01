@@ -157,6 +157,20 @@ export default function SignUpPage() {
         } catch { /* non-fatal — never block signup */ }
         localStorage.removeItem('agri-ref-code')
       }
+
+      // Record an ordinary-farmer referral if an invite code was captured
+      // (see /why-agrimanagerx) — kept separate from the Partner code above.
+      const userRefCode = localStorage.getItem('agri-user-ref-code')
+      if (userRefCode) {
+        try {
+          await supabase.rpc('record_user_referral', {
+            ref_code:  userRefCode,
+            org_id:    state.appUser.organizationId,
+            ref_email: step1Data?.email ?? '',
+          })
+        } catch { /* non-fatal — never block signup */ }
+        localStorage.removeItem('agri-user-ref-code')
+      }
     }
 
     // If authenticated and came from a paid plan CTA, go to subscription page

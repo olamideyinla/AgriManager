@@ -8,7 +8,7 @@ import { useSubscriptionStore } from '../../stores/subscription-store'
 import { tierHasFeature } from '../../core/config/tiers'
 import { useUIStore } from '../../stores/ui-store'
 import type { Theme, FontSize } from '../../stores/ui-store'
-import { Bell, BarChart2, Building2, LogOut, ChevronRight, RefreshCw, Users, ClipboardList, BrainCircuit, Database, Stethoscope, Users2, BellRing, CreditCard, FileText, Banknote, Settings, UserCircle, ShoppingCart, ImageIcon, Wrench, MapPin, Package } from 'lucide-react'
+import { Bell, BarChart2, Building2, LogOut, ChevronRight, RefreshCw, Users, ClipboardList, BrainCircuit, Database, Stethoscope, Users2, BellRing, CreditCard, FileText, Banknote, Settings, UserCircle, ShoppingCart, ImageIcon, Wrench, MapPin, Package, Gift } from 'lucide-react'
 import { PermissionGate } from '../../shared/components/PermissionGate'
 import { db } from '../../core/database/db'
 import type { UserRole } from '../../shared/types'
@@ -119,6 +119,7 @@ export default function MorePage() {
     { icon: UserCircle,    label: 'Profile',          to: '/settings/profile',           permission: null },
     { icon: MapPin,        label: 'Farm Locations',   to: '/settings/farms',             permission: 'farms:manage' as const },
     { icon: CreditCard,    label: 'Subscription',    to: '/settings/subscription',     permission: null },
+    { icon: Gift,          label: 'Refer & Earn',    to: '/settings/referrals',        permission: null },
     { icon: FileText,      label: 'Invoicing',       to: '/invoicing',                 permission: 'financial:read' as const },
     { icon: Banknote,      label: 'Payroll',          to: '/payroll',                   permission: 'financial:read' as const },
     { icon: Settings,      label: 'Payroll Settings', to: '/payroll/settings',          permission: 'financial:read' as const },

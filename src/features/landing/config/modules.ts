@@ -1,5 +1,8 @@
 import type { LucideIcon } from 'lucide-react'
-import { Beef, Sprout, Tractor, Package, BarChart3, Smartphone } from 'lucide-react'
+import {
+  Beef, Sprout, Tractor, Package, BarChart3, Smartphone,
+  Wallet, ShoppingCart, Syringe, ListChecks, Receipt, Calculator,
+} from 'lucide-react'
 
 export type FeatureModule = {
   slug: string
@@ -128,5 +131,119 @@ export const FEATURE_MODULES: FeatureModule[] = [
     ],
     outcome:
       'Records get made where the work happens — not remembered (badly) at the end of the day. Your data is complete because entering it is finally easy.',
+  },
+  {
+    slug: 'payroll',
+    icon: Wallet,
+    emoji: '💰',
+    title: 'Payroll',
+    tagline: 'Pay your team right. Every time, on time.',
+    description:
+      'Country-aware salary and statutory calculations for your workers — no spreadsheet, no guesswork, no missed deduction.',
+    keyFeatures: [
+      'Country-specific tax & statutory deductions (PAYE, pension, NHF, NHIS)',
+      'Flexible salary structures — basic, housing, transport, and custom allowances',
+      'Automatic payslip calculation with tax reliefs (rent, life insurance, pension)',
+      'Custom deductions for loans or salary advances, with running balances',
+      'One-click monthly pay runs: calculate, approve, then mark as paid',
+      'Full payslip history per worker, linked straight to your financial records',
+    ],
+    outcome:
+      'You run payroll in minutes, not a Sunday evening — with a clear, checkable breakdown for every worker, every month.',
+  },
+  {
+    slug: 'procurement',
+    icon: ShoppingCart,
+    emoji: '🛒',
+    title: 'Procurement',
+    tagline: 'Every order. Every supplier. Every delivery — tracked.',
+    description:
+      'Raise a purchase order, track it to delivery, and watch your inventory and books update themselves — no more guessing what was ordered or paid for.',
+    keyFeatures: [
+      'Purchase orders with multiple line items and supplier selection',
+      'Draft → ordered → received status, with partial deliveries supported',
+      'Receiving stock automatically updates inventory and books the expense',
+      'Supplier history tied to your contacts list',
+      'One-tap "Reorder" straight from a low-stock alert',
+      'Full order history with expected vs. actual delivery dates',
+    ],
+    outcome:
+      'Every input you buy is tied to an order, a supplier, and a delivery — so your stock and your cash always reconcile.',
+  },
+  {
+    slug: 'health',
+    icon: Syringe,
+    emoji: '💉',
+    title: 'Health Records & Reminders',
+    tagline: 'Never miss a vaccination. Never sell during withdrawal.',
+    description:
+      'Vaccination and treatment schedules that build themselves from the moment you add a production unit — plus medication withdrawal tracking so you never sell too soon.',
+    keyFeatures: [
+      'Auto-generated vaccination/treatment schedules per enterprise type',
+      'Due-today, overdue, and upcoming event tracking with one-tap completion',
+      'Customizable protocol library you can adapt or reset to defaults',
+      'Medication withdrawal-period countdowns for meat, eggs, and milk',
+      'Full event history — product, dosage, route, batch, who completed it',
+    ],
+    outcome:
+      'No animal slips through a vaccination window, and nothing gets sold before it clears its withdrawal period.',
+  },
+  {
+    slug: 'task-management',
+    icon: ListChecks,
+    emoji: '✅',
+    title: 'Task Management',
+    tagline: "Know what your team did today. Without asking.",
+    description:
+      'Recurring task templates turn into a simple daily checklist for every worker — and a live completion view for whoever supervises them.',
+    keyFeatures: [
+      'Recurring task templates by category, time of day, priority, and frequency',
+      'Simple one-task-at-a-time checklist for workers, with streaks',
+      "Snooze/remind-later flow so nothing is nagged — or forgotten",
+      'Supervisor dashboard: live completion %, overdue counts, weekly view',
+      'One-tap WhatsApp nudge listing a worker\'s outstanding tasks',
+      'Configurable reminder schedule — times, work days, daily nudge limit',
+    ],
+    outcome:
+      "You always know who did what today, and this week — without chasing anyone for an update.",
+  },
+  {
+    slug: 'invoicing',
+    icon: Receipt,
+    emoji: '🧾',
+    title: 'Invoicing',
+    tagline: 'Bill it. Get paid. Chase what\'s owed.',
+    description:
+      'Professional invoices and receipts, partial or full payment tracking, and an aging report that shows exactly who still owes you.',
+    keyFeatures: [
+      'Multi-line invoices with tax and discounts (flat or percentage)',
+      'Link invoices to a contact or a specific production batch/field',
+      'Record partial or full payments — cash, bank, mobile money, cheque',
+      'Download as PDF or share straight to WhatsApp',
+      'Separate receipts flow for simple point-of-sale-style sales',
+      'Accounts receivable aging (30/60/90+ days) to chase overdue credit',
+    ],
+    outcome:
+      'You get paid what you\'re owed, on time — every invoice, receipt, and partial payment tracked automatically against your books.',
+  },
+  {
+    slug: 'decision-tools',
+    icon: Calculator,
+    emoji: '🧮',
+    title: 'Decision Tools',
+    tagline: 'Sell, wait, replace, or restart — know the numbers first.',
+    description:
+      'A set of calculators that turn your own farm data into a straight answer for the decisions that actually move profit.',
+    keyFeatures: [
+      '"Sell now vs. wait" calculator with the exact financial difference',
+      'Optimal flock-replacement timing (layer depletion analysis)',
+      'Batch planning — projected feed cost, revenue, and ROI before you commit',
+      'Breed-standard benchmarking with a visual performance comparison',
+      'Live break-even price, calculated from your own data',
+      'Feed-cost-as-%-of-expenses tracker with recommendations',
+      'Market price tracker to compare trends over time',
+    ],
+    outcome:
+      'Every sell/hold/replace/restart decision is backed by your own numbers — not a guess.',
   },
 ]
