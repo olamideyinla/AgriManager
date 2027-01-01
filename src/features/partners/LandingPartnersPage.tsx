@@ -93,6 +93,10 @@ export default function LandingPartnersPage() {
             </button>
           </div>
           <p className="text-xs text-primary-300 mt-4">No upfront cost · No monthly fees · Approved in 3 business days</p>
+          <p className="text-xs text-primary-300 mt-2">
+            Already using AgriManagerX and just want to tell a friend?{' '}
+            <a href="/why-agrimanagerx" className="underline hover:text-white">See why farmers love it →</a>
+          </p>
         </div>
       </section>
 
@@ -260,7 +264,7 @@ export default function LandingPartnersPage() {
             </button>
           </div>
           <p className="text-xs text-primary-300 mt-6">
-            Questions? Email <a href="mailto:partners@agrimanagerx.com" className="underline">partners@agrimanagerx.com</a>
+            Questions? Email <a href="mailto:support@agrimanagerx.com" className="underline">support@agrimanagerx.com</a>
           </p>
         </div>
       </section>

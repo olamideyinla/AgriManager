@@ -66,8 +66,8 @@ function RejectedScreen({ status, onSignOut }: { status: string; onSignOut: () =
         </h1>
         <p className="text-gray-500 text-sm leading-relaxed mb-6">
           {status === 'suspended'
-            ? 'Your partner account has been suspended. Please contact us at partners@agrimanagerx.com to resolve this.'
-            : 'Your application was not approved at this time. Please contact us at partners@agrimanagerx.com if you have questions or would like to reapply.'}
+            ? 'Your partner account has been suspended. Please contact us at support@agrimanagerx.com to resolve this.'
+            : 'Your application was not approved at this time. Please contact us at support@agrimanagerx.com if you have questions or would like to reapply.'}
         </p>
         <button
           onClick={() => navigate('/contact')}

@@ -99,6 +99,10 @@ export default function FeaturesPage() {
               Talk to Sales
             </button>
           </div>
+          <p className="text-sm text-primary-200 mt-6">
+            Know a farmer who'd love this?{' '}
+            <a href="/why-agrimanagerx" className="underline font-semibold hover:text-white">See why farmers are switching →</a>
+          </p>
         </div>
       </section>
     </LandingLayout>

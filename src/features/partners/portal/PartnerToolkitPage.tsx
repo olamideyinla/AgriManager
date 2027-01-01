@@ -158,8 +158,8 @@ export default function PartnerToolkitPage() {
         <p className="font-semibold text-amber-800 mb-1">Need help?</p>
         <p className="text-amber-700 text-xs">
           Email us at{' '}
-          <a href="mailto:partners@agrimanagerx.com" className="underline font-medium">
-            partners@agrimanagerx.com
+          <a href="mailto:support@agrimanagerx.com" className="underline font-medium">
+            support@agrimanagerx.com
           </a>{' '}
           or WhatsApp the partner support group for questions, updates, and sharing what works.
         </p>
