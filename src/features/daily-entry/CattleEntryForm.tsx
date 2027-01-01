@@ -28,6 +28,8 @@ interface FormValues {
   births: number
   healthNotes: string
   notes: string
+  bodyWeightSampleAvg: string
+  bodyWeightSampleSize: string
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -53,6 +55,8 @@ export function CattleEntryForm({ enterprise, date, onSaveSuccess }: EntryFormPr
       births: 0,
       healthNotes: '',
       notes: '',
+      bodyWeightSampleAvg: '',
+      bodyWeightSampleSize: '',
     },
   })
   const { register, handleSubmit, watch, setValue, getValues, reset } = form
@@ -97,6 +101,8 @@ export function CattleEntryForm({ enterprise, date, onSaveSuccess }: EntryFormPr
         births:           existingRecord.births ?? 0,
         healthNotes:      existingRecord.healthNotes ?? '',
         notes:            existingRecord.notes ?? '',
+        bodyWeightSampleAvg:  String(existingRecord.bodyWeightSampleAvg ?? ''),
+        bodyWeightSampleSize: String(existingRecord.bodyWeightSampleSize ?? ''),
       })
     } else {
       const draft = getDraft()
@@ -144,6 +150,8 @@ export function CattleEntryForm({ enterprise, date, onSaveSuccess }: EntryFormPr
         births:               values.births || undefined,
         healthNotes:          values.healthNotes || undefined,
         notes:                values.notes || undefined,
+        bodyWeightSampleAvg:  !isDairy ? (parseFloat(values.bodyWeightSampleAvg) || undefined) : undefined,
+        bodyWeightSampleSize: !isDairy ? (parseInt(values.bodyWeightSampleSize) || undefined) : undefined,
         syncStatus:           'pending',
         createdAt:            existingRecord?.createdAt ?? now,
         updatedAt:            now,
@@ -251,6 +259,28 @@ export function CattleEntryForm({ enterprise, date, onSaveSuccess }: EntryFormPr
           <input {...register('feedType')} placeholder="e.g. Silage, Hay, Concentrate" className="input-base" />
         </div>
       </div>
+
+      {/* Weight sample (beef only — feeds the cost-per-kg unit economics figure) */}
+      {!isDairy && (
+        <SectionCollapsible title="Weight Sample">
+          <div className="grid grid-cols-2 gap-3">
+            <NumberInput
+              label="Avg weight"
+              unit="kg"
+              isDecimal
+              value={watch('bodyWeightSampleAvg')}
+              onChange={(v) => setValue('bodyWeightSampleAvg', v)}
+              min="0"
+            />
+            <NumberInput
+              label="Sample size"
+              value={watch('bodyWeightSampleSize')}
+              onChange={(v) => setValue('bodyWeightSampleSize', v)}
+              min="0"
+            />
+          </div>
+        </SectionCollapsible>
+      )}
 
       {/* Herd events */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-3">

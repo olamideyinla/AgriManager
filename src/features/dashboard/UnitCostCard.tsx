@@ -31,22 +31,24 @@ const EXPECTED_CATEGORIES: Partial<Record<EnterpriseType, { category: FinancialC
 // dash, it's just less precise until there's enough production data.
 const HEAD_LABEL: Partial<Record<EnterpriseType, string>> = {
   layers: '/ bird (est.)', broilers: '/ bird (est.)',
-  cattle_dairy: '/ head (est.)', cattle_beef: '/ head',
+  cattle_dairy: '/ head (est.)', cattle_beef: '/ head (est.)',
   fish: '/ fish (est.)',
   pigs_breeding: '/ pig', pigs_growfinish: '/ pig',
   rabbit: '/ rabbit', custom_animal: '/ animal',
 }
 
-// Every enterprise type gets a real figure here — layers/broilers/cattle_dairy/
-// fish/crops prefer the specialized per-output-unit metric useUnitEconomics
-// computes (needs a weight sample / harvest record to exist); until then, and
-// for types with no such metric at all (beef cattle, pigs, rabbits, custom
-// animals), this falls back to cost-per-head so the card never goes blank.
+// Every enterprise type gets a real figure here — layers/broilers/beef cattle/
+// dairy cattle/fish/crops prefer the specialized per-output-unit metric
+// useUnitEconomics computes (needs a weight sample / harvest record to
+// exist); until then, and for types with no such metric at all (pigs,
+// rabbits, custom animals), this falls back to cost-per-head so the card
+// never goes blank.
 function primaryUnitCost(type: EnterpriseType, econ: UnitEconomics): { value: number | undefined; unitLabel: string } {
   const fallback = { value: econ.costPerBird, unitLabel: HEAD_LABEL[type] ?? '/ head' }
   switch (type) {
     case 'layers':         return econ.costPerEgg != null ? { value: econ.costPerEgg, unitLabel: '/ egg' } : fallback
     case 'broilers':       return econ.costPerKgMeat != null ? { value: econ.costPerKgMeat, unitLabel: '/ kg' } : fallback
+    case 'cattle_beef':    return econ.costPerKgMeat != null ? { value: econ.costPerKgMeat, unitLabel: '/ kg' } : fallback
     case 'cattle_dairy':   return econ.costPerLiterMilk != null ? { value: econ.costPerLiterMilk, unitLabel: '/ liter' } : fallback
     case 'fish':           return econ.costPerKgFish != null ? { value: econ.costPerKgFish, unitLabel: '/ kg (est.)' } : fallback
     case 'crop_annual':

@@ -20,7 +20,7 @@ export interface UnitEconomics {
   costPerTray?: number          // layers: costPerEgg * 30
   breakEvenEggPrice?: number    // layers: totalExpenses / totalEggs
   costPerBird?: number          // poultry: totalExpenses / initialStockCount
-  costPerKgMeat?: number        // broilers: totalExpenses / (currentStock * avgWeight)
+  costPerKgMeat?: number        // broilers/cattle_beef: totalExpenses / (currentStock * avgWeight)
   costPerLiterMilk?: number     // cattle_dairy: totalExpenses / totalMilkLiters
   costPerKgFish?: number        // fish: totalExpenses / estimatedBiomassKg
   costPerKgHarvest?: number     // crops: totalExpenses / totalHarvestKg
@@ -173,9 +173,18 @@ export function useUnitEconomics(
     }
 
     if ((t === 'cattle_beef') && cattleRecords) {
+      const totalFeedKg = cattleRecords.reduce((s, r) => s + (r.feedConsumedKg ?? 0), 0)
+      const withWeight  = cattleRecords.filter(r => r.bodyWeightSampleAvg != null && r.bodyWeightSampleAvg! > 0)
+      const latestWeight = withWeight.length > 0
+        ? withWeight.sort((a, b) => b.date.localeCompare(a.date))[0].bodyWeightSampleAvg!
+        : null
+      const currentStock = enterprise.currentStockCount
+      const biomassKg = latestWeight != null && currentStock > 0 ? currentStock * latestWeight : null
       return {
         ...base,
         costPerBird: totalExpenses / Math.max(enterprise.initialStockCount, 1),
+        costPerKgMeat: biomassKg != null && biomassKg > 0 ? totalExpenses / biomassKg : undefined,
+        feedKgPerOutputUnit: biomassKg != null && biomassKg > 0 && totalFeedKg > 0 ? totalFeedKg / biomassKg : undefined,
       }
     }
 

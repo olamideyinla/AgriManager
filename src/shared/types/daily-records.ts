@@ -44,6 +44,8 @@ export interface CattleDailyRecord extends BaseDailyRecord {
   deaths?: number
   births?: number
   healthNotes?: string
+  bodyWeightSampleAvg?: number
+  bodyWeightSampleSize?: number
 }
 
 export interface FishDailyRecord extends BaseDailyRecord {
