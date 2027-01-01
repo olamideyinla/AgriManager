@@ -105,6 +105,13 @@ const ROUTES = [
       'Answers to common questions about AgriManagerX farm management software — supported farming types, offline use, pricing, data ownership, teams, and getting started.',
   },
   {
+    path: '/why-agrimanagerx',
+    out: 'dist/why-agrimanagerx/index.html',
+    title: 'Why AgriManagerX',
+    description:
+      'See why farmers are switching from notebooks and spreadsheets to AgriManagerX — free to start, works offline, built for real farms.',
+  },
+  {
     path: '/partners',
     out: 'dist/partners/index.html',
     title: 'Become a Partner — AgriManagerX',
