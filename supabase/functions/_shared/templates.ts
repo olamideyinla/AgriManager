@@ -43,27 +43,27 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
     subheading: 'Your farm, finally in one place',
     heading: `Hi ${escapeHtml(vars.name ?? 'there')},`,
     bodyHtml: `
-      <p>Welcome to AgriManagerX! Your farm is set up and ready — here's how to get the most out of it in your first week:</p>
+      <p>Welcome to AgriManagerX! Your farm is set up and ready. Here's how to get the most out of it in your first week:</p>
       <ul style="margin:0 0 0 1.1em;padding:0">
-        <li style="margin-bottom:8px">Record daily production each morning — eggs, feed, mortality, whatever applies to your enterprises.</li>
+        <li style="margin-bottom:8px">Record daily production each morning: eggs, feed, mortality, whatever applies to your enterprises.</li>
         <li style="margin-bottom:8px">Add your team so workers can enter their own data from their phones.</li>
         <li style="margin-bottom:8px">Check your Dashboard for real-time cost-per-unit and profit numbers as records come in.</li>
       </ul>
-      <p>AgriManagerX works fully offline — everything syncs automatically once you're back online, so don't worry about spotty signal in the field.</p>
+      <p>AgriManagerX works fully offline. Everything syncs automatically once you're back online, so don't worry about spotty signal in the field.</p>
       <p><strong>Everything you can do in AgriManagerX:</strong></p>
       <ul style="margin:0 0 0 1.1em;padding:0">
-        <li style="margin-bottom:8px">Livestock & crop tracking — health, feed, growth, and per-batch cost, for every flock or field.</li>
-        <li style="margin-bottom:8px">Inventory — real-time stock levels with low-stock alerts, so you never run out or over-order.</li>
-        <li style="margin-bottom:8px">Health records & reminders — vaccination and treatment schedules that build themselves, plus medication withdrawal tracking.</li>
-        <li style="margin-bottom:8px">Task management — daily checklists for workers and a live completion view for supervisors.</li>
-        <li style="margin-bottom:8px">Invoicing & receipts — bill customers, record payments, and chase what's owed with an aging report.</li>
-        <li style="margin-bottom:8px">Procurement — purchase orders that update your inventory and books the moment stock arrives.</li>
-        <li style="margin-bottom:8px">Payroll — country-aware statutory deductions and one-click monthly pay runs.</li>
-        <li style="margin-bottom:8px">Machinery & equipment — service schedules, fuel logs, and true running cost per machine.</li>
-        <li style="margin-bottom:8px">Reports & decision tools — live dashboards, break-even pricing, and sell-or-wait calculators driven by your own numbers.</li>
+        <li style="margin-bottom:8px">Livestock & crop tracking: health, feed, growth, and per-batch cost, for every flock or field.</li>
+        <li style="margin-bottom:8px">Inventory: real-time stock levels with low-stock alerts, so you never run out or over-order.</li>
+        <li style="margin-bottom:8px">Health records & reminders: vaccination and treatment schedules that build themselves, plus medication withdrawal tracking.</li>
+        <li style="margin-bottom:8px">Task management: daily checklists for workers and a live completion view for supervisors.</li>
+        <li style="margin-bottom:8px">Invoicing & receipts: bill customers, record payments, and chase what's owed with an aging report.</li>
+        <li style="margin-bottom:8px">Procurement: purchase orders that update your inventory and books the moment stock arrives.</li>
+        <li style="margin-bottom:8px">Payroll: country-aware statutory deductions and one-click monthly pay runs.</li>
+        <li style="margin-bottom:8px">Machinery & equipment: service schedules, fuel logs, and true running cost per machine.</li>
+        <li style="margin-bottom:8px">Reports & decision tools: live dashboards, break-even pricing, and sell-or-wait calculators driven by your own numbers.</li>
       </ul>
-      <p><strong>Know a farmer who'd benefit from AgriManagerX?</strong> Share your referral link and earn a 20% commission whenever someone you invite upgrades to Pro — find your link under <strong>Refer & Earn</strong> in Settings.</p>
-      <p>Questions? Just reply to this email — a real person reads these.</p>
+      <p><strong>Know a farmer who'd benefit from AgriManagerX?</strong> Share your referral link and earn a 20% commission whenever someone you invite upgrades to Pro. Find your link under <strong>Refer & Earn</strong> in Settings.</p>
+      <p>Questions? Just reply to this email. A real person reads these.</p>
     `,
     ctaText: 'Open Your Dashboard',
     ctaUrl: `${APP_URL}/dashboard`,
