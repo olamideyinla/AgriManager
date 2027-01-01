@@ -48,6 +48,9 @@ export interface PartnerCommission {
   commissionType: 'initial' | 'renewal' | 'override'
   amount: number
   rate: number
+  currency: string
+  transactionReference?: string | null
+  subscriptionId?: string | null
   status: CommissionStatus
   paidAt?: string | null
   createdAt: string
@@ -59,6 +62,9 @@ export interface PartnerPayout {
   partnerId: string
   period: string
   totalAmount: number
+  currency: string
+  payoutCurrency?: string | null
+  exchangeRate?: number | null
   commissionIds: string[]
   status: PayoutStatus
   paymentReference?: string | null

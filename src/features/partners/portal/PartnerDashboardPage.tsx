@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Copy, Share2, CheckCircle, TrendingUp, Users, DollarSign, Award, Network } from 'lucide-react'
 import { usePartnerStore } from '../../../stores/partner-store'
 import { partnerSupabase } from '../../../core/config/supabase-partner'
+import { mapPartnerReferralRow } from '../lib/mappers'
 import type { PartnerReferral } from '../../../shared/types/partner'
 
 const BASE_URL = 'https://www.agrimanagerx.com'
@@ -104,7 +105,7 @@ export default function PartnerDashboardPage() {
           : Promise.resolve({ count: 0 }),
       ])
 
-      const refs = (refRes.data ?? []) as PartnerReferral[]
+      const refs = (refRes.data ?? []).map(mapPartnerReferralRow)
       setReferrals(refs)
 
       const activePro   = refs.filter(r => r.status === 'converted').length

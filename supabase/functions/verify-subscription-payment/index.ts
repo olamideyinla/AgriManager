@@ -169,7 +169,7 @@ Deno.serve(async (req: Request) => {
     if (period === 'annual') expiresAt.setFullYear(expiresAt.getFullYear() + 1)
     else expiresAt.setMonth(expiresAt.getMonth() + 1)
 
-    const { error: upsertErr } = await admin.from('subscriptions').upsert(
+    const { data: subRow, error: upsertErr } = await admin.from('subscriptions').upsert(
       {
         organization_id: appUser.organization_id,
         tier: plan,
@@ -181,7 +181,7 @@ Deno.serve(async (req: Request) => {
         updated_at: now.toISOString(),
       },
       { onConflict: 'organization_id' },
-    )
+    ).select('id').single()
     if (upsertErr) throw upsertErr
     console.log(`[verify-subscription-payment:${requestId}] activated ${plan}/${period} for org ${appUser.organization_id}`)
 
@@ -191,9 +191,10 @@ Deno.serve(async (req: Request) => {
     // plan_type to record against (see user_referrals' check constraint, which
     // mirrors the Partner program's pro-only PlanType) so only 'pro' qualifies.
     if (plan === 'pro') {
+      const planType = period === 'annual' ? 'pro_annual' : 'pro_monthly'
+      const paidAmount = txn.amount / 100 // Paystack amounts are in minor units
+
       try {
-        const planType = period === 'annual' ? 'pro_annual' : 'pro_monthly'
-        const paidAmount = txn.amount / 100 // Paystack amounts are in minor units
         const periodKey = now.toISOString().slice(0, 7) // 'YYYY-MM'
 
         const { data: referrals } = await admin
@@ -239,6 +240,62 @@ Deno.serve(async (req: Request) => {
       } catch (referralErr) {
         // Never let referral bookkeeping block a real, already-verified payment.
         console.error(`[verify-subscription-payment:${requestId}] referral commission error (non-fatal):`, referralErr)
+      }
+
+      // Partner program (migration 063): mirrors the user_referrals block
+      // above exactly — this was previously 100% manual (an admin had to
+      // click "mark converted" by hand), and no renewal commission had ever
+      // been created. ON CONFLICT (referral_id, period) DO NOTHING makes it
+      // safe to run alongside the existing admin-manual path.
+      try {
+        const periodKey = now.toISOString().slice(0, 7)
+
+        const { data: partnerReferrals } = await admin
+          .from('partner_referrals')
+          .select('id, status, partner_id')
+          .eq('referred_org_id', appUser.organization_id)
+
+        for (const referral of partnerReferrals ?? []) {
+          const commissionType = referral.status === 'signup' ? 'initial' : 'renewal'
+          const rate = commissionType === 'initial' ? 0.20 : 0.10
+          const commissionAmount = Math.round(paidAmount * rate * 100) / 100
+
+          if (referral.status === 'signup') {
+            await admin
+              .from('partner_referrals')
+              .update({
+                status: 'converted',
+                plan_type: planType,
+                subscription_amount: paidAmount,
+                converted_at: now.toISOString(),
+                updated_at: now.toISOString(),
+              })
+              .eq('id', referral.id)
+          }
+
+          await admin
+            .from('partner_commissions')
+            .upsert(
+              {
+                partner_id: referral.partner_id,
+                referral_id: referral.id,
+                period: periodKey,
+                commission_type: commissionType,
+                amount: commissionAmount,
+                rate,
+                currency: txn.currency ?? 'NGN',
+                transaction_reference: body.reference,
+                subscription_id: subRow?.id ?? null,
+                status: 'pending',
+              },
+              { onConflict: 'referral_id,period', ignoreDuplicates: true },
+            )
+        }
+        if (partnerReferrals?.length) {
+          console.log(`[verify-subscription-payment:${requestId}] processed ${partnerReferrals.length} partner commission(s) for org ${appUser.organization_id}`)
+        }
+      } catch (partnerErr) {
+        console.error(`[verify-subscription-payment:${requestId}] partner commission error (non-fatal):`, partnerErr)
       }
     }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { DollarSign, Loader2 } from 'lucide-react'
 import { usePartnerStore } from '../../../stores/partner-store'
 import { partnerSupabase } from '../../../core/config/supabase-partner'
+import { mapPartnerCommissionRow, mapPartnerPayoutRow } from '../lib/mappers'
 import type { PartnerCommission, PartnerPayout } from '../../../shared/types/partner'
 
 const MIN_PAYOUT = 20
@@ -27,8 +28,8 @@ export default function PartnerEarningsPage() {
       partnerSupabase.from('partner_commissions').select('*').eq('partner_id', partner.id).order('created_at', { ascending: false }),
       partnerSupabase.from('partner_payouts').select('*').eq('partner_id', partner.id).order('requested_at', { ascending: false }),
     ]).then(([cRes, pRes]) => {
-      setCommissions((cRes.data ?? []) as PartnerCommission[])
-      setPayouts((pRes.data ?? []) as PartnerPayout[])
+      setCommissions((cRes.data ?? []).map(mapPartnerCommissionRow))
+      setPayouts((pRes.data ?? []).map(mapPartnerPayoutRow))
       setLoading(false)
     })
   }, [partner])
@@ -147,7 +148,7 @@ export default function PartnerEarningsPage() {
                 <div key={c.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-800">
-                      ${c.amount.toFixed(2)}
+                      {c.currency} {c.amount.toFixed(2)}
                       <span className="text-xs font-normal text-gray-400 ml-1">({(c.rate * 100).toFixed(0)}%)</span>
                     </p>
                     <p className="text-xs text-gray-400">{c.period}</p>

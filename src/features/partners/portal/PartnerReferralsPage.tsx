@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Users } from 'lucide-react'
 import { usePartnerStore } from '../../../stores/partner-store'
 import { partnerSupabase } from '../../../core/config/supabase-partner'
+import { mapPartnerReferralRow } from '../lib/mappers'
 import type { PartnerReferral, ReferralStatus } from '../../../shared/types/partner'
 
 const STATUS_COLORS: Record<ReferralStatus, string> = {
@@ -38,7 +39,7 @@ export default function PartnerReferralsPage() {
       .eq('partner_id', partner.id)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
-        setReferrals((data ?? []) as PartnerReferral[])
+        setReferrals((data ?? []).map(mapPartnerReferralRow))
         setLoading(false)
       })
   }, [partner])

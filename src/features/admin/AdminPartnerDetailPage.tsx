@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, RefreshCw, CheckCircle, DollarSign, Save, Loader2, Star, Link2 } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { CURRENCY_MAP } from '../../core/config/currencies'
+import { mapPartnerReferralRow, mapPartnerCommissionRow, mapPartnerPayoutRow } from '../partners/lib/mappers'
 import type { PartnerCommission, PartnerPayout, PartnerReferral, ReferralStatus, PartnerStatus } from '../../shared/types/partner'
 
 interface PartnerRow {
@@ -89,9 +90,9 @@ export default function AdminPartnerDetailPage() {
         setPartner(row)
         setNotes(row.notes ?? '')
       }
-      setReferrals((rRes.data ?? []) as PartnerReferral[])
-      setCommissions((cRes.data ?? []) as PartnerCommission[])
-      setPayouts((payRes.data ?? []) as PartnerPayout[])
+      setReferrals((rRes.data ?? []).map(mapPartnerReferralRow))
+      setCommissions((cRes.data ?? []).map(mapPartnerCommissionRow))
+      setPayouts((payRes.data ?? []).map(mapPartnerPayoutRow))
       setLoading(false)
     })
   }, [id, refreshKey])
@@ -380,7 +381,7 @@ export default function AdminPartnerDetailPage() {
                   <div key={c.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-800">
-                        ${c.amount.toFixed(2)}
+                        {c.currency} {c.amount.toFixed(2)}
                         <span className="text-xs font-normal text-gray-400 ml-1">({(c.rate * 100).toFixed(0)}%)</span>
                       </p>
                       <p className="text-xs text-gray-400">{c.period} · {c.commissionType} · {fmt(c.createdAt)}</p>
