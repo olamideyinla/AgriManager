@@ -60,7 +60,8 @@ describe('DashboardPage', () => {
 
     renderDashboard()
     await waitFor(() => {
-      expect(screen.getByText(/Layer Batch Alpha/i)).toBeInTheDocument()
+      // Appears in both the Production Units list and the Unit Cost teaser card.
+      expect(screen.getAllByText(/Layer Batch Alpha/i).length).toBeGreaterThan(0)
     }, { timeout: 3000 })
   })
 

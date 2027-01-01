@@ -24,6 +24,11 @@ const EXPECTED_CATEGORIES: Partial<Record<EnterpriseType, { category: FinancialC
   crop_perennial:  [{ category: 'labor', label: 'labor' }],
 }
 
+// Every enterprise type gets a real figure here — layers/broilers/cattle_dairy/
+// fish/crops use the specialized per-output-unit metric useUnitEconomics
+// already computes; everything else (beef cattle, pigs, rabbits, custom
+// animals) falls back to cost-per-head, since there's no weight/yield
+// tracking for those types yet to divide by instead.
 function primaryUnitCost(type: EnterpriseType, econ: UnitEconomics): { value: number | undefined; unitLabel: string } {
   switch (type) {
     case 'layers':          return { value: econ.costPerEgg,      unitLabel: '/ egg' }
@@ -32,7 +37,12 @@ function primaryUnitCost(type: EnterpriseType, econ: UnitEconomics): { value: nu
     case 'fish':            return { value: econ.costPerKgFish,   unitLabel: '/ kg (est.)' }
     case 'crop_annual':
     case 'crop_perennial':  return { value: econ.costPerKgHarvest, unitLabel: '/ kg' }
-    default:                return { value: econ.costPerBird,     unitLabel: '/ unit' }
+    case 'cattle_beef':     return { value: econ.costPerBird,     unitLabel: '/ head' }
+    case 'pigs_breeding':
+    case 'pigs_growfinish': return { value: econ.costPerBird,     unitLabel: '/ pig' }
+    case 'rabbit':          return { value: econ.costPerBird,     unitLabel: '/ rabbit' }
+    case 'custom_animal':   return { value: econ.costPerBird,     unitLabel: '/ animal' }
+    default:                return { value: econ.costPerBird,     unitLabel: '/ head' }
   }
 }
 

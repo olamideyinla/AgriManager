@@ -34,9 +34,6 @@ interface PaystackV2Config {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-// Paystack natively supports these currency codes
-const PAYSTACK_SUPPORTED = new Set(['NGN', 'GHS', 'ZAR', 'USD', 'EUR', 'GBP', 'EGP', 'KES'])
-
 function loadPaystackScript(): Promise<void> {
   return new Promise((resolve, reject) => {
     if (window.PaystackPop) { resolve(); return }
@@ -91,13 +88,18 @@ export default function SubscriptionPaymentPage() {
     const country = getCountryFromPhone(appUser?.phone)
     return (country ? CURRENCY_MAP[country] : null) ?? CURRENCY_MAP['DEFAULT']!
   })()
-  const useLocalCurrency = PAYSTACK_SUPPORTED.has(localCurrency.code)
-  // What Paystack actually processes the charge in — local currency when it's
-  // one Paystack supports, USD otherwise. Deliberately NOT what's shown to the
-  // farmer (see displayCurrency below) — they should always see their own
-  // local currency/price, even on the USD-fallback path, since that's the
+  const isNigeria = localCurrency.code === 'NGN'
+  // What Paystack actually processes the charge in. Confirmed live that this
+  // merchant account reliably processes NGN only — USD and several of the
+  // "supported" currency codes we used to pass through directly (GHS/KES/
+  // ZAR/etc) surfaced "currency not supported" from Paystack in practice.
+  // Rather than guess which other codes this specific account accepts,
+  // always charge in NGN — Nigeria's own existing price table — and show
+  // that amount alongside the local/USD price so nothing is hidden.
+  // Deliberately NOT what's shown as the primary price (see displayCurrency
+  // below) — farmers should still see their own local currency/price, the
   // number they actually budgeted for.
-  const chargeCurrency = useLocalCurrency ? localCurrency : CURRENCY_MAP['DEFAULT']!
+  const chargeCurrency = CURRENCY_MAP['NG']!
   const displayCurrency = localCurrency
 
   const chargePriceNum =
@@ -118,6 +120,7 @@ export default function SubscriptionPaymentPage() {
   const priceNum    = chargePriceNum * discountMultiplier // basis for the actual Paystack amount
   const price       = formatPrice(displayFullPriceNum * discountMultiplier, displayCurrency)
   const fullPrice   = formatPrice(displayFullPriceNum, displayCurrency)
+  const chargeAmount = formatPrice(priceNum, chargeCurrency) // what Paystack will actually charge, shown alongside the price above
   const periodLabel = plan === 'x' ? 'per year' : period === 'annual' ? 'per year' : 'per month'
   const isAnnual    = plan === 'x' || period === 'annual'
 
@@ -283,9 +286,9 @@ export default function SubscriptionPaymentPage() {
           ) : (
             <p className="text-xs text-gray-400">Regular rate · launch discount period has expired</p>
           )}
-          {!useLocalCurrency && (
+          {!isNigeria && (
             <p className="text-xs text-amber-600 mt-2">
-              Your card will be charged in USD (equivalent to the price above) — Paystack does not yet support direct {displayCurrency.code} payments
+              Your card will be charged {chargeAmount} — Paystack processes payments in Naira (₦), equivalent to the price above
             </p>
           )}
         </div>
