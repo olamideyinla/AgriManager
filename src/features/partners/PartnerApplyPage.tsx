@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ChevronLeft, ChevronRight, Loader2, CheckCircle, Users, Briefcase, Eye, EyeOff } from 'lucide-react'
 import { usePageMeta } from '../../shared/hooks/usePageMeta'
+import { COUNTRY_OPTIONS } from '../../core/config/currencies'
 
 // ── Schemas ────────────────────────────────────────────────────────────────────
 
@@ -39,10 +40,13 @@ type Step3Data = z.infer<typeof step3Schema>
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
+// Full country list — single source of truth shared with SignUpPage/ProfilePage/
+// CountryGate (see core/config/currencies.ts). Stored as the readable name (not
+// the currency code), matching this form's existing `partners.country` text
+// column and every admin page that displays it verbatim.
 const COUNTRIES = [
-  'Nigeria', 'Kenya', 'Ghana', 'South Africa', 'Uganda', 'Tanzania', 'Ethiopia',
-  "Côte d'Ivoire", 'Senegal', 'Cameroon', 'Rwanda', 'Zambia', 'Zimbabwe',
-  'India', 'Philippines', 'Bangladesh', 'Brazil', 'Mexico', 'Colombia', 'Other',
+  ...COUNTRY_OPTIONS.filter(c => c.code !== 'DEFAULT').map(c => c.name),
+  'Other',
 ]
 
 const ROLE_TYPES = [
