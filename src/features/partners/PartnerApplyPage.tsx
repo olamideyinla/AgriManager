@@ -44,10 +44,7 @@ type Step3Data = z.infer<typeof step3Schema>
 // CountryGate (see core/config/currencies.ts). Stored as the readable name (not
 // the currency code), matching this form's existing `partners.country` text
 // column and every admin page that displays it verbatim.
-const COUNTRIES = [
-  ...COUNTRY_OPTIONS.filter(c => c.code !== 'DEFAULT').map(c => c.name),
-  'Other',
-]
+const COUNTRIES = COUNTRY_OPTIONS.filter(c => c.code !== 'DEFAULT').map(c => c.name)
 
 const ROLE_TYPES = [
   'Agrovet / Feed & Input Dealer',
