@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import type { EnterpriseInstance } from '../../../shared/types'
+import type { FinancialCategory } from '../../../shared/types/financial'
 
 export interface UnitEconomics {
   totalExpenses: number         // sum of all expense transactions (dollars)
@@ -10,6 +11,10 @@ export interface UnitEconomics {
   feedCostTotal: number         // sum of 'feed' category expenses
   feedCostPct: number           // feedCost / totalExpenses * 100
   laborCostPct: number          // labor / totalExpenses * 100
+  /** Sum of expenses per category — lets callers tell "genuinely zero" apart
+   *  from "no expenses logged at all", to flag likely-missing cost inputs
+   *  (e.g. labor) that would otherwise silently understate the unit cost. */
+  categoryTotals: Partial<Record<FinancialCategory, number>>
   // Per-unit (undefined if not applicable or no data)
   costPerEgg?: number           // layers: totalExpenses / totalEggs
   costPerTray?: number          // layers: costPerEgg * 30
@@ -29,6 +34,7 @@ const DEFAULT: UnitEconomics = {
   feedCostTotal: 0,
   feedCostPct: 0,
   laborCostPct: 0,
+  categoryTotals: {},
 }
 
 export function useUnitEconomics(
@@ -105,6 +111,10 @@ export function useUnitEconomics(
       .reduce((s, t) => s + t.amount, 0)
     const feedCostPct  = totalExpenses > 0 ? (feedCostTotal / totalExpenses) * 100 : 0
     const laborCostPct = totalExpenses > 0 ? (laborCostTotal / totalExpenses) * 100 : 0
+    const categoryTotals: Partial<Record<FinancialCategory, number>> = {}
+    for (const e of expenses) {
+      categoryTotals[e.category] = (categoryTotals[e.category] ?? 0) + e.amount
+    }
 
     const base: UnitEconomics = {
       totalExpenses,
@@ -113,6 +123,7 @@ export function useUnitEconomics(
       feedCostTotal,
       feedCostPct,
       laborCostPct,
+      categoryTotals,
     }
 
     if (totalExpenses <= 0) return base

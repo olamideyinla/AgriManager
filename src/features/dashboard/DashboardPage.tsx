@@ -22,6 +22,7 @@ import { useCurrency } from '../../shared/hooks/useCurrency'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
 import { FeatureGate } from '../../shared/components/FeatureGate'
 import { BudgetWidget } from './BudgetWidget'
+import { UnitCostCard } from './UnitCostCard'
 import type { EnterpriseType, EnterpriseInstance } from '../../shared/types'
 
 
@@ -502,6 +503,13 @@ export default function DashboardPage() {
                   })}
                 </div>
               </Panel>
+
+              {/* Unit cost per production unit */}
+              <FeatureGate feature="unit_economics">
+                <Panel title="Unit Cost" desc="Cost per unit, based on expenses logged against each production unit.">
+                  <UnitCostCard enterprises={data.items.map(i => i.enterprise)} />
+                </Panel>
+              </FeatureGate>
 
               {/* Today's entries strip */}
               {entryStatus !== undefined && entryStatus.length > 0 && (
