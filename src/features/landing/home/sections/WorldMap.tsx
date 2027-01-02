@@ -69,7 +69,7 @@ const CONNECTIONS: [string, string][] = [
 export default function WorldMap() {
   const byName = new Map(MARKERS.map(m => [m.n, lngLatToPoint(m.lng, m.lat)]))
   return (
-    <div className="relative mx-auto w-full max-w-2xl">
+    <div className="relative mx-auto w-full max-w-5xl">
       <svg viewBox="0 0 200 100" className="block w-full overflow-visible" fill="none" aria-hidden>
         <path d={DOTS} className="stroke-ag-200/70" strokeWidth={1.6} strokeLinecap="round" />
         {CONNECTIONS.map(([a, b]) => {

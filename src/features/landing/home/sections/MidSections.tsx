@@ -5,7 +5,6 @@ import {
   Egg, Drumstick, Fish, Beef, Wheat, Calculator, Droplets,
 } from 'lucide-react'
 import WorldMap from './WorldMap'
-import { Flag } from './Flag'
 import { AnimatedNumber } from '../AnimatedNumber'
 
 // ── Numbers band ────────────────────────────────────────────────────────────────
@@ -274,8 +273,6 @@ const GUIDES = [
   { cat: 'Farm Accounting', t: 'Farm Bookkeeping Basics (Without an Accountant)', icon: Calculator, c: 'bg-code-coral/15 text-code-coral' },
 ]
 
-const COUNTRIES = ['Nigeria', 'Ghana', 'Kenya', 'Uganda', 'Tanzania', 'South Africa']
-
 export function EnterpriseTypes() {
   return (
     <section aria-labelledby="enterprises-title" className="bg-ag-surface">
@@ -350,20 +347,14 @@ export function EnterpriseTypes() {
         </div>
 
         {/* Available worldwide */}
-        <div className="mt-14 grid items-center gap-8 md:grid-cols-2">
-          <div>
-            <h3 className="text-display-xs font-bold tracking-tight text-ag-ink">
-              Available <span className="text-ag-600">worldwide:</span>
-            </h3>
-            <div className="mt-6 grid max-w-md grid-cols-2 gap-3 sm:grid-cols-3">
-              {COUNTRIES.map((n) => (
-                <span key={n} className="inline-flex items-center gap-2 rounded-full border border-ag-border bg-white px-3 py-2 text-sm font-medium text-ag-ink shadow-sm">
-                  <Flag country={n} className="size-5 rounded-full ring-1 ring-ag-border" /> {n}
-                </span>
-              ))}
-            </div>
+        <div className="mt-14 text-center">
+          <h3 className="text-display-xs font-bold tracking-tight text-ag-ink">
+            Available <span className="text-ag-600">worldwide</span>
+          </h3>
+          <p className="mx-auto mt-2 max-w-xl text-ag-body">Wherever you farm, AgriManagerX works — online or off.</p>
+          <div className="mt-8">
+            <WorldMap />
           </div>
-          <WorldMap />
         </div>
       </div>
     </section>
