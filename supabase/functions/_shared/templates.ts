@@ -4,7 +4,7 @@ import { escapeHtml } from './email-shell.ts'
 
 export const APP_URL = 'https://www.agrimanagerx.com'
 
-export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome' | 'password-reset' | 'complete-profile'
+export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome' | 'password-reset' | 'complete-profile' | 'sponsorship-request' | 'sponsorship-active'
 
 export interface TemplateResult {
   subject: string
@@ -89,5 +89,28 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
     `,
     ctaText: 'Reset Password',
     ctaUrl: vars.resetLink ?? APP_URL,
+  }),
+  'sponsorship-request': (vars) => ({
+    subject: `${vars.institutionName ?? 'An institution'} wants to sponsor your AgriManagerX subscription`,
+    subheading: 'Action needed — approve in the app',
+    heading: `Hi ${escapeHtml(vars.name ?? 'there')},`,
+    bodyHtml: `
+      <p><strong>${escapeHtml(vars.institutionName ?? 'An institution')}</strong> would like to sponsor your AgriManagerX <strong>${escapeHtml(vars.tier ?? 'Pro')}</strong> subscription — they'll cover the billing, at no cost to you.</p>
+      <p>Nothing changes yet. Open the app and go to <strong>Settings → Subscription</strong> to review and approve (or decline) the request.</p>
+      <p style="color:#888;font-size:13px">If you weren't expecting this, you can safely decline it in the app, or reply to this email with any questions.</p>
+    `,
+    ctaText: 'Review Request',
+    ctaUrl: `${APP_URL}/settings/subscription`,
+  }),
+  'sponsorship-active': (vars) => ({
+    subject: `You're now enrolled in ${vars.tier ?? 'Pro'}, sponsored by ${vars.institutionName ?? 'your institution'}`,
+    heading: `Hi ${escapeHtml(vars.name ?? 'there')},`,
+    bodyHtml: `
+      <p>Your AgriManagerX <strong>${escapeHtml(vars.tier ?? 'Pro')}</strong> subscription is now active, sponsored by <strong>${escapeHtml(vars.institutionName ?? 'your institution')}</strong>. They're billed directly — there's nothing for you to pay.</p>
+      <p>You can see your sponsorship details any time under <strong>Settings → Subscription</strong>, including an option to end it if you ever need to.</p>
+      <p style="color:#888;font-size:13px">If you didn't expect this, reply to this email and we'll look into it.</p>
+    `,
+    ctaText: 'View Subscription',
+    ctaUrl: `${APP_URL}/settings/subscription`,
   }),
 }
