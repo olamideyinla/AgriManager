@@ -20,6 +20,7 @@ const AdminPartnerPerformancePage = lazy(() => import('../features/admin/AdminPa
 const AdminPartnerEnquiriesPage   = lazy(() => import('../features/admin/AdminPartnerEnquiriesPage'))
 const AdminPartnerAgreementsPage      = lazy(() => import('../features/admin/AdminPartnerAgreementsPage'))
 const AdminPartnerAgreementDetailPage = lazy(() => import('../features/admin/AdminPartnerAgreementDetailPage'))
+const AdminAuditLogPage = lazy(() => import('../features/admin/AdminAuditLogPage'))
 
 // Partner pages (public + portal)
 const LandingPartnersPage       = lazy(() => import('../features/partners/LandingPartnersPage'))
@@ -243,6 +244,7 @@ export function AppRoutes() {
           <Route path="/admin/partner-agreements"       element={<AdminRoute><AdminPartnerAgreementsPage /></AdminRoute>} />
           <Route path="/admin/partner-agreements/new"   element={<AdminRoute><AdminPartnerAgreementDetailPage /></AdminRoute>} />
           <Route path="/admin/partner-agreements/:id"   element={<AdminRoute><AdminPartnerAgreementDetailPage /></AdminRoute>} />
+          <Route path="/admin/audit-log"                element={<AdminRoute><AdminAuditLogPage /></AdminRoute>} />
 
           {/* Landing & public pages */}
           <Route path="/" element={<GuestRoute><HomePage /></GuestRoute>} />

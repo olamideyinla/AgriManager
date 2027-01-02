@@ -8,10 +8,12 @@ import { useEffect, useState, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   RefreshCw, LogOut, Users, CheckCircle, Clock, XCircle,
-  ChevronRight, UserPlus, Star, Loader2, Search,
+  ChevronRight, UserPlus, Star, Loader2, Search, Download,
 } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { useAuthStore } from '../../stores/auth-store'
+import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
+import { arrayToCsv, downloadCsv } from '../../core/services/export-csv'
 import type { PartnerStatus } from '../../shared/types/partner'
 
 interface PartnerRow {
@@ -67,6 +69,7 @@ function timeAgo(iso: string) {
 export default function AdminPartnersPage() {
   const navigate = useNavigate()
   const signOut  = useAuthStore(s => s.signOut)
+  const { logAdminAction } = useAdminAuditLog()
   const [searchParams] = useSearchParams()
 
   const [partners, setPartners]     = useState<PartnerRow[]>([])
@@ -116,6 +119,7 @@ export default function AdminPartnersPage() {
   const updateStatus = async (id: string, status: PartnerStatus) => {
     setUpdating(id)
     setUpdateError(null)
+    const partnerName = partners.find(p => p.id === id)?.full_name ?? id
     const { error: err } = await supabase
       .from('partners')
       .update({ status, updated_at: new Date().toISOString() })
@@ -124,20 +128,32 @@ export default function AdminPartnersPage() {
       setUpdateError(`Failed to update: ${err.message}`)
     } else {
       setPartners(prev => prev.map(p => p.id === id ? { ...p, status } : p))
+      await logAdminAction('partners', id, 'status_change', `Marked ${partnerName} as ${status}`)
     }
     setUpdating(null)
   }
 
   const promoteToSuper = async (id: string) => {
     setUpdating(id + ':super')
+    const partnerName = partners.find(p => p.id === id)?.full_name ?? id
     const { error: err } = await supabase
       .from('partners')
       .update({ partner_type: 'super' })
       .eq('id', id)
     if (!err) {
       setPartners(prev => prev.map(p => p.id === id ? { ...p, partner_type: 'super' } : p))
+      await logAdminAction('partners', id, 'promote', `Promoted ${partnerName} to Super Partner`)
     }
     setUpdating(null)
+  }
+
+  const exportCsv = () => {
+    const headers = ['Name', 'Email', 'Phone', 'Country', 'Territory', 'Status', 'Tier', 'Partner Type', 'Created At']
+    const rows = displayed.map(p => [
+      p.full_name, p.email, p.phone ?? '', p.country, p.territory ?? '',
+      p.status, p.tier, p.partner_type, p.created_at,
+    ])
+    downloadCsv(`partners-${new Date().toISOString().split('T')[0]}.csv`, arrayToCsv(headers, rows))
   }
 
   return (
@@ -159,6 +175,9 @@ export default function AdminPartnersPage() {
           >
             <UserPlus size={16} />
           </button>
+          <button onClick={exportCsv} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Export CSV">
+            <Download size={16} />
+          </button>
           <button onClick={() => setRefreshKey(k => k + 1)} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Refresh">
             <RefreshCw size={16} />
           </button>
@@ -176,6 +195,7 @@ export default function AdminPartnersPage() {
           <button onClick={() => navigate('/admin/user-referrals')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Referrals</button>
           <button onClick={() => navigate('/admin/partner-enquiries')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Enquiries</button>
           <button onClick={() => navigate('/admin/partner-agreements')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Agreements</button>
+          <button onClick={() => navigate('/admin/audit-log')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Audit Log</button>
         </div>
       </header>
 
@@ -364,6 +384,7 @@ export default function AdminPartnersPage() {
 // ── Add Partner Sheet ──────────────────────────────────────────────────────────
 
 function AddPartnerPanel({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const { logAdminAction } = useAdminAuditLog()
   const [search,    setSearch]    = useState('')
   const [users,     setUsers]     = useState<AppUserRow[]>([])
   const [searching, setSearching] = useState(false)
@@ -447,6 +468,7 @@ function AddPartnerPanel({ onClose, onCreated }: { onClose: () => void; onCreate
       await supabase.from('partners').update({ partner_type: 'super' }).eq('id', newId)
     }
 
+    await logAdminAction('partners', newId, 'create', `Assigned ${selected.full_name} as a partner (${partnerType})`)
     onCreated()
   }
 

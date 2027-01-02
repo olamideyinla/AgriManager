@@ -6,10 +6,11 @@ import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   RefreshCw, LogOut, TrendingUp, Users, DollarSign,
-  CheckCircle, ChevronRight, ArrowUpDown,
+  CheckCircle, ChevronRight, ArrowUpDown, Download,
 } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { useAuthStore } from '../../stores/auth-store'
+import { arrayToCsv, downloadCsv } from '../../core/services/export-csv'
 import type { PartnerStatus } from '../../shared/types/partner'
 
 interface PartnerRow {
@@ -194,6 +195,16 @@ export default function AdminPartnerPerformancePage() {
     override:   filteredComms.filter(c => c.commission_type === 'override').reduce((s, c) => s + c.amount, 0),
   }), [partners, filteredRefs, filteredComms])
 
+  const exportCsv = () => {
+    const headers = ['Name', 'Country', 'Status', 'Tier', 'Referrals', 'Converted', 'Conversion %', 'Total Earned', 'Pending', 'Approved', 'Paid']
+    const rows = sorted.map(m => [
+      m.partner.full_name, m.partner.country, m.partner.status, m.partner.tier,
+      String(m.referralTotal), String(m.referralConverted), m.conversionRate.toFixed(1),
+      m.totalEarned.toFixed(2), m.pendingAmount.toFixed(2), m.approvedAmount.toFixed(2), m.paidAmount.toFixed(2),
+    ])
+    downloadCsv(`partner-performance-${new Date().toISOString().split('T')[0]}.csv`, arrayToCsv(headers, rows))
+  }
+
   return (
     <div className="min-h-dvh bg-gray-50">
       {/* Header */}
@@ -206,6 +217,9 @@ export default function AdminPartnerPerformancePage() {
             <h1 className="font-bold text-lg">Performance</h1>
             <p className="text-xs text-primary-200">Financial &amp; recruitment metrics</p>
           </div>
+          <button onClick={exportCsv} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Export CSV">
+            <Download size={16} />
+          </button>
           <button onClick={() => setRefreshKey(k => k + 1)} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Refresh">
             <RefreshCw size={16} />
           </button>
@@ -223,6 +237,7 @@ export default function AdminPartnerPerformancePage() {
           <button onClick={() => navigate('/admin/user-referrals')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Referrals</button>
           <button onClick={() => navigate('/admin/partner-enquiries')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Enquiries</button>
           <button onClick={() => navigate('/admin/partner-agreements')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Agreements</button>
+          <button onClick={() => navigate('/admin/audit-log')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Audit Log</button>
         </div>
       </header>
 

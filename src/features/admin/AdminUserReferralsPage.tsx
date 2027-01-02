@@ -7,9 +7,11 @@
 
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { RefreshCw, LogOut, Users, TrendingUp, DollarSign, Loader2 } from 'lucide-react'
+import { RefreshCw, LogOut, Users, TrendingUp, DollarSign, Loader2, Download } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { useAuthStore } from '../../stores/auth-store'
+import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
+import { arrayToCsv, downloadCsv } from '../../core/services/export-csv'
 import type { UserReferral, UserReferralPayout } from '../../shared/types/user-referral'
 
 interface ReferrerInfo {
@@ -89,6 +91,7 @@ function PayoutAdminRow({
 export default function AdminUserReferralsPage() {
   const navigate = useNavigate()
   const signOut = useAuthStore(s => s.signOut)
+  const { logAdminAction } = useAdminAuditLog()
 
   const [referrals, setReferrals] = useState<UserReferral[]>([])
   const [payouts, setPayouts] = useState<UserReferralPayout[]>([])
@@ -130,7 +133,17 @@ export default function AdminUserReferralsPage() {
       .update({ status: 'paid', paid_at: new Date().toISOString(), payment_reference: reference })
       .eq('id', payoutId)
     setPayouts(prev => prev.map(p => p.id === payoutId ? { ...p, status: 'paid', payment_reference: reference } : p))
+    await logAdminAction('user_referral_payouts', payoutId, 'mark_paid', `Marked farmer-referral payout ${payoutId} paid (ref: ${reference})`)
     setUpdating(null)
+  }
+
+  const exportReferralsCsv = () => {
+    const headers = ['Referrer', 'Referred Email', 'Status', 'Plan Type', 'Subscription Amount', 'Converted At', 'Created At']
+    const rows = referrals.map(r => [
+      referrers[r.referrer_user_id]?.full_name ?? r.referrer_user_id, r.referred_email ?? '',
+      r.status, r.plan_type ?? '', String(r.subscription_amount ?? ''), r.converted_at ?? '', r.created_at,
+    ])
+    downloadCsv(`farmer-referrals-${new Date().toISOString().split('T')[0]}.csv`, arrayToCsv(headers, rows))
   }
 
   const stats = {
@@ -151,6 +164,9 @@ export default function AdminUserReferralsPage() {
             <h1 className="font-bold text-lg">Referrals</h1>
             <p className="text-xs text-primary-200">Farmer-to-farmer referral program</p>
           </div>
+          <button onClick={exportReferralsCsv} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Export CSV">
+            <Download size={16} />
+          </button>
           <button onClick={() => setRefreshKey(k => k + 1)} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Refresh">
             <RefreshCw size={16} />
           </button>
@@ -167,6 +183,7 @@ export default function AdminUserReferralsPage() {
           <div className="px-4 py-2.5 text-sm font-semibold border-b-2 border-white text-white whitespace-nowrap">Referrals</div>
           <button onClick={() => navigate('/admin/partner-enquiries')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Enquiries</button>
           <button onClick={() => navigate('/admin/partner-agreements')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Agreements</button>
+          <button onClick={() => navigate('/admin/audit-log')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Audit Log</button>
         </div>
       </header>
 

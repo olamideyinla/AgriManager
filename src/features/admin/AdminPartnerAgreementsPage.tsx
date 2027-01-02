@@ -6,9 +6,10 @@
 
 import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { RefreshCw, LogOut, Plus, FileText, Landmark, Globe2 } from 'lucide-react'
+import { RefreshCw, LogOut, Plus, FileText, Landmark, Globe2, Download } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { useAuthStore } from '../../stores/auth-store'
+import { arrayToCsv, downloadCsv } from '../../core/services/export-csv'
 import type { AgreementStatus, EnquiryCategory } from '../../shared/types/partner'
 
 interface AgreementRow {
@@ -93,6 +94,12 @@ export default function AdminPartnerAgreementsPage() {
     return agreements.filter(a => a.status === statusFilter)
   }, [agreements, statusFilter])
 
+  const exportCsv = () => {
+    const headers = ['Organisation', 'Category', 'Country', 'Status', 'Start Date', 'End Date', 'Created At']
+    const rows = displayed.map(a => [a.organisation_name, a.category, a.country, a.status, a.start_date ?? '', a.end_date ?? '', a.created_at])
+    downloadCsv(`partner-agreements-${new Date().toISOString().split('T')[0]}.csv`, arrayToCsv(headers, rows))
+  }
+
   return (
     <div className="min-h-dvh bg-gray-50">
       <header className="bg-primary-700 text-white px-4 pt-safe-top">
@@ -104,6 +111,9 @@ export default function AdminPartnerAgreementsPage() {
           </div>
           <button onClick={() => navigate('/admin/partner-agreements/new')} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="New agreement">
             <Plus size={16} />
+          </button>
+          <button onClick={exportCsv} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Export CSV">
+            <Download size={16} />
           </button>
           <button onClick={() => setRefreshKey(k => k + 1)} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Refresh">
             <RefreshCw size={16} />
@@ -121,6 +131,7 @@ export default function AdminPartnerAgreementsPage() {
           <button onClick={() => navigate('/admin/user-referrals')}  className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Referrals</button>
           <button onClick={() => navigate('/admin/partner-enquiries')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Enquiries</button>
           <div className="px-4 py-2.5 text-sm font-semibold border-b-2 border-white text-white whitespace-nowrap">Agreements</div>
+          <button onClick={() => navigate('/admin/audit-log')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Audit Log</button>
         </div>
       </header>
 

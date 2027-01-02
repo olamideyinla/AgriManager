@@ -9,9 +9,11 @@
 
 import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { RefreshCw, LogOut, Landmark, Globe2, Clock, CheckCircle2 } from 'lucide-react'
+import { RefreshCw, LogOut, Landmark, Globe2, Clock, CheckCircle2, Download } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { useAuthStore } from '../../stores/auth-store'
+import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
+import { arrayToCsv, downloadCsv } from '../../core/services/export-csv'
 import type { EnquiryCategory, EnquiryStatus } from '../../shared/types/partner'
 
 interface EnquiryRow {
@@ -59,6 +61,7 @@ function timeAgo(iso: string) {
 export default function AdminPartnerEnquiriesPage() {
   const navigate = useNavigate()
   const signOut  = useAuthStore(s => s.signOut)
+  const { logAdminAction } = useAdminAuditLog()
 
   const [enquiries, setEnquiries] = useState<EnquiryRow[]>([])
   const [loading, setLoading]     = useState(true)
@@ -101,14 +104,25 @@ export default function AdminPartnerEnquiriesPage() {
 
   const updateStatus = async (id: string, status: EnquiryStatus) => {
     setUpdating(id)
+    const orgName = enquiries.find(e => e.id === id)?.organisation_name ?? id
     const { error: err } = await supabase
       .from('partner_enquiries')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('id', id)
     if (!err) {
       setEnquiries(prev => prev.map(e => e.id === id ? { ...e, status } : e))
+      await logAdminAction('partner_enquiries', id, 'status_change', `Marked enquiry from ${orgName} as ${status}`)
     }
     setUpdating(null)
+  }
+
+  const exportCsv = () => {
+    const headers = ['Organisation', 'Category', 'Type', 'Country', 'Contact', 'Email', 'Phone', 'Status', 'Created At']
+    const rows = displayed.map(e => [
+      e.organisation_name, e.category, e.organisation_type ?? '', e.country,
+      e.contact_name, e.email, e.phone ?? '', e.status, e.created_at,
+    ])
+    downloadCsv(`partner-enquiries-${new Date().toISOString().split('T')[0]}.csv`, arrayToCsv(headers, rows))
   }
 
   return (
@@ -123,6 +137,9 @@ export default function AdminPartnerEnquiriesPage() {
             <h1 className="font-bold text-lg">Partner Enquiries</h1>
             <p className="text-xs text-primary-200">Institutional & Strategic partnership intake</p>
           </div>
+          <button onClick={exportCsv} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Export CSV">
+            <Download size={16} />
+          </button>
           <button onClick={() => setRefreshKey(k => k + 1)} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white" title="Refresh">
             <RefreshCw size={16} />
           </button>
@@ -140,6 +157,7 @@ export default function AdminPartnerEnquiriesPage() {
           <button onClick={() => navigate('/admin/user-referrals')}  className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Referrals</button>
           <div className="px-4 py-2.5 text-sm font-semibold border-b-2 border-white text-white whitespace-nowrap">Enquiries</div>
           <button onClick={() => navigate('/admin/partner-agreements')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Agreements</button>
+          <button onClick={() => navigate('/admin/audit-log')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Audit Log</button>
         </div>
       </header>
 

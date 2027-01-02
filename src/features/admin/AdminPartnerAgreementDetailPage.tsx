@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, Loader2, Plus, X } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
+import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
 import type { AgreementStatus, DocumentReference, EnquiryCategory } from '../../shared/types/partner'
 
 interface FormState {
@@ -59,6 +60,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export default function AdminPartnerAgreementDetailPage() {
   const navigate = useNavigate()
+  const { logAdminAction } = useAdminAuditLog()
   const { id } = useParams<{ id: string }>()
   const [searchParams] = useSearchParams()
   const isNew = id === 'new' || id === undefined
@@ -167,10 +169,12 @@ export default function AdminPartnerAgreementDetailPage() {
       if (fromEnquiryId) {
         await supabase.from('partner_enquiries').update({ status: 'closed', updated_at: new Date().toISOString() }).eq('id', fromEnquiryId)
       }
+      await logAdminAction('partner_agreements', data.id, 'create', `Created agreement for ${form.organisationName}`)
       navigate(`/admin/partner-agreements/${data.id}`, { replace: true })
     } else {
       const { error: err } = await supabase.from('partner_agreements').update(payload).eq('id', id)
       if (err) { setError(err.message); setSaving(false); return }
+      await logAdminAction('partner_agreements', id ?? null, 'update', `Updated agreement for ${form.organisationName} (status: ${form.status})`)
       setSaving(false)
     }
   }

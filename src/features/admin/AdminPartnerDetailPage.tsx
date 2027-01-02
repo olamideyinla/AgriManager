@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, RefreshCw, CheckCircle, DollarSign, Save, Loader2, Star, Link2 } from 'lucide-react'
+import { ChevronLeft, RefreshCw, CheckCircle, DollarSign, Save, Loader2, Star, Link2, Download } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { CURRENCY_MAP } from '../../core/config/currencies'
+import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
+import { arrayToCsv, downloadCsv } from '../../core/services/export-csv'
 import { mapPartnerReferralRow, mapPartnerCommissionRow, mapPartnerPayoutRow } from '../partners/lib/mappers'
 import type { PartnerCommission, PartnerPayout, PartnerReferral, ReferralStatus, PartnerStatus } from '../../shared/types/partner'
 
@@ -59,6 +61,7 @@ function fmt(iso: string) {
 export default function AdminPartnerDetailPage() {
   const { id }   = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { logAdminAction } = useAdminAuditLog()
 
   const [partner,     setPartner]     = useState<PartnerRow | null>(null)
   const [referrals,   setReferrals]   = useState<PartnerReferral[]>([])
@@ -121,6 +124,7 @@ export default function AdminPartnerDetailPage() {
     } else {
       setActionMsg('Promoted to Super Partner. Recruitment code generated.')
       setRefreshKey(k => k + 1)
+      await logAdminAction('partners', partner.id, 'promote', `Promoted ${partner.full_name} to Super Partner`)
     }
     setPromoting(false)
   }
@@ -158,6 +162,7 @@ export default function AdminPartnerDetailPage() {
       } else {
         setActionMsg('Linked to recruiter successfully.')
         setRefreshKey(k => k + 1)
+        await logAdminAction('partners', partner.id, 'link', `Linked ${partner.full_name} to recruiter code "${partner.recruited_by_code}"`)
       }
     }
     setLinking(false)
@@ -167,6 +172,7 @@ export default function AdminPartnerDetailPage() {
     if (!partner) return
     setSavingNotes(true)
     await supabase.from('partners').update({ notes, updated_at: new Date().toISOString() }).eq('id', partner.id)
+    await logAdminAction('partners', partner.id, 'update', `Updated notes for ${partner.full_name}`)
     setSavingNotes(false)
   }
 
@@ -183,6 +189,7 @@ export default function AdminPartnerDetailPage() {
       .eq('id', refId)
     if (!error) {
       setRefreshKey(k => k + 1)
+      await logAdminAction('partner_referrals', refId, 'status_change', `Marked referral converted (${planType}, ${subscriptionAmount})`)
     }
     setUpdating(null)
   }
@@ -191,6 +198,7 @@ export default function AdminPartnerDetailPage() {
     setUpdating(commId)
     await supabase.from('partner_commissions').update({ status: 'approved' }).eq('id', commId)
     setCommissions(prev => prev.map(c => c.id === commId ? { ...c, status: 'approved' as const } : c))
+    await logAdminAction('partner_commissions', commId, 'approve', `Approved commission ${commId}`)
     setUpdating(null)
   }
 
@@ -198,6 +206,7 @@ export default function AdminPartnerDetailPage() {
     setUpdating(commId)
     await supabase.from('partner_commissions').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', commId)
     setCommissions(prev => prev.map(c => c.id === commId ? { ...c, status: 'paid' as const } : c))
+    await logAdminAction('partner_commissions', commId, 'mark_paid', `Marked commission ${commId} paid`)
     setUpdating(null)
   }
 
@@ -208,7 +217,22 @@ export default function AdminPartnerDetailPage() {
       .update({ status: 'paid', paid_at: new Date().toISOString(), payment_reference: reference })
       .eq('id', payoutId)
     setPayouts(prev => prev.map(p => p.id === payoutId ? { ...p, status: 'paid' as const, paymentReference: reference } : p))
+    await logAdminAction('partner_payouts', payoutId, 'mark_paid', `Marked payout ${payoutId} paid (ref: ${reference})`)
     setUpdating(null)
+  }
+
+  const exportCommissionsCsv = () => {
+    if (!partner) return
+    const headers = ['Period', 'Type', 'Amount', 'Rate', 'Currency', 'Status', 'Created At']
+    const rows = commissions.map(c => [c.period, c.commissionType, String(c.amount), String(c.rate), c.currency, c.status, c.createdAt])
+    downloadCsv(`${partner.full_name}-commissions.csv`, arrayToCsv(headers, rows))
+  }
+
+  const exportReferralsCsv = () => {
+    if (!partner) return
+    const headers = ['Email', 'Status', 'Plan Type', 'Subscription Amount', 'Converted At', 'Created At']
+    const rows = referrals.map(r => [r.referredEmail ?? '', r.status, r.planType ?? '', String(r.subscriptionAmount ?? ''), r.convertedAt ?? '', r.createdAt])
+    downloadCsv(`${partner.full_name}-referrals.csv`, arrayToCsv(headers, rows))
   }
 
   if (loading) {
@@ -347,6 +371,11 @@ export default function AdminPartnerDetailPage() {
           <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
               <h2 className="font-semibold text-gray-900 text-sm">Referrals ({referrals.length})</h2>
+              {referrals.length > 0 && (
+                <button onClick={exportReferralsCsv} className="text-gray-400 hover:text-primary-600" title="Export CSV">
+                  <Download size={15} />
+                </button>
+              )}
             </div>
             {referrals.length === 0 ? (
               <div className="py-10 text-center text-sm text-gray-500">No referrals yet.</div>
@@ -368,10 +397,15 @@ export default function AdminPartnerDetailPage() {
         {/* ── Commissions tab ── */}
         {tab === 'commissions' && (
           <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100">
+            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
               <h2 className="font-semibold text-gray-900 text-sm">
                 Commissions ({commissions.length}) · Total: ${commissions.reduce((s, c) => s + c.amount, 0).toFixed(2)}
               </h2>
+              {commissions.length > 0 && (
+                <button onClick={exportCommissionsCsv} className="text-gray-400 hover:text-primary-600" title="Export CSV">
+                  <Download size={15} />
+                </button>
+              )}
             </div>
             {commissions.length === 0 ? (
               <div className="py-10 text-center text-sm text-gray-500">No commissions yet.</div>
