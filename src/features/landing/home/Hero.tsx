@@ -124,7 +124,7 @@ export default function Hero() {
         </span>
 
         <h1 id="hero-title" className="mx-auto mt-5 max-w-[56rem] text-balance text-[2.1rem] font-bold leading-[1.05] tracking-tight text-ag-ink sm:text-[2.9rem] lg:text-[3.6875rem]">
-          Farm Management Software built for <span className="text-ag-600">growing farms in Africa.</span>
+          Farm Management Software built for <span className="text-ag-600">growing farms.</span>
         </h1>
 
         <p className="mx-auto mt-5 max-w-2xl text-pretty text-[1.0625rem] leading-7 text-ag-body">

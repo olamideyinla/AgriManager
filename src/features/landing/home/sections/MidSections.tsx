@@ -4,7 +4,7 @@ import {
   Files, EyeOff, CalendarX, Gauge, TrendingDown, CloudUpload, Bell, LineChart, ListChecks, Landmark,
   Egg, Drumstick, Fish, Beef, Wheat, Calculator, Droplets,
 } from 'lucide-react'
-import AfricaMap from './AfricaMap'
+import WorldMap from './WorldMap'
 import { Flag } from './Flag'
 import { AnimatedNumber } from '../AnimatedNumber'
 
@@ -349,11 +349,11 @@ export function EnterpriseTypes() {
           </article>
         </div>
 
-        {/* Available across Africa */}
+        {/* Available worldwide */}
         <div className="mt-14 grid items-center gap-8 md:grid-cols-2">
           <div>
             <h3 className="text-display-xs font-bold tracking-tight text-ag-ink">
-              Available <span className="text-ag-600">across Africa:</span>
+              Available <span className="text-ag-600">worldwide:</span>
             </h3>
             <div className="mt-6 grid max-w-md grid-cols-2 gap-3 sm:grid-cols-3">
               {COUNTRIES.map((n) => (
@@ -363,7 +363,7 @@ export function EnterpriseTypes() {
               ))}
             </div>
           </div>
-          <AfricaMap />
+          <WorldMap />
         </div>
       </div>
     </section>

@@ -24,8 +24,8 @@
   }
 }
 
-/* Africa map — flowing dashes along the connecting lines + a pulsing ring on
-   each flag marker, so "available across Africa" reads as a live network. */
+/* World map — flowing dashes along the connecting lines + a pulsing ring on
+   each country marker, so "available worldwide" reads as a live network. */
 @media (prefers-reduced-motion: no-preference) {
   .ag-map-connect {
     animation: ag-dash-flow 1.4s linear infinite;

@@ -110,7 +110,7 @@ export function Testimonials() {
       <div className="grid gap-10 md:grid-cols-[minmax(0,22rem)_1fr] md:gap-16">
         <div className="md:sticky md:top-24 md:flex md:h-fit md:flex-col md:justify-end md:self-end">
           <h2 className="text-display-md font-bold tracking-tight text-ag-ink">Farmers Love AgriManagerX</h2>
-          <p className="mt-2 text-lg text-ag-body">Real stories from real farms across Africa &amp; Asia</p>
+          <p className="mt-2 text-lg text-ag-body">Real stories from real farms around the world</p>
         </div>
         <div className="divide-y divide-ag-border">
           {QUOTES.map((t) => (
@@ -219,7 +219,7 @@ export function FinalCTA() {
     <section aria-labelledby="get-started-title" className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
       <div className="hero-sky relative isolate overflow-hidden rounded-3xl px-6 py-20 text-center md:py-28">
         <h2 id="get-started-title" className="mx-auto max-w-2xl text-balance text-display-md font-bold tracking-tight text-ag-ink">Your farm has outgrown the notebook.</h2>
-        <p className="mx-auto mt-3 max-w-xl text-lg text-ag-body">Join farms across Africa and Asia running smarter, more profitable operations, for free.</p>
+        <p className="mx-auto mt-3 max-w-xl text-lg text-ag-body">Join farms around the world running smarter, more profitable operations, for free.</p>
         <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a href="/auth/signup" className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-ag-600 px-7 text-base font-semibold text-white hover:bg-ag-700 sm:w-auto">Get Started Free <ArrowRight size={18} /></a>
           <a href="/contact" className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-ag-200 bg-white/70 px-7 text-base font-semibold text-ag-ink hover:bg-white sm:w-auto">Talk to Sales</a>
