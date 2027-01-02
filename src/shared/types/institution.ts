@@ -6,6 +6,7 @@ export type EntitlementStatus = 'pending_consent' | 'active' | 'expired' | 'canc
 export type ProgrammeStatus = 'draft' | 'active' | 'completed' | 'cancelled'
 export type CohortStatus = 'planned' | 'active' | 'completed' | 'cancelled'
 export type FieldOfficerAssignmentStatus = 'pending_consent' | 'active' | 'declined' | 'revoked'
+export type InstitutionInvoiceStatus = 'issued' | 'paid' | 'cancelled'
 
 export interface Institution {
   id: string
@@ -135,4 +136,34 @@ export interface FarmProductionRow {
 export interface CohortProductionRow extends FarmProductionRow {
   organizationId: string
   organizationName: string
+}
+
+export interface InstitutionInvoiceLineItem {
+  id: string
+  invoiceId: string
+  institutionId: string
+  sponsoredEntitlementId?: string | null
+  organizationName: string
+  tier: EntitlementTier
+  activeDays: number
+  dailyRate: number
+  amount: number
+  createdAt: string
+}
+
+export interface InstitutionInvoice {
+  id: string
+  institutionId: string
+  periodStart: string
+  periodEnd: string
+  currency: string
+  totalAmount: number
+  status: InstitutionInvoiceStatus
+  paymentReference?: string | null
+  notes?: string | null
+  issuedAt: string
+  paidAt?: string | null
+  createdAt: string
+  updatedAt: string
+  lineItems?: InstitutionInvoiceLineItem[]
 }

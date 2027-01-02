@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LogOut, LayoutDashboard, FolderKanban, UserCog } from 'lucide-react'
+import { LogOut, LayoutDashboard, FolderKanban, UserCog, Receipt } from 'lucide-react'
 import { useInstitutionStore } from '../../../stores/institution-store'
 
 export default function InstitutionPortalLayout() {
@@ -16,6 +16,7 @@ export default function InstitutionPortalLayout() {
     { to: '/institutions/portal', label: 'Dashboard', icon: <LayoutDashboard size={18} />, end: true },
     { to: '/institutions/portal/programmes', label: 'Programmes', icon: <FolderKanban size={18} />, end: false },
     { to: '/institutions/portal/field-officers', label: 'Field Officers', icon: <UserCog size={18} />, end: false },
+    { to: '/institutions/portal/billing', label: 'Billing', icon: <Receipt size={18} />, end: false },
   ]
 
   return (

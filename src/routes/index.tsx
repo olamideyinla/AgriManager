@@ -48,6 +48,7 @@ const InstitutionDashboardPage  = lazy(() => import('../features/institutions/po
 const ProgrammesListPage        = lazy(() => import('../features/institutions/portal/ProgrammesListPage'))
 const ProgrammeDetailPage       = lazy(() => import('../features/institutions/portal/ProgrammeDetailPage'))
 const FieldOfficersPage         = lazy(() => import('../features/institutions/portal/FieldOfficersPage'))
+const InstitutionBillingPage    = lazy(() => import('../features/institutions/portal/BillingPage'))
 
 // Landing pages (public)
 const HomePage     = lazy(() => import('../features/landing/home/HomePage'))
@@ -324,6 +325,7 @@ export function AppRoutes() {
             <Route path="programmes" element={<ProgrammesListPage />} />
             <Route path="programmes/:id" element={<ProgrammeDetailPage />} />
             <Route path="field-officers" element={<FieldOfficersPage />} />
+            <Route path="billing" element={<InstitutionBillingPage />} />
           </Route>
 
           {/* Auth routes — guest only */}
