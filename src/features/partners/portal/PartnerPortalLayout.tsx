@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LogOut, LayoutDashboard, Users, DollarSign, Wrench, Network } from 'lucide-react'
+import { LogOut, LayoutDashboard, Users, DollarSign, Wrench, Network, Building2 } from 'lucide-react'
 import { usePartnerStore } from '../../../stores/partner-store'
 
 const TIER_LABELS: Record<string, string> = {
@@ -27,6 +27,9 @@ export default function PartnerPortalLayout() {
     { to: '/partners/portal/toolkit',   label: 'Toolkit',    icon: <Wrench size={18} /> },
     ...(partner?.partnerType === 'super'
       ? [{ to: '/partners/portal/network', label: 'Network', icon: <Network size={18} />, end: false }]
+      : []),
+    ...(partner?.partnerCategory === 'business'
+      ? [{ to: '/partners/portal/team', label: 'Team', icon: <Building2 size={18} />, end: false }]
       : []),
   ]
 

@@ -17,10 +17,14 @@ const AdminPartnersPage           = lazy(() => import('../features/admin/AdminPa
 const AdminUserReferralsPage      = lazy(() => import('../features/admin/AdminUserReferralsPage'))
 const AdminPartnerDetailPage      = lazy(() => import('../features/admin/AdminPartnerDetailPage'))
 const AdminPartnerPerformancePage = lazy(() => import('../features/admin/AdminPartnerPerformancePage'))
+const AdminPartnerEnquiriesPage   = lazy(() => import('../features/admin/AdminPartnerEnquiriesPage'))
 
 // Partner pages (public + portal)
-const LandingPartnersPage   = lazy(() => import('../features/partners/LandingPartnersPage'))
-const PartnerApplyPage      = lazy(() => import('../features/partners/PartnerApplyPage'))
+const LandingPartnersPage       = lazy(() => import('../features/partners/LandingPartnersPage'))
+const PartnerApplyPage          = lazy(() => import('../features/partners/PartnerApplyPage'))
+const BusinessPartnerApplyPage  = lazy(() => import('../features/partners/BusinessPartnerApplyPage'))
+const InstitutionalEnquiryPage  = lazy(() => import('../features/partners/InstitutionalEnquiryPage'))
+const StrategicEnquiryPage      = lazy(() => import('../features/partners/StrategicEnquiryPage'))
 const PartnerSignInPage     = lazy(() => import('../features/partners/PartnerSignInPage'))
 const PartnerPortalLayout   = lazy(() => import('../features/partners/portal/PartnerPortalLayout'))
 const PartnerDashboardPage  = lazy(() => import('../features/partners/portal/PartnerDashboardPage'))
@@ -28,6 +32,7 @@ const PartnerReferralsPage  = lazy(() => import('../features/partners/portal/Par
 const PartnerEarningsPage   = lazy(() => import('../features/partners/portal/PartnerEarningsPage'))
 const PartnerToolkitPage    = lazy(() => import('../features/partners/portal/PartnerToolkitPage'))
 const PartnerNetworkPage    = lazy(() => import('../features/partners/portal/PartnerNetworkPage'))
+const PartnerTeamPage       = lazy(() => import('../features/partners/portal/PartnerTeamPage'))
 
 // Landing pages (public)
 const HomePage     = lazy(() => import('../features/landing/home/HomePage'))
@@ -232,6 +237,7 @@ export function AppRoutes() {
           <Route path="/admin/partners/:id"       element={<AdminRoute><AdminPartnerDetailPage /></AdminRoute>} />
           <Route path="/admin/performance"        element={<AdminRoute><AdminPartnerPerformancePage /></AdminRoute>} />
           <Route path="/admin/user-referrals"     element={<AdminRoute><AdminUserReferralsPage /></AdminRoute>} />
+          <Route path="/admin/partner-enquiries"  element={<AdminRoute><AdminPartnerEnquiriesPage /></AdminRoute>} />
 
           {/* Landing & public pages */}
           <Route path="/" element={<GuestRoute><HomePage /></GuestRoute>} />
@@ -272,9 +278,12 @@ export function AppRoutes() {
           ))}
 
           {/* Partner public pages — no auth required */}
-          <Route path="/partners"        element={<LandingPartnersPage />} />
-          <Route path="/partners/apply"  element={<PartnerApplyPage />} />
-          <Route path="/partners/signin" element={<PartnerSignInPage />} />
+          <Route path="/partners"                element={<LandingPartnersPage />} />
+          <Route path="/partners/apply"          element={<PartnerApplyPage />} />
+          <Route path="/partners/apply/business" element={<BusinessPartnerApplyPage />} />
+          <Route path="/partners/institutional"  element={<InstitutionalEnquiryPage />} />
+          <Route path="/partners/strategic"      element={<StrategicEnquiryPage />} />
+          <Route path="/partners/signin"         element={<PartnerSignInPage />} />
 
           {/* Partner portal — PartnerRoute guard, nested layout */}
           <Route path="/partners/portal" element={<PartnerRoute><PartnerPortalLayout /></PartnerRoute>}>
@@ -283,6 +292,7 @@ export function AppRoutes() {
             <Route path="earnings"    element={<PartnerEarningsPage />} />
             <Route path="toolkit"     element={<PartnerToolkitPage />} />
             <Route path="network"     element={<PartnerNetworkPage />} />
+            <Route path="team"        element={<PartnerTeamPage />} />
           </Route>
 
           {/* Auth routes — guest only */}

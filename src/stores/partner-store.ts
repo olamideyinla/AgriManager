@@ -39,6 +39,12 @@ function mapPartnerRow(row: Record<string, unknown>): Partner {
     parentPartnerId: row.parent_partner_id as string | null,
     recruitmentCode: row.recruitment_code as string | null,
     recruitedByCode: row.recruited_by_code as string | null,
+    partnerCategory:     (row.partner_category as Partner['partnerCategory']) ?? 'individual',
+    businessName:        row.business_name as string | null,
+    businessWebsite:     row.business_website as string | null,
+    businessCategory:    row.business_category as string | null,
+    operatingLocations:  row.operating_locations as string | null,
+    representatives:     (row.representatives as Partner['representatives']) ?? [],
   }
 }
 

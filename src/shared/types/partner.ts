@@ -1,5 +1,37 @@
-export type PartnerStatus = 'pending' | 'approved' | 'suspended' | 'rejected'
-export type PartnerTier   = 'standard' | 'silver' | 'gold'
+export type PartnerStatus   = 'pending' | 'approved' | 'suspended' | 'rejected'
+export type PartnerTier     = 'standard' | 'silver' | 'gold'
+export type PartnerCategory = 'individual' | 'business'
+
+export interface PartnerRepresentative {
+  name: string
+  email: string
+  phone?: string
+}
+
+export type EnquiryCategory = 'institutional' | 'strategic'
+export type EnquiryStatus   = 'new' | 'contacted' | 'closed'
+
+export interface PartnerEnquiry {
+  id: string
+  category: EnquiryCategory
+  organisationName: string
+  organisationType?: string | null
+  country: string
+  website?: string | null
+  contactName: string
+  contactPosition?: string | null
+  email: string
+  phone?: string | null
+  networkSize?: string | null
+  proposedPartnership: string
+  expectedScale?: string | null
+  integrationRequirements?: string | null
+  distributionOpportunities?: string | null
+  commercialObjectives?: string | null
+  status: EnquiryStatus
+  createdAt: string
+  updatedAt: string
+}
 
 export type CommissionStatus = 'pending' | 'approved' | 'paid'
 export type ReferralStatus   = 'signup' | 'trial' | 'converted' | 'churned'
@@ -26,6 +58,12 @@ export interface Partner {
   parentPartnerId?: string | null
   recruitmentCode?: string | null
   recruitedByCode?: string | null
+  partnerCategory: PartnerCategory
+  businessName?: string | null
+  businessWebsite?: string | null
+  businessCategory?: string | null
+  operatingLocations?: string | null
+  representatives: PartnerRepresentative[]
 }
 
 export interface PartnerReferral {
