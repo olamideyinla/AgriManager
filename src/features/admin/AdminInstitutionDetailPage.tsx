@@ -1,11 +1,11 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, Loader2, Copy, Check, UserPlus, Search, PlusCircle } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
 import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
 import type {
-  Institution, InstitutionUser, SponsoredEntitlement,
-  InstitutionVerificationStatus, InstitutionAccountStatus, EntitlementTier,
+  Institution, InstitutionUser, SponsoredEntitlement, InstitutionProgramme,
+  InstitutionVerificationStatus, InstitutionAccountStatus, EntitlementTier, ProgrammeStatus,
 } from '../../shared/types/institution'
 
 function generateInviteCode(): string {
@@ -63,6 +63,27 @@ const ENTITLEMENT_LABEL: Record<string, string> = {
   pending_consent: 'Awaiting farmer',
 }
 
+const PROGRAMME_BADGE: Record<ProgrammeStatus, string> = {
+  draft:     'bg-gray-100 text-gray-600',
+  active:    'bg-green-100 text-green-700',
+  completed: 'bg-blue-100 text-blue-700',
+  cancelled: 'bg-red-100 text-red-700',
+}
+
+function mapProgrammeRow(row: Record<string, unknown>): InstitutionProgramme {
+  return {
+    id:            row.id as string,
+    institutionId: row.institution_id as string,
+    name:          row.name as string,
+    description:   row.description as string | null,
+    status:        row.status as ProgrammeStatus,
+    startDate:     row.start_date as string | null,
+    endDate:       row.end_date as string | null,
+    createdAt:     row.created_at as string,
+    updatedAt:     row.updated_at as string,
+  }
+}
+
 export default function AdminInstitutionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -71,6 +92,7 @@ export default function AdminInstitutionDetailPage() {
   const [institution, setInstitution] = useState<Institution | null>(null)
   const [staff, setStaff]             = useState<InstitutionUser[]>([])
   const [entitlements, setEntitlements] = useState<SponsoredEntitlement[]>([])
+  const [programmes, setProgrammes]   = useState<InstitutionProgramme[]>([])
   const [loading, setLoading]         = useState(true)
   const [refreshKey, setRefreshKey]   = useState(0)
   const [updating, setUpdating]       = useState(false)
@@ -82,30 +104,32 @@ export default function AdminInstitutionDetailPage() {
 
   const [addEntOpen, setAddEntOpen]   = useState(false)
 
-  const load = useCallback(async () => {
+  useEffect(() => {
     if (!id) return
-    setLoading(true)
-    const [instRes, staffRes, entRes] = await Promise.all([
-      supabase.from('institutions').select('*').eq('id', id).single(),
-      supabase.rpc('admin_list_institution_users', { p_institution_id: id }),
-      supabase.from('sponsored_entitlements').select('*, organizations(name)').eq('institution_id', id).order('created_at', { ascending: false }),
-    ])
-    if (instRes.data) setInstitution(mapInstitutionRow(instRes.data as Record<string, unknown>))
-    setStaff(((staffRes.data ?? []) as Record<string, unknown>[]).map(r => ({
-      id: r.id as string,
-      institutionId: id,
-      userId: r.user_id as string,
-      role: r.role as InstitutionUser['role'],
-      isActive: r.is_active as boolean,
-      createdAt: r.created_at as string,
-      email: r.email as string | null,
-      fullName: r.full_name as string | null,
-    })))
-    setEntitlements(((entRes.data ?? []) as Record<string, unknown>[]).map(mapEntitlementRow))
-    setLoading(false)
-  }, [id])
-
-  useEffect(() => { void load() }, [load, refreshKey])
+    void (async () => {
+      setLoading(true)
+      const [instRes, staffRes, entRes, progRes] = await Promise.all([
+        supabase.from('institutions').select('*').eq('id', id).single(),
+        supabase.rpc('admin_list_institution_users', { p_institution_id: id }),
+        supabase.from('sponsored_entitlements').select('*, organizations(name)').eq('institution_id', id).order('created_at', { ascending: false }),
+        supabase.from('institution_programmes').select('*').eq('institution_id', id).order('created_at', { ascending: false }),
+      ])
+      if (instRes.data) setInstitution(mapInstitutionRow(instRes.data as Record<string, unknown>))
+      setStaff(((staffRes.data ?? []) as Record<string, unknown>[]).map(r => ({
+        id: r.id as string,
+        institutionId: id,
+        userId: r.user_id as string,
+        role: r.role as InstitutionUser['role'],
+        isActive: r.is_active as boolean,
+        createdAt: r.created_at as string,
+        email: r.email as string | null,
+        fullName: r.full_name as string | null,
+      })))
+      setEntitlements(((entRes.data ?? []) as Record<string, unknown>[]).map(mapEntitlementRow))
+      setProgrammes(((progRes.data ?? []) as Record<string, unknown>[]).map(mapProgrammeRow))
+      setLoading(false)
+    })()
+  }, [id, refreshKey])
 
   const updateVerification = async (status: InstitutionVerificationStatus) => {
     if (!id || !institution) return
@@ -265,6 +289,21 @@ export default function AdminInstitutionDetailPage() {
             </div>
           )}
         </div>
+
+        {/* Programmes — read-only; institutions manage these themselves from their own portal */}
+        {programmes.length > 0 && (
+          <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+            <h2 className="font-bold text-gray-900 text-sm mb-3">Programmes</h2>
+            <div className="divide-y divide-gray-50">
+              {programmes.map(p => (
+                <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <p className="text-sm text-gray-800 truncate">{p.name}</p>
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize flex-shrink-0 ${PROGRAMME_BADGE[p.status]}`}>{p.status}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Entitlements */}
         <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">

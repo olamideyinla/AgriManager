@@ -3,6 +3,8 @@ export type InstitutionAccountStatus = 'active' | 'suspended'
 export type InstitutionUserRole = 'owner' | 'staff'
 export type EntitlementTier = 'pro' | 'x'
 export type EntitlementStatus = 'pending_consent' | 'active' | 'expired' | 'cancelled' | 'suspended' | 'declined'
+export type ProgrammeStatus = 'draft' | 'active' | 'completed' | 'cancelled'
+export type CohortStatus = 'planned' | 'active' | 'completed' | 'cancelled'
 
 export interface Institution {
   id: string
@@ -57,4 +59,33 @@ export interface SponsoredEntitlement {
   invitedAt?: string | null
   inviteExpiresAt?: string | null
   respondedAt?: string | null
+  cohortId?: string | null
+  cohortName?: string | null
+  programmeName?: string | null
+}
+
+export interface InstitutionProgramme {
+  id: string
+  institutionId: string
+  name: string
+  description?: string | null
+  status: ProgrammeStatus
+  startDate?: string | null
+  endDate?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface InstitutionCohort {
+  id: string
+  institutionId: string
+  programmeId: string
+  name: string
+  description?: string | null
+  status: CohortStatus
+  targetFarmerCount?: number | null
+  startDate?: string | null
+  endDate?: string | null
+  createdAt: string
+  updatedAt: string
 }
