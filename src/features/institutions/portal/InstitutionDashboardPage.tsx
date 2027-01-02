@@ -1,9 +1,32 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Copy, Check, ShieldCheck, Clock, XCircle, UserPlus, HeartHandshake } from 'lucide-react'
+import { Loader2, Copy, Check, ShieldCheck, Clock, XCircle, UserPlus, HeartHandshake, Skull, Wheat } from 'lucide-react'
 import { useInstitutionStore } from '../../../stores/institution-store'
 import { institutionSupabase } from '../../../core/config/supabase-institution'
 import { SponsorFarmerForm } from './SponsorFarmerForm'
-import type { SponsoredEntitlement } from '../../../shared/types/institution'
+import type { SponsoredEntitlement, CohortProductionRow } from '../../../shared/types/institution'
+
+type ProductionState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'loaded'; rows: CohortProductionRow[] }
+  | { status: 'error'; message: string }
+
+function mapProductionRow(row: Record<string, unknown>): CohortProductionRow {
+  return {
+    organizationId:     row.organization_id as string,
+    organizationName:   row.organization_name as string,
+    enterpriseId:       row.enterprise_id as string,
+    enterpriseName:     row.enterprise_name as string,
+    enterpriseType:     row.enterprise_type as string,
+    initialStockCount:  row.initial_stock_count as number,
+    currentStockCount:  row.current_stock_count as number,
+    mortalityCount:     row.mortality_count == null ? null : Number(row.mortality_count),
+    mortalityPct:       row.mortality_pct == null ? null : Number(row.mortality_pct),
+    outputLabel:        row.output_label as string | null,
+    outputValue:        row.output_value == null ? null : Number(row.output_value),
+    outputUnit:         row.output_unit as string | null,
+  }
+}
 
 function generateInviteCode(): string {
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -69,6 +92,8 @@ export default function InstitutionDashboardPage() {
   const [creatingInvite, setCreatingInvite] = useState(false)
   const [copied, setCopied] = useState(false)
   const [sponsorOpen, setSponsorOpen] = useState(false)
+  const [production, setProduction] = useState<ProductionState>({ status: 'idle' })
+  const [productionOpen, setProductionOpen] = useState(false)
 
   useEffect(() => {
     if (!institution) return
@@ -95,6 +120,20 @@ export default function InstitutionDashboardPage() {
     })
     setCreatingInvite(false)
     if (!error) setInviteCode(code)
+  }
+
+  const toggleProduction = async () => {
+    if (!institution) return
+    if (productionOpen) { setProductionOpen(false); return }
+    setProductionOpen(true)
+    if (production.status === 'loaded') return
+    setProduction({ status: 'loading' })
+    const { data, error } = await institutionSupabase.rpc('field_officer_get_institution_production', { p_institution_id: institution.id })
+    if (error) {
+      setProduction({ status: 'error', message: error.message })
+      return
+    }
+    setProduction({ status: 'loaded', rows: ((data ?? []) as Record<string, unknown>[]).map(mapProductionRow) })
   }
 
   const inviteLink = inviteCode ? `${window.location.origin}/institutions/join?code=${inviteCode}` : null
@@ -202,6 +241,66 @@ export default function InstitutionDashboardPage() {
           </div>
         )}
       </div>
+
+      {entitlements.some(e => e.status === 'active') && (
+        <div className="bg-white rounded-2xl border border-gray-200 p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-bold text-gray-900 text-sm">Farm Performance</h2>
+            <button onClick={() => void toggleProduction()} className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-800">
+              <Skull size={14} /> {productionOpen ? 'Hide mortality & outputs' : 'View mortality & outputs'}
+            </button>
+          </div>
+
+          {productionOpen && (() => {
+            if (production.status === 'idle' || production.status === 'loading') {
+              return <div className="py-8 flex justify-center"><Loader2 size={20} className="animate-spin text-gray-300" /></div>
+            }
+            if (production.status === 'error') {
+              return <p className="text-xs text-red-600 py-2">{production.message}</p>
+            }
+            if (production.rows.length === 0) {
+              return (
+                <p className="text-xs text-gray-400 py-2">
+                  You don't have data access to any sponsored farms yet — this requires an accepted field-officer assignment per farm.
+                </p>
+              )
+            }
+            const byOrg = new Map<string, { name: string; rows: CohortProductionRow[] }>()
+            for (const row of production.rows) {
+              const entry = byOrg.get(row.organizationId) ?? { name: row.organizationName, rows: [] }
+              entry.rows.push(row)
+              byOrg.set(row.organizationId, entry)
+            }
+            return (
+              <div className="space-y-3">
+                {Array.from(byOrg.entries()).map(([orgId, { name, rows }]) => (
+                  <div key={orgId} className="border border-gray-100 rounded-xl overflow-hidden">
+                    <p className="text-xs font-semibold text-gray-700 px-3 py-1.5 bg-gray-50">{name}</p>
+                    <div className="divide-y divide-gray-50">
+                      {rows.map(m => (
+                        <div key={m.enterpriseId} className="px-3 py-2 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-gray-800 truncate">{m.enterpriseName}</p>
+                            <p className="text-xs text-gray-400 capitalize">{m.enterpriseType.replace('_', ' ')} · {m.currentStockCount} head</p>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            {m.mortalityPct !== null && (
+                              <p className={`text-sm font-bold ${m.mortalityPct > 5 ? 'text-red-600' : 'text-gray-900'}`}>{m.mortalityPct}% <span className="font-normal text-gray-400">({m.mortalityCount} deaths)</span></p>
+                            )}
+                            {m.outputLabel !== null && (
+                              <p className="text-xs text-gray-500 flex items-center justify-end gap-1"><Wheat size={11} /> {m.outputValue} {m.outputUnit} {m.outputLabel}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          })()}
+        </div>
+      )}
     </div>
   )
 }
