@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, Loader2, Copy, Check, UserPlus, Search, PlusCircle, Receipt, DollarSign, ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronLeft, Loader2, Copy, Check, UserPlus, Search, PlusCircle, Receipt, DollarSign, ChevronDown, ChevronUp, Send } from 'lucide-react'
 import { supabase } from '../../core/config/supabase'
+import { env } from '../../core/config/env'
 import { CURRENCY_MAP } from '../../core/config/currencies'
 import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
+import { newRequestId } from '../../shared/utils/request-id'
 import type {
   Institution, InstitutionUser, SponsoredEntitlement, InstitutionProgramme, FieldOfficerAssignment,
   InstitutionInvoice, InstitutionInvoiceLineItem, InstitutionInvoiceStatus,
@@ -174,6 +176,10 @@ export default function AdminInstitutionDetailPage() {
   const [inviteCode, setInviteCode]   = useState<string | null>(null)
   const [creatingInvite, setCreatingInvite] = useState(false)
   const [copied, setCopied]           = useState(false)
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [sendingInvite, setSendingInvite] = useState(false)
+  const [inviteSent, setInviteSent]   = useState(false)
+  const [inviteSendError, setInviteSendError] = useState<string | null>(null)
 
   const [addEntOpen, setAddEntOpen]   = useState(false)
 
@@ -239,6 +245,7 @@ export default function AdminInstitutionDetailPage() {
     setCreatingInvite(false)
     if (!error) {
       setInviteCode(code)
+      setInviteEmail(institution?.contactEmail ?? '')
       await logAdminAction('institution_invites', id, 'create', `Invited a new ${inviteRole} to ${institution?.name ?? id}`)
     }
   }
@@ -249,6 +256,43 @@ export default function AdminInstitutionDetailPage() {
     void navigator.clipboard.writeText(inviteLink)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  const sendInviteEmail = async () => {
+    if (!inviteLink || !inviteEmail.trim() || !id) return
+    setSendingInvite(true)
+    setInviteSendError(null)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('No active session')
+
+      const requestId = newRequestId()
+      const res = await fetch(`${env.supabaseUrl}/functions/v1/send-notice`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+          'X-Request-Id': requestId,
+        },
+        body: JSON.stringify({
+          to: inviteEmail.trim(),
+          template: 'institution-invite',
+          vars: { institutionName: institution?.name ?? 'An institution', role: inviteRole, inviteLink },
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) {
+        console.warn(`[admin] send-notice (${requestId}) failed:`, json.error)
+        throw new Error(json.error ?? `Send failed (${res.status})`)
+      }
+
+      setInviteSent(true)
+      await logAdminAction('institution_invites', id, 'notify', `Emailed invite link to ${inviteEmail.trim()} for ${institution?.name ?? id}`)
+    } catch (e) {
+      setInviteSendError(e instanceof Error ? e.message : 'Failed to send')
+    } finally {
+      setSendingInvite(false)
+    }
   }
 
   const toggleLineItems = async (invoiceId: string) => {
@@ -351,12 +395,32 @@ export default function AdminInstitutionDetailPage() {
             <UserPlus size={16} /> Invite Staff
           </h2>
           {inviteLink ? (
-            <div className="flex items-center gap-2">
-              <input readOnly value={inviteLink} className="input-base flex-1 text-xs" />
-              <button onClick={copyLink} className="btn-secondary px-3 flex items-center gap-1 text-xs">
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? 'Copied' : 'Copy'}
-              </button>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <input readOnly value={inviteLink} className="input-base flex-1 text-xs" />
+                <button onClick={copyLink} className="btn-secondary px-3 flex items-center gap-1 text-xs">
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="email"
+                  value={inviteEmail}
+                  onChange={e => { setInviteEmail(e.target.value); setInviteSent(false) }}
+                  placeholder="recipient@example.com"
+                  className="input-base flex-1 text-xs"
+                />
+                <button
+                  onClick={() => void sendInviteEmail()}
+                  disabled={sendingInvite || inviteSent || !inviteEmail.trim()}
+                  className="btn-secondary px-3 flex items-center gap-1 text-xs whitespace-nowrap disabled:opacity-60"
+                >
+                  {sendingInvite ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                  {inviteSent ? 'Sent' : 'Send by Email'}
+                </button>
+              </div>
+              {inviteSendError && <p className="text-xs text-red-600">{inviteSendError}</p>}
             </div>
           ) : (
             <div className="flex items-center gap-2">

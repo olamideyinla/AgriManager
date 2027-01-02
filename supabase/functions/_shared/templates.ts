@@ -4,7 +4,7 @@ import { escapeHtml } from './email-shell.ts'
 
 export const APP_URL = 'https://www.agrimanagerx.com'
 
-export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome' | 'password-reset' | 'complete-profile' | 'sponsorship-request' | 'sponsorship-active'
+export type TemplateName = 'sync-fixed' | 'login-to-resync' | 'welcome' | 'password-reset' | 'complete-profile' | 'sponsorship-request' | 'sponsorship-active' | 'institution-invite'
 
 export interface TemplateResult {
   subject: string
@@ -112,5 +112,16 @@ export const TEMPLATES: Record<TemplateName, (vars: Record<string, string>) => T
     `,
     ctaText: 'View Subscription',
     ctaUrl: `${APP_URL}/settings/subscription`,
+  }),
+  'institution-invite': (vars) => ({
+    subject: `You're invited to join ${vars.institutionName ?? 'an institution'} on AgriManagerX`,
+    heading: 'You’ve been invited',
+    bodyHtml: `
+      <p><strong>${escapeHtml(vars.institutionName ?? 'An institution')}</strong> has invited you to join their AgriManagerX Institution Portal as an <strong>${escapeHtml(vars.role ?? 'owner')}</strong>.</p>
+      <p>From there you can sponsor farmers' subscriptions, manage programmes and cohorts, and assign field officers.</p>
+      <p>Tap the button below to create your account. This link can only be used once, so don't forward it.</p>
+    `,
+    ctaText: 'Accept Invite',
+    ctaUrl: vars.inviteLink ?? APP_URL,
   }),
 }
