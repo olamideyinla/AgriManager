@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Loader2, UserCog, Plus, ShieldOff } from 'lucide-react'
+import { Loader2, UserCog, Plus, ShieldOff, Eye, ChevronUp, MapPin, Sprout } from 'lucide-react'
 import { useInstitutionStore } from '../../../stores/institution-store'
 import { institutionSupabase } from '../../../core/config/supabase-institution'
 import type { FieldOfficerAssignment, FieldOfficerAssignmentStatus } from '../../../shared/types/institution'
 
 interface StaffOption { userId: string; name: string }
 interface OrgOption { id: string; name: string }
+
+interface FarmSummary {
+  organizationName: string | null
+  organizationCountry: string | null
+  activeLocationCount: number
+  activeUnitCount: number
+}
+
+type SummaryState =
+  | { status: 'loading' }
+  | { status: 'loaded'; data: FarmSummary }
+  | { status: 'error'; message: string }
 
 const STATUS_BADGE: Record<FieldOfficerAssignmentStatus, string> = {
   pending_consent: 'bg-blue-100 text-blue-700',
@@ -36,7 +48,9 @@ function mapAssignmentRow(row: Record<string, unknown>): FieldOfficerAssignment 
 export default function FieldOfficersPage() {
   const institution = useInstitutionStore(s => s.institution)
   const membership  = useInstitutionStore(s => s.membership)
+  const session     = useInstitutionStore(s => s.session)
   const isOwner = membership?.role === 'owner'
+  const myUserId = session?.user.id
 
   const [assignments, setAssignments] = useState<FieldOfficerAssignment[]>([])
   const [staffById, setStaffById] = useState<Map<string, string>>(new Map())
@@ -44,6 +58,8 @@ export default function FieldOfficersPage() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [addOpen, setAddOpen] = useState(false)
   const [revoking, setRevoking] = useState<string | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [summaries, setSummaries] = useState<Map<string, SummaryState>>(new Map())
 
   useEffect(() => {
     if (!institution) return
@@ -74,6 +90,28 @@ export default function FieldOfficersPage() {
     if (!error) setRefreshKey(k => k + 1)
   }
 
+  const toggleSummary = async (a: FieldOfficerAssignment) => {
+    if (expandedId === a.id) { setExpandedId(null); return }
+    setExpandedId(a.id)
+    if (summaries.has(a.id)) return
+    setSummaries(prev => new Map(prev).set(a.id, { status: 'loading' }))
+    const { data, error } = await institutionSupabase.rpc('field_officer_get_farm_summary', { p_organization_id: a.organizationId })
+    if (error || !data?.[0]) {
+      setSummaries(prev => new Map(prev).set(a.id, { status: 'error', message: error?.message ?? 'No summary available' }))
+      return
+    }
+    const row = data[0] as Record<string, unknown>
+    setSummaries(prev => new Map(prev).set(a.id, {
+      status: 'loaded',
+      data: {
+        organizationName: row.organization_name as string | null,
+        organizationCountry: row.organization_country as string | null,
+        activeLocationCount: row.active_location_count as number,
+        activeUnitCount: row.active_unit_count as number,
+      },
+    }))
+  }
+
   if (!institution) return null
 
   return (
@@ -100,34 +138,74 @@ export default function FieldOfficersPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {assignments.map(a => (
-            <div key={a.id} className="bg-white border border-gray-200 rounded-2xl p-4 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center flex-shrink-0">
-                <UserCog size={16} />
+          {assignments.map(a => {
+            const isMine = a.status === 'active' && a.fieldOfficerUserId === myUserId
+            const isOpen = expandedId === a.id
+            const summary = summaries.get(a.id)
+            return (
+              <div key={a.id} className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+                <div className="p-4 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center flex-shrink-0">
+                    <UserCog size={16} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-900 text-sm truncate">
+                      {staffById.get(a.fieldOfficerUserId) ?? 'Staff member'} → {a.organizationName ?? 'Farmer organization'}
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      {a.status === 'pending_consent' ? `Requested ${new Date(a.invitedAt).toLocaleDateString()}` : `Since ${new Date(a.createdAt).toLocaleDateString()}`}
+                    </p>
+                  </div>
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize flex-shrink-0 ${STATUS_BADGE[a.status]}`}>
+                    {a.status.replace('_', ' ')}
+                  </span>
+                  {isMine && (
+                    <button
+                      onClick={() => void toggleSummary(a)}
+                      title="View farm summary"
+                      className="text-primary-600 hover:text-primary-700 flex-shrink-0"
+                    >
+                      {isOpen ? <ChevronUp size={16} /> : <Eye size={16} />}
+                    </button>
+                  )}
+                  {a.status === 'active' && isOwner && (
+                    <button
+                      onClick={() => void revoke(a.id)}
+                      disabled={revoking === a.id}
+                      title="Revoke access"
+                      className="text-red-500 hover:text-red-700 disabled:opacity-50 flex-shrink-0"
+                    >
+                      <ShieldOff size={16} />
+                    </button>
+                  )}
+                </div>
+
+                {isOpen && isMine && (
+                  <div className="px-4 pb-4 pt-1 border-t border-gray-50">
+                    {!summary || summary.status === 'loading' ? (
+                      <div className="py-4 flex justify-center"><Loader2 size={16} className="animate-spin text-gray-300" /></div>
+                    ) : summary.status === 'error' ? (
+                      <p className="text-xs text-red-600 py-2">{summary.message}</p>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-3 pt-2">
+                        <div className="bg-gray-50 rounded-xl p-3">
+                          <p className="text-xs text-gray-400 mb-1 flex items-center gap-1"><MapPin size={12} /> Active Locations</p>
+                          <p className="text-lg font-bold text-gray-900">{summary.data.activeLocationCount}</p>
+                        </div>
+                        <div className="bg-gray-50 rounded-xl p-3">
+                          <p className="text-xs text-gray-400 mb-1 flex items-center gap-1"><Sprout size={12} /> Active Production Units</p>
+                          <p className="text-lg font-bold text-gray-900">{summary.data.activeUnitCount}</p>
+                        </div>
+                        <p className="col-span-2 text-xs text-gray-400">
+                          {summary.data.organizationName ?? 'Farmer organization'}{summary.data.organizationCountry ? ` · ${summary.data.organizationCountry}` : ''} — this view was just logged to the farmer's access history.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-gray-900 text-sm truncate">
-                  {staffById.get(a.fieldOfficerUserId) ?? 'Staff member'} → {a.organizationName ?? 'Farmer organization'}
-                </p>
-                <p className="text-xs text-gray-400">
-                  {a.status === 'pending_consent' ? `Requested ${new Date(a.invitedAt).toLocaleDateString()}` : `Since ${new Date(a.createdAt).toLocaleDateString()}`}
-                </p>
-              </div>
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize flex-shrink-0 ${STATUS_BADGE[a.status]}`}>
-                {a.status.replace('_', ' ')}
-              </span>
-              {a.status === 'active' && isOwner && (
-                <button
-                  onClick={() => void revoke(a.id)}
-                  disabled={revoking === a.id}
-                  title="Revoke access"
-                  className="text-red-500 hover:text-red-700 disabled:opacity-50 flex-shrink-0"
-                >
-                  <ShieldOff size={16} />
-                </button>
-              )}
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
