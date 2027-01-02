@@ -5,6 +5,7 @@ export type EntitlementTier = 'pro' | 'x'
 export type EntitlementStatus = 'pending_consent' | 'active' | 'expired' | 'cancelled' | 'suspended' | 'declined'
 export type ProgrammeStatus = 'draft' | 'active' | 'completed' | 'cancelled'
 export type CohortStatus = 'planned' | 'active' | 'completed' | 'cancelled'
+export type FieldOfficerAssignmentStatus = 'pending_consent' | 'active' | 'declined' | 'revoked'
 
 export interface Institution {
   id: string
@@ -88,4 +89,32 @@ export interface InstitutionCohort {
   endDate?: string | null
   createdAt: string
   updatedAt: string
+}
+
+export interface FieldOfficerAssignment {
+  id: string
+  institutionId: string
+  fieldOfficerUserId: string
+  organizationId: string
+  status: FieldOfficerAssignmentStatus
+  invitedAt: string
+  inviteExpiresAt: string
+  respondedAt?: string | null
+  notes?: string | null
+  createdAt: string
+  updatedAt: string
+  organizationName?: string | null
+  fieldOfficerName?: string | null
+  fieldOfficerEmail?: string | null
+}
+
+export interface FieldOfficerAccessLogEntry {
+  id: string
+  organizationId: string
+  fieldOfficerUserId: string
+  institutionId: string
+  action: string
+  accessedAt: string
+  fieldOfficerName?: string | null
+  institutionName?: string | null
 }

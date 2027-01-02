@@ -35,6 +35,9 @@ vi.mock('../../../core/config/supabase', () => ({
       }),
     },
     from: vi.fn(() => supabaseQueryStub),
+    // FieldOfficerAccessBanner (also mounted on DashboardPage) calls this
+    // directly on mount via supabase.rpc().
+    rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
   },
 }))
 

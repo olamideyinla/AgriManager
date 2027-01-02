@@ -24,6 +24,7 @@ import { useLowStockItems } from '../../core/database/hooks/use-inventory'
 import { useAccountsReceivableSummary } from '../../core/database/hooks/use-accounts-receivable'
 import { useOrgUsageCounts } from '../../core/database/hooks/use-org-usage'
 import { SponsorshipConsentBanner } from '../../shared/components/SponsorshipConsentBanner'
+import { FieldOfficerAccessBanner } from '../../shared/components/FieldOfficerAccessBanner'
 import { TIERS } from '../../core/config/tiers'
 import { useCurrency } from '../../shared/hooks/useCurrency'
 import { usePageTitle } from '../../shared/hooks/usePageTitle'
@@ -528,6 +529,7 @@ export default function DashboardPage() {
 
         {/* ── Sponsorship consent banner ───────────────────────────────── */}
         <SponsorshipConsentBanner />
+        <FieldOfficerAccessBanner />
 
         {/* ── Alerts banner ────────────────────────────────────────────── */}
         {totalAlerts > 0 && (

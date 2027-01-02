@@ -4,8 +4,8 @@ import { ChevronLeft, Loader2, Copy, Check, UserPlus, Search, PlusCircle } from 
 import { supabase } from '../../core/config/supabase'
 import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
 import type {
-  Institution, InstitutionUser, SponsoredEntitlement, InstitutionProgramme,
-  InstitutionVerificationStatus, InstitutionAccountStatus, EntitlementTier, ProgrammeStatus,
+  Institution, InstitutionUser, SponsoredEntitlement, InstitutionProgramme, FieldOfficerAssignment,
+  InstitutionVerificationStatus, InstitutionAccountStatus, EntitlementTier, ProgrammeStatus, FieldOfficerAssignmentStatus,
 } from '../../shared/types/institution'
 
 function generateInviteCode(): string {
@@ -84,6 +84,32 @@ function mapProgrammeRow(row: Record<string, unknown>): InstitutionProgramme {
   }
 }
 
+const FIELD_OFFICER_BADGE: Record<FieldOfficerAssignmentStatus, string> = {
+  pending_consent: 'bg-blue-100 text-blue-700',
+  active:          'bg-green-100 text-green-700',
+  declined:        'bg-red-100 text-red-700',
+  revoked:         'bg-gray-100 text-gray-600',
+}
+
+function mapFieldOfficerRow(row: Record<string, unknown>): FieldOfficerAssignment {
+  const org = row.organizations as { name?: string } | { name?: string }[] | null
+  const orgName = Array.isArray(org) ? org[0]?.name : org?.name
+  return {
+    id:                 row.id as string,
+    institutionId:      row.institution_id as string,
+    fieldOfficerUserId: row.field_officer_user_id as string,
+    organizationId:     row.organization_id as string,
+    status:             row.status as FieldOfficerAssignmentStatus,
+    invitedAt:          row.invited_at as string,
+    inviteExpiresAt:    row.invite_expires_at as string,
+    respondedAt:        row.responded_at as string | null,
+    notes:              row.notes as string | null,
+    createdAt:          row.created_at as string,
+    updatedAt:          row.updated_at as string,
+    organizationName:   orgName ?? null,
+  }
+}
+
 export default function AdminInstitutionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -93,6 +119,7 @@ export default function AdminInstitutionDetailPage() {
   const [staff, setStaff]             = useState<InstitutionUser[]>([])
   const [entitlements, setEntitlements] = useState<SponsoredEntitlement[]>([])
   const [programmes, setProgrammes]   = useState<InstitutionProgramme[]>([])
+  const [fieldOfficers, setFieldOfficers] = useState<FieldOfficerAssignment[]>([])
   const [loading, setLoading]         = useState(true)
   const [refreshKey, setRefreshKey]   = useState(0)
   const [updating, setUpdating]       = useState(false)
@@ -108,11 +135,12 @@ export default function AdminInstitutionDetailPage() {
     if (!id) return
     void (async () => {
       setLoading(true)
-      const [instRes, staffRes, entRes, progRes] = await Promise.all([
+      const [instRes, staffRes, entRes, progRes, foRes] = await Promise.all([
         supabase.from('institutions').select('*').eq('id', id).single(),
         supabase.rpc('admin_list_institution_users', { p_institution_id: id }),
         supabase.from('sponsored_entitlements').select('*, organizations(name)').eq('institution_id', id).order('created_at', { ascending: false }),
         supabase.from('institution_programmes').select('*').eq('institution_id', id).order('created_at', { ascending: false }),
+        supabase.from('field_officer_assignments').select('*, organizations(name)').eq('institution_id', id).order('created_at', { ascending: false }),
       ])
       if (instRes.data) setInstitution(mapInstitutionRow(instRes.data as Record<string, unknown>))
       setStaff(((staffRes.data ?? []) as Record<string, unknown>[]).map(r => ({
@@ -127,6 +155,7 @@ export default function AdminInstitutionDetailPage() {
       })))
       setEntitlements(((entRes.data ?? []) as Record<string, unknown>[]).map(mapEntitlementRow))
       setProgrammes(((progRes.data ?? []) as Record<string, unknown>[]).map(mapProgrammeRow))
+      setFieldOfficers(((foRes.data ?? []) as Record<string, unknown>[]).map(mapFieldOfficerRow))
       setLoading(false)
     })()
   }, [id, refreshKey])
@@ -299,6 +328,23 @@ export default function AdminInstitutionDetailPage() {
                 <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
                   <p className="text-sm text-gray-800 truncate">{p.name}</p>
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize flex-shrink-0 ${PROGRAMME_BADGE[p.status]}`}>{p.status}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Field officer assignments — read-only; institutions manage these themselves */}
+        {fieldOfficers.length > 0 && (
+          <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+            <h2 className="font-bold text-gray-900 text-sm mb-3">Field Officers</h2>
+            <div className="divide-y divide-gray-50">
+              {fieldOfficers.map(f => (
+                <div key={f.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <p className="text-sm text-gray-800 truncate">
+                    {staff.find(s => s.userId === f.fieldOfficerUserId)?.fullName ?? 'Staff member'} → {f.organizationName ?? 'Farmer organization'}
+                  </p>
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize flex-shrink-0 ${FIELD_OFFICER_BADGE[f.status]}`}>{f.status.replace('_', ' ')}</span>
                 </div>
               ))}
             </div>

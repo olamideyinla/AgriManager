@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { db } from '@/core/database/db'
 import { format } from 'date-fns'
 import { SponsorshipConsentBanner } from '@/shared/components/SponsorshipConsentBanner'
+import { FieldOfficerAccessBanner } from '@/shared/components/FieldOfficerAccessBanner'
 
 // ── Tier badge ────────────────────────────────────────────────────────────────
 
@@ -129,6 +130,7 @@ export default function SubscriptionPage() {
 
       <div className="px-4 py-4 space-y-4">
         <SponsorshipConsentBanner />
+        <FieldOfficerAccessBanner />
 
         {/* Current plan card */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
