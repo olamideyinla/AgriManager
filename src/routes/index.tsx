@@ -5,6 +5,7 @@ import { ScrollToTop } from '../shared/components/ScrollToTop'
 import { ProtectedRoute, GuestRoute, AdminRoute } from '../shared/components/ProtectedRoute'
 import { CountryGate } from '../shared/components/CountryGate'
 import { PartnerRoute } from '../shared/components/PartnerRoute'
+import { InstitutionRoute } from '../shared/components/InstitutionRoute'
 import { SEO_PAGES } from '../features/landing/config/seoPages'
 import { GEO_PAGES } from '../features/landing/config/geoPages'
 import { CALCULATORS } from '../features/calculators/config'
@@ -21,6 +22,8 @@ const AdminPartnerEnquiriesPage   = lazy(() => import('../features/admin/AdminPa
 const AdminPartnerAgreementsPage      = lazy(() => import('../features/admin/AdminPartnerAgreementsPage'))
 const AdminPartnerAgreementDetailPage = lazy(() => import('../features/admin/AdminPartnerAgreementDetailPage'))
 const AdminAuditLogPage = lazy(() => import('../features/admin/AdminAuditLogPage'))
+const AdminInstitutionsPage       = lazy(() => import('../features/admin/AdminInstitutionsPage'))
+const AdminInstitutionDetailPage  = lazy(() => import('../features/admin/AdminInstitutionDetailPage'))
 
 // Partner pages (public + portal)
 const LandingPartnersPage       = lazy(() => import('../features/partners/LandingPartnersPage'))
@@ -36,6 +39,12 @@ const PartnerEarningsPage   = lazy(() => import('../features/partners/portal/Par
 const PartnerToolkitPage    = lazy(() => import('../features/partners/portal/PartnerToolkitPage'))
 const PartnerNetworkPage    = lazy(() => import('../features/partners/portal/PartnerNetworkPage'))
 const PartnerTeamPage       = lazy(() => import('../features/partners/portal/PartnerTeamPage'))
+
+// Institution pages (sign-in/join + portal)
+const InstitutionSignInPage     = lazy(() => import('../features/institutions/InstitutionSignInPage'))
+const InstitutionJoinPage       = lazy(() => import('../features/institutions/InstitutionJoinPage'))
+const InstitutionPortalLayout   = lazy(() => import('../features/institutions/portal/InstitutionPortalLayout'))
+const InstitutionDashboardPage  = lazy(() => import('../features/institutions/portal/InstitutionDashboardPage'))
 
 // Landing pages (public)
 const HomePage     = lazy(() => import('../features/landing/home/HomePage'))
@@ -245,6 +254,8 @@ export function AppRoutes() {
           <Route path="/admin/partner-agreements/new"   element={<AdminRoute><AdminPartnerAgreementDetailPage /></AdminRoute>} />
           <Route path="/admin/partner-agreements/:id"   element={<AdminRoute><AdminPartnerAgreementDetailPage /></AdminRoute>} />
           <Route path="/admin/audit-log"                element={<AdminRoute><AdminAuditLogPage /></AdminRoute>} />
+          <Route path="/admin/institutions"             element={<AdminRoute><AdminInstitutionsPage /></AdminRoute>} />
+          <Route path="/admin/institutions/:id"         element={<AdminRoute><AdminInstitutionDetailPage /></AdminRoute>} />
 
           {/* Landing & public pages */}
           <Route path="/" element={<GuestRoute><HomePage /></GuestRoute>} />
@@ -300,6 +311,13 @@ export function AppRoutes() {
             <Route path="toolkit"     element={<PartnerToolkitPage />} />
             <Route path="network"     element={<PartnerNetworkPage />} />
             <Route path="team"        element={<PartnerTeamPage />} />
+          </Route>
+
+          {/* Institution portal — sign-in/join are public, portal is InstitutionRoute-guarded */}
+          <Route path="/institutions/signin" element={<InstitutionSignInPage />} />
+          <Route path="/institutions/join"   element={<InstitutionJoinPage />} />
+          <Route path="/institutions/portal" element={<InstitutionRoute><InstitutionPortalLayout /></InstitutionRoute>}>
+            <Route index element={<InstitutionDashboardPage />} />
           </Route>
 
           {/* Auth routes — guest only */}

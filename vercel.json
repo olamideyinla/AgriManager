@@ -47,7 +47,8 @@
     { "source": "/partners/portal/:path*", "destination": "/app.html" },
     { "source": "/partners/apply/business", "destination": "/app.html" },
     { "source": "/partners/institutional", "destination": "/app.html" },
-    { "source": "/partners/strategic", "destination": "/app.html" }
+    { "source": "/partners/strategic", "destination": "/app.html" },
+    { "source": "/institutions/:path*", "destination": "/app.html" }
   ],
   "headers": [
     {

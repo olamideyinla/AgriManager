@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react'
+import { Loader2, Copy, Check, ShieldCheck, Clock, XCircle, UserPlus } from 'lucide-react'
+import { useInstitutionStore } from '../../../stores/institution-store'
+import { institutionSupabase } from '../../../core/config/supabase-institution'
+import type { SponsoredEntitlement } from '../../../shared/types/institution'
+
+function generateInviteCode(): string {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+  return Array.from(crypto.getRandomValues(new Uint8Array(6)))
+    .map(b => chars[b % chars.length])
+    .join('')
+}
+
+const VERIFICATION_BADGE: Record<string, { label: string; cls: string; icon: typeof ShieldCheck }> = {
+  verified: { label: 'Verified',  cls: 'bg-green-100 text-green-700', icon: ShieldCheck },
+  pending:  { label: 'Pending Verification', cls: 'bg-amber-100 text-amber-700', icon: Clock },
+  rejected: { label: 'Rejected', cls: 'bg-red-100 text-red-700', icon: XCircle },
+}
+
+const ENTITLEMENT_BADGE: Record<string, string> = {
+  active:    'bg-green-100 text-green-700',
+  expired:   'bg-gray-100 text-gray-600',
+  cancelled: 'bg-gray-100 text-gray-600',
+  suspended: 'bg-amber-100 text-amber-700',
+}
+
+function mapEntitlementRow(row: Record<string, unknown>): SponsoredEntitlement {
+  const org = row.organizations as { name?: string } | { name?: string }[] | null
+  const orgName = Array.isArray(org) ? org[0]?.name : org?.name
+  return {
+    id:             row.id as string,
+    institutionId:  row.institution_id as string,
+    organizationId: row.organization_id as string,
+    tier:           row.tier as SponsoredEntitlement['tier'],
+    status:         row.status as SponsoredEntitlement['status'],
+    startsAt:       row.starts_at as string,
+    expiresAt:      row.expires_at as string | null,
+    notes:          row.notes as string | null,
+    createdAt:      row.created_at as string,
+    updatedAt:      row.updated_at as string,
+    organizationName: orgName ?? null,
+  }
+}
+
+export default function InstitutionDashboardPage() {
+  const institution = useInstitutionStore(s => s.institution)
+  const membership  = useInstitutionStore(s => s.membership)
+
+  const [entitlements, setEntitlements] = useState<SponsoredEntitlement[]>([])
+  const [loading, setLoading] = useState(true)
+  const [inviteCode, setInviteCode] = useState<string | null>(null)
+  const [creatingInvite, setCreatingInvite] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!institution) return
+    void (async () => {
+      setLoading(true)
+      const { data } = await institutionSupabase
+        .from('sponsored_entitlements')
+        .select('*, organizations(name)')
+        .eq('institution_id', institution.id)
+        .order('created_at', { ascending: false })
+      setEntitlements((data ?? []).map(r => mapEntitlementRow(r as Record<string, unknown>)))
+      setLoading(false)
+    })()
+  }, [institution])
+
+  const createInvite = async () => {
+    if (!institution) return
+    setCreatingInvite(true)
+    const code = generateInviteCode()
+    const { error } = await institutionSupabase.from('institution_invites').insert({
+      invite_code: code,
+      institution_id: institution.id,
+      role: 'staff',
+    })
+    setCreatingInvite(false)
+    if (!error) setInviteCode(code)
+  }
+
+  const inviteLink = inviteCode ? `${window.location.origin}/institutions/join?code=${inviteCode}` : null
+
+  const copyLink = () => {
+    if (!inviteLink) return
+    void navigator.clipboard.writeText(inviteLink)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  if (!institution) return null
+
+  const badge = VERIFICATION_BADGE[institution.verificationStatus]
+  const BadgeIcon = badge.icon
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl border border-gray-200 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="font-bold text-gray-900 text-lg">{institution.name}</h1>
+            <p className="text-sm text-gray-500">{institution.category ?? 'Institution'} · {institution.country ?? '—'}</p>
+          </div>
+          <span className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${badge.cls}`}>
+            <BadgeIcon size={13} />
+            {badge.label}
+          </span>
+        </div>
+        {institution.verificationStatus === 'pending' && (
+          <p className="mt-3 text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
+            Our team is reviewing your institution's details. You'll be notified once verified.
+          </p>
+        )}
+      </div>
+
+      {membership?.role === 'owner' && (
+        <div className="bg-white rounded-2xl border border-gray-200 p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-bold text-gray-900 text-sm flex items-center gap-2">
+              <UserPlus size={16} /> Invite Staff
+            </h2>
+          </div>
+          {inviteLink ? (
+            <div className="flex items-center gap-2">
+              <input readOnly value={inviteLink} className="input-base flex-1 text-xs" />
+              <button onClick={copyLink} className="btn-secondary px-3 flex items-center gap-1 text-xs">
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => void createInvite()} disabled={creatingInvite} className="btn-primary text-sm flex items-center gap-2">
+              {creatingInvite ? <Loader2 size={16} className="animate-spin" /> : 'Generate Invite Link'}
+            </button>
+          )}
+          <p className="mt-2 text-xs text-gray-400">Share this link with a colleague — it expires in 30 days.</p>
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl border border-gray-200 p-5">
+        <h2 className="font-bold text-gray-900 text-sm mb-3">Sponsored Licences</h2>
+        {loading ? (
+          <div className="py-8 flex justify-center"><Loader2 size={20} className="animate-spin text-gray-300" /></div>
+        ) : entitlements.length === 0 ? (
+          <p className="text-sm text-gray-400 py-4 text-center">
+            No sponsored licences yet. Contact our team to start sponsoring farmers.
+          </p>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {entitlements.map(e => (
+              <div key={e.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{e.organizationName ?? 'Farmer organization'}</p>
+                  <p className="text-xs text-gray-400">
+                    {e.tier.toUpperCase()} · Since {new Date(e.startsAt).toLocaleDateString()}
+                    {e.expiresAt && ` · Expires ${new Date(e.expiresAt).toLocaleDateString()}`}
+                  </p>
+                </div>
+                <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0 ${ENTITLEMENT_BADGE[e.status]}`}>
+                  {e.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

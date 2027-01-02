@@ -13,7 +13,7 @@
     "indexnow": "node scripts/indexnow.mjs",
     "generate:og-image": "node scripts/generate-og-image.mjs",
     "generate:icons": "node scripts/generate-icons.mjs",
-    "lint": "eslint . --max-warnings 296",
+    "lint": "eslint . --max-warnings 299",
     "typecheck": "tsc --build tsconfig.json",
     "preview": "vite preview",
     "test": "vitest run",

@@ -64,7 +64,7 @@ const X_DISPLAY_FEATURES = [
 export default function SubscriptionPage() {
   const navigate = useNavigate()
   const appUser = useAuthStore(s => s.appUser)
-  const { tier, billingPeriod, expiresAt, subscribedAt, loadFromSupabase } = useSubscriptionStore()
+  const { tier, billingPeriod, expiresAt, subscribedAt, sponsorInstitutionName, loadFromSupabase } = useSubscriptionStore()
   const [selectedPeriod, setSelectedPeriod] = useState<'monthly' | 'annual'>('monthly')
 
   // Load subscription status from Supabase on mount (non-blocking; updates tier if paid)
@@ -136,9 +136,12 @@ export default function SubscriptionPage() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-gray-900">{TIERS[tier].name} — {TIERS[tier].tagline}</p>
+              {sponsorInstitutionName && tier !== 'free' && (
+                <p className="text-xs text-primary-600 font-medium">Sponsored by {sponsorInstitutionName}</p>
+              )}
               {expiresAt && tier !== 'free' && (
                 <p className="text-xs text-gray-500">
-                  Renews {format(new Date(expiresAt), 'd MMM yyyy')}
+                  {sponsorInstitutionName ? 'Expires' : 'Renews'} {format(new Date(expiresAt), 'd MMM yyyy')}
                 </p>
               )}
               {tier === 'free' && (

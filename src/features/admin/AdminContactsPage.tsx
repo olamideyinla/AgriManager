@@ -319,6 +319,21 @@ export default function AdminContactsPage() {
               View →
             </span>
           </button>
+          <button
+            onClick={() => navigate('/admin/institutions')}
+            className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center justify-between hover:bg-green-100 transition-colors text-left sm:col-span-2"
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-xl">🏛️</span>
+              <div>
+                <p className="font-semibold text-green-900 text-sm">Institutions</p>
+                <p className="text-xs text-green-600">Sponsored farmer licences</p>
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-green-700 bg-green-100 px-3 py-1.5 rounded-lg">
+              Manage →
+            </span>
+          </button>
         </div>
 
         {/* Source filter */}

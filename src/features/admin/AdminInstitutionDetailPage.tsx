@@ -1,0 +1,455 @@
+import { useEffect, useState, useCallback } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { ChevronLeft, Loader2, Copy, Check, UserPlus, Search, PlusCircle } from 'lucide-react'
+import { supabase } from '../../core/config/supabase'
+import { useAdminAuditLog } from '../../core/database/hooks/useAdminAuditLog'
+import type {
+  Institution, InstitutionUser, SponsoredEntitlement,
+  InstitutionVerificationStatus, InstitutionAccountStatus, EntitlementTier,
+} from '../../shared/types/institution'
+
+function generateInviteCode(): string {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+  return Array.from(crypto.getRandomValues(new Uint8Array(6)))
+    .map(b => chars[b % chars.length])
+    .join('')
+}
+
+function mapInstitutionRow(row: Record<string, unknown>): Institution {
+  return {
+    id:                 row.id as string,
+    name:               row.name as string,
+    category:           row.category as string | null,
+    country:            row.country as string | null,
+    website:            row.website as string | null,
+    contactName:        row.contact_name as string | null,
+    contactEmail:       row.contact_email as string | null,
+    contactPhone:       row.contact_phone as string | null,
+    verificationStatus: row.verification_status as InstitutionVerificationStatus,
+    accountStatus:      row.account_status as InstitutionAccountStatus,
+    createdAt:          row.created_at as string,
+    updatedAt:          row.updated_at as string,
+  }
+}
+
+function mapEntitlementRow(row: Record<string, unknown>): SponsoredEntitlement {
+  const org = row.organizations as { name?: string } | { name?: string }[] | null
+  const orgName = Array.isArray(org) ? org[0]?.name : org?.name
+  return {
+    id:             row.id as string,
+    institutionId:  row.institution_id as string,
+    organizationId: row.organization_id as string,
+    tier:           row.tier as EntitlementTier,
+    status:         row.status as SponsoredEntitlement['status'],
+    startsAt:       row.starts_at as string,
+    expiresAt:      row.expires_at as string | null,
+    notes:          row.notes as string | null,
+    createdAt:      row.created_at as string,
+    updatedAt:      row.updated_at as string,
+    organizationName: orgName ?? null,
+  }
+}
+
+const ENTITLEMENT_BADGE: Record<string, string> = {
+  active:    'bg-green-100 text-green-700',
+  expired:   'bg-gray-100 text-gray-600',
+  cancelled: 'bg-gray-100 text-gray-600',
+  suspended: 'bg-amber-100 text-amber-700',
+}
+
+export default function AdminInstitutionDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const { logAdminAction } = useAdminAuditLog()
+
+  const [institution, setInstitution] = useState<Institution | null>(null)
+  const [staff, setStaff]             = useState<InstitutionUser[]>([])
+  const [entitlements, setEntitlements] = useState<SponsoredEntitlement[]>([])
+  const [loading, setLoading]         = useState(true)
+  const [refreshKey, setRefreshKey]   = useState(0)
+  const [updating, setUpdating]       = useState(false)
+
+  const [inviteRole, setInviteRole]   = useState<'owner' | 'staff'>('owner')
+  const [inviteCode, setInviteCode]   = useState<string | null>(null)
+  const [creatingInvite, setCreatingInvite] = useState(false)
+  const [copied, setCopied]           = useState(false)
+
+  const [addEntOpen, setAddEntOpen]   = useState(false)
+
+  const load = useCallback(async () => {
+    if (!id) return
+    setLoading(true)
+    const [instRes, staffRes, entRes] = await Promise.all([
+      supabase.from('institutions').select('*').eq('id', id).single(),
+      supabase.rpc('admin_list_institution_users', { p_institution_id: id }),
+      supabase.from('sponsored_entitlements').select('*, organizations(name)').eq('institution_id', id).order('created_at', { ascending: false }),
+    ])
+    if (instRes.data) setInstitution(mapInstitutionRow(instRes.data as Record<string, unknown>))
+    setStaff(((staffRes.data ?? []) as Record<string, unknown>[]).map(r => ({
+      id: r.id as string,
+      institutionId: id,
+      userId: r.user_id as string,
+      role: r.role as InstitutionUser['role'],
+      isActive: r.is_active as boolean,
+      createdAt: r.created_at as string,
+      email: r.email as string | null,
+      fullName: r.full_name as string | null,
+    })))
+    setEntitlements(((entRes.data ?? []) as Record<string, unknown>[]).map(mapEntitlementRow))
+    setLoading(false)
+  }, [id])
+
+  useEffect(() => { void load() }, [load, refreshKey])
+
+  const updateVerification = async (status: InstitutionVerificationStatus) => {
+    if (!id || !institution) return
+    setUpdating(true)
+    const { error } = await supabase.from('institutions').update({ verification_status: status, updated_at: new Date().toISOString() }).eq('id', id)
+    if (!error) {
+      setInstitution({ ...institution, verificationStatus: status })
+      await logAdminAction('institutions', id, 'status_change', `Marked ${institution.name} as ${status}`)
+    }
+    setUpdating(false)
+  }
+
+  const toggleSuspend = async () => {
+    if (!id || !institution) return
+    const next: InstitutionAccountStatus = institution.accountStatus === 'suspended' ? 'active' : 'suspended'
+    setUpdating(true)
+    const { error } = await supabase.from('institutions').update({ account_status: next, updated_at: new Date().toISOString() }).eq('id', id)
+    if (!error) {
+      setInstitution({ ...institution, accountStatus: next })
+      await logAdminAction('institutions', id, 'status_change', `${next === 'suspended' ? 'Suspended' : 'Reinstated'} ${institution.name}`)
+    }
+    setUpdating(false)
+  }
+
+  const createInvite = async () => {
+    if (!id) return
+    setCreatingInvite(true)
+    const code = generateInviteCode()
+    const { error } = await supabase.from('institution_invites').insert({ invite_code: code, institution_id: id, role: inviteRole })
+    setCreatingInvite(false)
+    if (!error) {
+      setInviteCode(code)
+      await logAdminAction('institution_invites', id, 'create', `Invited a new ${inviteRole} to ${institution?.name ?? id}`)
+    }
+  }
+
+  const inviteLink = inviteCode ? `${window.location.origin}/institutions/join?code=${inviteCode}` : null
+  const copyLink = () => {
+    if (!inviteLink) return
+    void navigator.clipboard.writeText(inviteLink)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  const cancelEntitlement = async (entId: string) => {
+    if (!id) return
+    setUpdating(true)
+    const { error } = await supabase.from('sponsored_entitlements').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', entId)
+    if (!error) {
+      await logAdminAction('sponsored_entitlements', entId, 'status_change', 'Cancelled sponsored entitlement')
+      setRefreshKey(k => k + 1)
+    }
+    setUpdating(false)
+  }
+
+  if (loading && !institution) {
+    return (
+      <div className="min-h-dvh bg-gray-50 flex items-center justify-center">
+        <Loader2 size={24} className="animate-spin text-gray-300" />
+      </div>
+    )
+  }
+
+  if (!institution) {
+    return (
+      <div className="min-h-dvh bg-gray-50 flex items-center justify-center text-gray-500 text-sm">
+        Institution not found.
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-dvh bg-gray-50">
+      <header className="bg-primary-700 text-white px-4 pt-safe-top">
+        <div className="max-w-3xl mx-auto flex items-center gap-3 py-4">
+          <button onClick={() => navigate('/admin/institutions')} className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white">
+            <ChevronLeft size={20} />
+          </button>
+          <div className="flex-1 min-w-0">
+            <h1 className="font-bold text-lg truncate">{institution.name}</h1>
+            <p className="text-xs text-primary-200">{institution.category ?? 'Institution'} · {institution.country ?? '—'}</p>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
+        {/* Status + actions */}
+        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+          <div className="flex items-center gap-2 flex-wrap mb-3">
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize ${
+              institution.verificationStatus === 'verified' ? 'bg-green-100 text-green-700' :
+              institution.verificationStatus === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+            }`}>
+              {institution.verificationStatus}
+            </span>
+            {institution.accountStatus === 'suspended' && (
+              <span className="text-xs bg-gray-800 text-white px-2.5 py-1 rounded-full font-bold">Suspended</span>
+            )}
+          </div>
+          <div className="text-sm text-gray-600 space-y-1 mb-4">
+            {institution.contactName && <p>{institution.contactName}</p>}
+            {institution.contactEmail && <p className="text-gray-400">{institution.contactEmail}</p>}
+            {institution.contactPhone && <p className="text-gray-400">{institution.contactPhone}</p>}
+            {institution.website && <p className="text-gray-400">{institution.website}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {institution.verificationStatus === 'pending' && (
+              <>
+                <button onClick={() => void updateVerification('verified')} disabled={updating} className="bg-green-600 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-60">Verify</button>
+                <button onClick={() => void updateVerification('rejected')} disabled={updating} className="bg-gray-100 text-gray-700 text-xs font-semibold px-4 py-2 rounded-lg hover:bg-gray-200 disabled:opacity-60">Reject</button>
+              </>
+            )}
+            {institution.verificationStatus === 'verified' && (
+              <button onClick={() => void toggleSuspend()} disabled={updating} className={`text-xs font-semibold px-4 py-2 rounded-lg disabled:opacity-60 ${institution.accountStatus === 'suspended' ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-orange-100 text-orange-700 hover:bg-orange-200'}`}>
+                {institution.accountStatus === 'suspended' ? 'Reinstate' : 'Suspend'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Invite staff */}
+        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+          <h2 className="font-bold text-gray-900 text-sm flex items-center gap-2 mb-3">
+            <UserPlus size={16} /> Invite Staff
+          </h2>
+          {inviteLink ? (
+            <div className="flex items-center gap-2">
+              <input readOnly value={inviteLink} className="input-base flex-1 text-xs" />
+              <button onClick={copyLink} className="btn-secondary px-3 flex items-center gap-1 text-xs">
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <select value={inviteRole} onChange={e => setInviteRole(e.target.value as 'owner' | 'staff')} className="input-base w-36 text-sm">
+                <option value="owner">Owner</option>
+                <option value="staff">Staff</option>
+              </select>
+              <button onClick={() => void createInvite()} disabled={creatingInvite} className="btn-primary text-sm flex items-center gap-2">
+                {creatingInvite ? <Loader2 size={16} className="animate-spin" /> : 'Generate Invite Link'}
+              </button>
+            </div>
+          )}
+
+          {staff.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-gray-100 divide-y divide-gray-50">
+              {staff.map(s => (
+                <div key={s.id} className="py-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm text-gray-800 truncate">{s.fullName ?? s.email}</p>
+                    <p className="text-xs text-gray-400">{s.email}</p>
+                  </div>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-50 text-primary-700 capitalize flex-shrink-0">{s.role}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Entitlements */}
+        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-bold text-gray-900 text-sm">Sponsored Licences</h2>
+            <button onClick={() => setAddEntOpen(true)} className="flex items-center gap-1 text-xs font-semibold text-primary-600 hover:text-primary-700">
+              <PlusCircle size={14} /> Add
+            </button>
+          </div>
+          {entitlements.length === 0 ? (
+            <p className="text-sm text-gray-400 py-4 text-center">No sponsored licences yet.</p>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {entitlements.map(e => (
+                <div key={e.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{e.organizationName ?? e.organizationId}</p>
+                    <p className="text-xs text-gray-400">
+                      {e.tier.toUpperCase()} · Since {new Date(e.startsAt).toLocaleDateString()}
+                      {e.expiresAt && ` · Expires ${new Date(e.expiresAt).toLocaleDateString()}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${ENTITLEMENT_BADGE[e.status]}`}>{e.status}</span>
+                    {e.status === 'active' && (
+                      <button onClick={() => void cancelEntitlement(e.id)} disabled={updating} className="text-xs text-red-600 hover:underline disabled:opacity-50">Cancel</button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {addEntOpen && institution && (
+        <AddEntitlementPanel
+          institutionId={institution.id}
+          onClose={() => setAddEntOpen(false)}
+          onCreated={() => { setAddEntOpen(false); setRefreshKey(k => k + 1) }}
+        />
+      )}
+    </div>
+  )
+}
+
+function AddEntitlementPanel({ institutionId, onClose, onCreated }: {
+  institutionId: string
+  onClose: () => void
+  onCreated: () => void
+}) {
+  const { logAdminAction } = useAdminAuditLog()
+  const [email, setEmail]         = useState('')
+  const [searching, setSearching] = useState(false)
+  const [orgId, setOrgId]         = useState<string | null>(null)
+  const [notFound, setNotFound]   = useState(false)
+  const [tier, setTier]           = useState<EntitlementTier>('pro')
+  const [expiresAt, setExpiresAt] = useState('')
+  const [notes, setNotes]         = useState('')
+  const [creating, setCreating]   = useState(false)
+  const [err, setErr]             = useState<string | null>(null)
+
+  const lookup = async () => {
+    if (!email.trim()) return
+    setSearching(true)
+    setNotFound(false)
+    setOrgId(null)
+    const { data } = await supabase.rpc('lookup_organization_id_by_owner_email', { p_email: email.trim() })
+    setSearching(false)
+    if (data) setOrgId(data as string)
+    else setNotFound(true)
+  }
+
+  const create = async () => {
+    if (!orgId) return
+    setCreating(true)
+    setErr(null)
+    const { data, error } = await supabase
+      .from('sponsored_entitlements')
+      .insert({
+        institution_id: institutionId,
+        organization_id: orgId,
+        tier,
+        expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
+        notes: notes.trim() || null,
+      })
+      .select('id')
+      .single()
+
+    if (error || !data) {
+      setErr(error?.message ?? 'Failed to create entitlement')
+      setCreating(false)
+      return
+    }
+
+    await logAdminAction('sponsored_entitlements', (data as { id: string }).id, 'create', `Sponsored ${email.trim()}'s organization (${tier})`)
+    onCreated()
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40" onClick={onClose}>
+      <div className="bg-white rounded-t-3xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+          <div className="w-10 h-1 rounded-full bg-gray-200" />
+        </div>
+        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
+          <h2 className="font-bold text-gray-900 text-base">Sponsor a Farmer</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
+        </div>
+        <div className="overflow-y-auto flex-1 px-4 py-4 space-y-4">
+          {!orgId ? (
+            <>
+              <p className="text-xs text-gray-500">
+                Look up the farmer by the email address their organization's owner signed up with.
+              </p>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && void lookup()}
+                    placeholder="owner@example.com"
+                    className="w-full pl-8 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-400"
+                    autoFocus
+                  />
+                </div>
+                <button onClick={() => void lookup()} disabled={searching || !email.trim()} className="bg-primary-600 text-white text-sm font-semibold px-4 rounded-xl hover:bg-primary-700 disabled:opacity-50 whitespace-nowrap">
+                  {searching ? '…' : 'Find'}
+                </button>
+              </div>
+              {notFound && (
+                <p className="text-sm text-gray-400 text-center py-4">
+                  No active farm owner found with that email.
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 p-3 bg-primary-50 rounded-xl border border-primary-200">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-primary-900 text-sm">Organization found</p>
+                  <p className="text-xs text-primary-600">{email.trim()}</p>
+                </div>
+                <button onClick={() => { setOrgId(null); setEmail('') }} className="text-xs text-gray-400 hover:text-gray-600 font-medium">Change</button>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-gray-700 mb-2">Tier</p>
+                <div className="flex gap-2">
+                  {(['pro', 'x'] as const).map(t => (
+                    <button
+                      key={t}
+                      onClick={() => setTier(t)}
+                      className={`flex-1 py-2 rounded-xl text-xs font-semibold border transition-colors uppercase ${
+                        tier === t ? 'bg-primary-600 border-primary-600 text-white' : 'bg-white border-gray-200 text-gray-600'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Expires <span className="text-gray-400">(optional)</span></label>
+                <input type="date" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Notes <span className="text-gray-400">(optional)</span></label>
+                <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" />
+              </div>
+
+              {err && <p className="text-xs rounded-lg px-3 py-2 bg-red-50 text-red-700">{err}</p>}
+
+              <button
+                onClick={() => void create()}
+                disabled={creating}
+                className="w-full bg-primary-600 text-white font-bold py-3 rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-60 flex items-center justify-center gap-2 text-sm"
+              >
+                {creating ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />Sponsoring…</> : 'Activate Sponsorship'}
+              </button>
+              <p className="text-xs text-gray-400 text-center pb-2">
+                The farmer's subscription upgrades to {tier.toUpperCase()} immediately.
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

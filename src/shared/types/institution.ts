@@ -1,0 +1,56 @@
+export type InstitutionVerificationStatus = 'pending' | 'verified' | 'rejected'
+export type InstitutionAccountStatus = 'active' | 'suspended'
+export type InstitutionUserRole = 'owner' | 'staff'
+export type EntitlementTier = 'pro' | 'x'
+export type EntitlementStatus = 'active' | 'expired' | 'cancelled' | 'suspended'
+
+export interface Institution {
+  id: string
+  name: string
+  category?: string | null
+  country?: string | null
+  website?: string | null
+  contactName?: string | null
+  contactEmail?: string | null
+  contactPhone?: string | null
+  verificationStatus: InstitutionVerificationStatus
+  accountStatus: InstitutionAccountStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface InstitutionUser {
+  id: string
+  institutionId: string
+  userId: string
+  role: InstitutionUserRole
+  isActive: boolean
+  createdAt: string
+  email?: string | null
+  fullName?: string | null
+}
+
+export interface InstitutionInvite {
+  id: string
+  inviteCode: string
+  institutionId: string
+  role: InstitutionUserRole
+  email?: string | null
+  createdAt: string
+  expiresAt: string
+  redeemedAt?: string | null
+}
+
+export interface SponsoredEntitlement {
+  id: string
+  institutionId: string
+  organizationId: string
+  tier: EntitlementTier
+  status: EntitlementStatus
+  startsAt: string
+  expiresAt?: string | null
+  notes?: string | null
+  createdAt: string
+  updatedAt: string
+  organizationName?: string | null
+}
