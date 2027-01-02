@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Loader2, UserCog, Plus, ShieldOff, Eye, ChevronUp, MapPin, Sprout } from 'lucide-react'
+import { Loader2, UserCog, Plus, ShieldOff, Eye, ChevronUp, MapPin, Sprout, Skull, Wheat } from 'lucide-react'
 import { useInstitutionStore } from '../../../stores/institution-store'
 import { institutionSupabase } from '../../../core/config/supabase-institution'
-import type { FieldOfficerAssignment, FieldOfficerAssignmentStatus } from '../../../shared/types/institution'
+import type { FieldOfficerAssignment, FieldOfficerAssignmentStatus, FarmProductionRow } from '../../../shared/types/institution'
 
 interface StaffOption { userId: string; name: string }
 interface OrgOption { id: string; name: string }
@@ -12,12 +12,28 @@ interface FarmSummary {
   organizationCountry: string | null
   activeLocationCount: number
   activeUnitCount: number
+  production: FarmProductionRow[]
 }
 
 type SummaryState =
   | { status: 'loading' }
   | { status: 'loaded'; data: FarmSummary }
   | { status: 'error'; message: string }
+
+function mapProductionRow(row: Record<string, unknown>): FarmProductionRow {
+  return {
+    enterpriseId:       row.enterprise_id as string,
+    enterpriseName:     row.enterprise_name as string,
+    enterpriseType:     row.enterprise_type as string,
+    initialStockCount:  row.initial_stock_count as number,
+    currentStockCount:  row.current_stock_count as number,
+    mortalityCount:     row.mortality_count == null ? null : Number(row.mortality_count),
+    mortalityPct:       row.mortality_pct == null ? null : Number(row.mortality_pct),
+    outputLabel:        row.output_label as string | null,
+    outputValue:        row.output_value == null ? null : Number(row.output_value),
+    outputUnit:         row.output_unit as string | null,
+  }
+}
 
 const STATUS_BADGE: Record<FieldOfficerAssignmentStatus, string> = {
   pending_consent: 'bg-blue-100 text-blue-700',
@@ -95,12 +111,15 @@ export default function FieldOfficersPage() {
     setExpandedId(a.id)
     if (summaries.has(a.id)) return
     setSummaries(prev => new Map(prev).set(a.id, { status: 'loading' }))
-    const { data, error } = await institutionSupabase.rpc('field_officer_get_farm_summary', { p_organization_id: a.organizationId })
-    if (error || !data?.[0]) {
-      setSummaries(prev => new Map(prev).set(a.id, { status: 'error', message: error?.message ?? 'No summary available' }))
+    const [summaryRes, productionRes] = await Promise.all([
+      institutionSupabase.rpc('field_officer_get_farm_summary', { p_organization_id: a.organizationId }),
+      institutionSupabase.rpc('field_officer_get_farm_production', { p_organization_id: a.organizationId }),
+    ])
+    if (summaryRes.error || !summaryRes.data?.[0]) {
+      setSummaries(prev => new Map(prev).set(a.id, { status: 'error', message: summaryRes.error?.message ?? 'No summary available' }))
       return
     }
-    const row = data[0] as Record<string, unknown>
+    const row = summaryRes.data[0] as Record<string, unknown>
     setSummaries(prev => new Map(prev).set(a.id, {
       status: 'loaded',
       data: {
@@ -108,6 +127,7 @@ export default function FieldOfficersPage() {
         organizationCountry: row.organization_country as string | null,
         activeLocationCount: row.active_location_count as number,
         activeUnitCount: row.active_unit_count as number,
+        production: ((productionRes.data ?? []) as Record<string, unknown>[]).map(mapProductionRow),
       },
     }))
   }
@@ -199,6 +219,30 @@ export default function FieldOfficersPage() {
                         <p className="col-span-2 text-xs text-gray-400">
                           {summary.data.organizationName ?? 'Farmer organization'}{summary.data.organizationCountry ? ` · ${summary.data.organizationCountry}` : ''} — this view was just logged to the farmer's access history.
                         </p>
+
+                        {summary.data.production.length > 0 && (
+                          <div className="col-span-2 mt-1">
+                            <p className="text-xs font-semibold text-gray-600 flex items-center gap-1 mb-2"><Skull size={12} /> Mortality &amp; Outputs (last 30 days)</p>
+                            <div className="divide-y divide-gray-100 border border-gray-100 rounded-xl overflow-hidden">
+                              {summary.data.production.map(m => (
+                                <div key={m.enterpriseId} className="px-3 py-2 flex items-center justify-between gap-2 bg-white">
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-medium text-gray-800 truncate">{m.enterpriseName}</p>
+                                    <p className="text-xs text-gray-400 capitalize">{m.enterpriseType.replace('_', ' ')} · {m.currentStockCount} head</p>
+                                  </div>
+                                  <div className="text-right flex-shrink-0">
+                                    {m.mortalityPct !== null && (
+                                      <p className={`text-sm font-bold ${m.mortalityPct > 5 ? 'text-red-600' : 'text-gray-900'}`}>{m.mortalityPct}% <span className="font-normal text-gray-400">({m.mortalityCount} deaths)</span></p>
+                                    )}
+                                    {m.outputLabel !== null && (
+                                      <p className="text-xs text-gray-500 flex items-center justify-end gap-1"><Wheat size={11} /> {m.outputValue} {m.outputUnit} {m.outputLabel}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

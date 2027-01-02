@@ -118,3 +118,21 @@ export interface FieldOfficerAccessLogEntry {
   fieldOfficerName?: string | null
   institutionName?: string | null
 }
+
+export interface FarmProductionRow {
+  enterpriseId: string
+  enterpriseName: string
+  enterpriseType: string
+  initialStockCount: number
+  currentStockCount: number
+  mortalityCount: number | null
+  mortalityPct: number | null
+  outputLabel: string | null
+  outputValue: number | null
+  outputUnit: string | null
+}
+
+export interface CohortProductionRow extends FarmProductionRow {
+  organizationId: string
+  organizationName: string
+}

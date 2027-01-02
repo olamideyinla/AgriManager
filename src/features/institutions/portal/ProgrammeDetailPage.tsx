@@ -1,10 +1,32 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, Loader2, Layers, ChevronDown, ChevronUp, Plus, HeartHandshake } from 'lucide-react'
+import { ChevronLeft, Loader2, Layers, ChevronDown, ChevronUp, Plus, HeartHandshake, Trash2, Skull, Wheat } from 'lucide-react'
 import { useInstitutionStore } from '../../../stores/institution-store'
 import { institutionSupabase } from '../../../core/config/supabase-institution'
 import { SponsorFarmerForm } from './SponsorFarmerForm'
-import type { InstitutionProgramme, InstitutionCohort, ProgrammeStatus, CohortStatus, SponsoredEntitlement } from '../../../shared/types/institution'
+import type { InstitutionProgramme, InstitutionCohort, ProgrammeStatus, CohortStatus, SponsoredEntitlement, CohortProductionRow } from '../../../shared/types/institution'
+
+type CohortProductionState =
+  | { status: 'loading' }
+  | { status: 'loaded'; rows: CohortProductionRow[] }
+  | { status: 'error'; message: string }
+
+function mapCohortProductionRow(row: Record<string, unknown>): CohortProductionRow {
+  return {
+    organizationId:     row.organization_id as string,
+    organizationName:   row.organization_name as string,
+    enterpriseId:       row.enterprise_id as string,
+    enterpriseName:     row.enterprise_name as string,
+    enterpriseType:     row.enterprise_type as string,
+    initialStockCount:  row.initial_stock_count as number,
+    currentStockCount:  row.current_stock_count as number,
+    mortalityCount:     row.mortality_count == null ? null : Number(row.mortality_count),
+    mortalityPct:       row.mortality_pct == null ? null : Number(row.mortality_pct),
+    outputLabel:        row.output_label as string | null,
+    outputValue:        row.output_value == null ? null : Number(row.output_value),
+    outputUnit:         row.output_unit as string | null,
+  }
+}
 
 const PROGRAMME_STATUSES: ProgrammeStatus[] = ['draft', 'active', 'completed', 'cancelled']
 
@@ -89,6 +111,8 @@ export default function ProgrammeDetailPage() {
   const [sponsorCohortId, setSponsorCohortId] = useState<string | null>(null)
   const [addCohortOpen, setAddCohortOpen] = useState(false)
   const [updatingStatus, setUpdatingStatus] = useState(false)
+  const [viewingProductionId, setViewingProductionId] = useState<string | null>(null)
+  const [productionByCohort, setProductionByCohort] = useState<Map<string, CohortProductionState>>(new Map())
 
   const load = useCallback(async () => {
     if (!id) return
@@ -124,6 +148,32 @@ export default function ProgrammeDetailPage() {
     const { error } = await institutionSupabase.from('institution_programmes').update({ status, updated_at: new Date().toISOString() }).eq('id', id)
     if (!error) setProgramme({ ...programme, status })
     setUpdatingStatus(false)
+  }
+
+  const toggleCohortProduction = async (cohortId: string) => {
+    if (viewingProductionId === cohortId) { setViewingProductionId(null); return }
+    setViewingProductionId(cohortId)
+    if (productionByCohort.has(cohortId)) return
+    setProductionByCohort(prev => new Map(prev).set(cohortId, { status: 'loading' }))
+    const { data, error } = await institutionSupabase.rpc('field_officer_get_cohort_production', { p_cohort_id: cohortId })
+    if (error) {
+      setProductionByCohort(prev => new Map(prev).set(cohortId, { status: 'error', message: error.message }))
+      return
+    }
+    setProductionByCohort(prev => new Map(prev).set(cohortId, {
+      status: 'loaded',
+      rows: ((data ?? []) as Record<string, unknown>[]).map(mapCohortProductionRow),
+    }))
+  }
+
+  const deleteCohort = async (cohort: InstitutionCohort) => {
+    const entCount = entitlements.filter(e => e.cohortId === cohort.id).length
+    const warning = entCount > 0
+      ? `Delete "${cohort.name}"? ${entCount} sponsored farmer${entCount > 1 ? 's' : ''} will be unassigned from this cohort, not removed from sponsorship.`
+      : `Delete "${cohort.name}"? This cannot be undone.`
+    if (!confirm(warning)) return
+    const { error } = await institutionSupabase.from('institution_cohorts').delete().eq('id', cohort.id)
+    if (!error) setRefreshKey(k => k + 1)
   }
 
   if (loading && !programme) {
@@ -224,12 +274,20 @@ export default function ProgrammeDetailPage() {
                           onDone={() => { setSponsorCohortId(null); setRefreshKey(k => k + 1) }}
                         />
                       ) : (
-                        <button
-                          onClick={() => setSponsorCohortId(c.id)}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-700"
-                        >
-                          <HeartHandshake size={14} /> Sponsor into this cohort
-                        </button>
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            onClick={() => setSponsorCohortId(c.id)}
+                            className="flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-700"
+                          >
+                            <HeartHandshake size={14} /> Sponsor into this cohort
+                          </button>
+                          <button
+                            onClick={() => void deleteCohort(c)}
+                            className="flex items-center gap-1.5 text-xs font-semibold text-red-500 hover:text-red-700"
+                          >
+                            <Trash2 size={14} /> Delete
+                          </button>
+                        </div>
                       )
                     )}
 
@@ -245,6 +303,59 @@ export default function ProgrammeDetailPage() {
                         ))}
                       </div>
                     )}
+
+                    <button
+                      onClick={() => void toggleCohortProduction(c.id)}
+                      className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-800"
+                    >
+                      <Skull size={14} /> {viewingProductionId === c.id ? 'Hide mortality & outputs' : 'View mortality & outputs'}
+                    </button>
+
+                    {viewingProductionId === c.id && (() => {
+                      const state = productionByCohort.get(c.id)
+                      if (!state || state.status === 'loading') {
+                        return <div className="py-4 flex justify-center"><Loader2 size={16} className="animate-spin text-gray-300" /></div>
+                      }
+                      if (state.status === 'error') {
+                        return <p className="text-xs text-red-600 py-2">{state.message}</p>
+                      }
+                      if (state.rows.length === 0) {
+                        return <p className="text-xs text-gray-400 py-2">You don't have data access to any farms in this cohort yet — this requires an accepted field-officer assignment per farm.</p>
+                      }
+                      const byOrg = new Map<string, { name: string; rows: CohortProductionRow[] }>()
+                      for (const row of state.rows) {
+                        const entry = byOrg.get(row.organizationId) ?? { name: row.organizationName, rows: [] }
+                        entry.rows.push(row)
+                        byOrg.set(row.organizationId, entry)
+                      }
+                      return (
+                        <div className="space-y-3">
+                          {Array.from(byOrg.entries()).map(([orgId, { name, rows }]) => (
+                            <div key={orgId} className="border border-gray-100 rounded-xl overflow-hidden">
+                              <p className="text-xs font-semibold text-gray-700 px-3 py-1.5 bg-gray-50">{name}</p>
+                              <div className="divide-y divide-gray-50">
+                                {rows.map(m => (
+                                  <div key={m.enterpriseId} className="px-3 py-2 flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-medium text-gray-800 truncate">{m.enterpriseName}</p>
+                                      <p className="text-xs text-gray-400 capitalize">{m.enterpriseType.replace('_', ' ')} · {m.currentStockCount} head</p>
+                                    </div>
+                                    <div className="text-right flex-shrink-0">
+                                      {m.mortalityPct !== null && (
+                                        <p className={`text-sm font-bold ${m.mortalityPct > 5 ? 'text-red-600' : 'text-gray-900'}`}>{m.mortalityPct}% <span className="font-normal text-gray-400">({m.mortalityCount} deaths)</span></p>
+                                      )}
+                                      {m.outputLabel !== null && (
+                                        <p className="text-xs text-gray-500 flex items-center justify-end gap-1"><Wheat size={11} /> {m.outputValue} {m.outputUnit} {m.outputLabel}</p>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    })()}
                   </div>
                 )}
               </div>
