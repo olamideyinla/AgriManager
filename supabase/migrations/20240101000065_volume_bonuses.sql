@@ -13,7 +13,7 @@
 -- Pure threshold lookup — the one place the 10/25/50 -> 5%/10%/15% mapping
 -- is defined. Takes a count, not a partner id, so callers in different timing
 -- contexts (see below) can supply a correctly-adjusted count.
-CREATE OR REPLACE FUNCTION public.partner_bonus_rate_for_count(v_count integer)
+CREATE OR REPLACE FUNCTION public.partner_bonus_rate_for_count(v_count bigint)
 RETURNS numeric
 LANGUAGE sql
 IMMUTABLE
@@ -40,7 +40,7 @@ AS $$
   );
 $$;
 
-GRANT EXECUTE ON FUNCTION public.partner_bonus_rate_for_count(integer) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.partner_bonus_rate_for_count(bigint) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.partner_bonus_rate(uuid) TO authenticated;
 
 -- Badge promotion — upgrade only, never downgrades an existing silver/gold
@@ -51,7 +51,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 DECLARE
-  v_count integer;
+  v_count bigint;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.partner_referrals
@@ -90,7 +90,7 @@ DECLARE
   v_rate          numeric(5,4);
   v_amount        numeric(10,2);
   v_period        text;
-  v_existing_count integer;
+  v_existing_count bigint;
 BEGIN
   IF NEW.status = 'converted' AND OLD.status != 'converted' THEN
     SELECT count(*) INTO v_existing_count
