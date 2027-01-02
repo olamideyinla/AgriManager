@@ -33,6 +33,36 @@ export interface PartnerEnquiry {
   updatedAt: string
 }
 
+export type AgreementStatus = 'draft' | 'negotiating' | 'awaiting_approval' | 'active' | 'expired' | 'suspended' | 'terminated'
+
+export interface DocumentReference {
+  label: string
+  url: string
+}
+
+export interface PartnerAgreement {
+  id: string
+  enquiryId?: string | null
+  category: EnquiryCategory
+  organisationName: string
+  country: string
+  contactName?: string | null
+  contactEmail?: string | null
+  startDate?: string | null
+  endDate?: string | null
+  commercialTerms?: string | null
+  commissionStructure?: string | null
+  subscriptionArrangement?: string | null
+  volumeCommitment?: string | null
+  paymentArrangement?: string | null
+  documentReferences: DocumentReference[]
+  reviewDate?: string | null
+  status: AgreementStatus
+  notes?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 export type CommissionStatus = 'pending' | 'approved' | 'paid'
 export type ReferralStatus   = 'signup' | 'trial' | 'converted' | 'churned'
 export type PlanType         = 'pro_monthly' | 'pro_annual'

@@ -139,6 +139,7 @@ export default function AdminPartnerEnquiriesPage() {
           <button onClick={() => navigate('/admin/performance')}     className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Performance</button>
           <button onClick={() => navigate('/admin/user-referrals')}  className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Referrals</button>
           <div className="px-4 py-2.5 text-sm font-semibold border-b-2 border-white text-white whitespace-nowrap">Enquiries</div>
+          <button onClick={() => navigate('/admin/partner-agreements')} className="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-white/60 hover:text-white/80 whitespace-nowrap">Agreements</button>
         </div>
       </header>
 
@@ -231,7 +232,7 @@ export default function AdminPartnerEnquiriesPage() {
                       {e.distribution_opportunities && <p><span className="text-gray-400">Distribution opportunities:</span> {e.distribution_opportunities}</p>}
                       {e.commercial_objectives && <p><span className="text-gray-400">Commercial objectives:</span> {e.commercial_objectives}</p>}
 
-                      <div className="flex gap-2 pt-2">
+                      <div className="flex flex-wrap gap-2 pt-2">
                         {(['new', 'contacted', 'closed'] as EnquiryStatus[]).map(s => (
                           <button
                             key={s}
@@ -244,6 +245,12 @@ export default function AdminPartnerEnquiriesPage() {
                             Mark {s}
                           </button>
                         ))}
+                        <button
+                          onClick={() => navigate(`/admin/partner-agreements/new?fromEnquiry=${e.id}`)}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-full bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors"
+                        >
+                          Convert to Agreement →
+                        </button>
                       </div>
                     </div>
                   )}

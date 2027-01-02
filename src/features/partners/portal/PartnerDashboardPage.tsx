@@ -84,13 +84,25 @@ export default function PartnerDashboardPage() {
       const now      = new Date()
       const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
-      const [refRes, earningsRes, subPartnersRes] = await Promise.all([
+      const [refRes, totalCountRes, activeCountRes, earningsRes, subPartnersRes] = await Promise.all([
         partnerSupabase
           .from('partner_referrals')
           .select('*')
           .eq('partner_id', partner.id)
           .order('created_at', { ascending: false })
           .limit(10),
+        // Unlimited counts — the recent-list query above is deliberately
+        // capped at 10 for display, but these stats (and the tier-progress
+        // bar, now that bonus thresholds are real) need the true total.
+        partnerSupabase
+          .from('partner_referrals')
+          .select('id', { count: 'exact', head: true })
+          .eq('partner_id', partner.id),
+        partnerSupabase
+          .from('partner_referrals')
+          .select('id', { count: 'exact', head: true })
+          .eq('partner_id', partner.id)
+          .eq('status', 'converted'),
         partnerSupabase
           .from('partner_commissions')
           .select('amount')
@@ -108,12 +120,11 @@ export default function PartnerDashboardPage() {
       const refs = (refRes.data ?? []).map(mapPartnerReferralRow)
       setReferrals(refs)
 
-      const activePro   = refs.filter(r => r.status === 'converted').length
-      const earnings    = (earningsRes.data ?? []).reduce((sum: number, c: Record<string, unknown>) => sum + Number(c.amount ?? 0), 0)
+      const earnings = (earningsRes.data ?? []).reduce((sum: number, c: Record<string, unknown>) => sum + Number(c.amount ?? 0), 0)
 
       setStats({
-        totalReferred:    refs.length,
-        activePro,
+        totalReferred:    (totalCountRes as { count: number | null }).count ?? refs.length,
+        activePro:        (activeCountRes as { count: number | null }).count ?? 0,
         thisMonthEarnings: earnings,
         subPartnerCount:  (subPartnersRes as { count: number | null }).count ?? 0,
       })

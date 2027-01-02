@@ -283,9 +283,9 @@ export default function LandingPartnersPage() {
               </thead>
               <tbody>
                 {[
-                  { range: '10 – 24',  bonus: '+5% on all new sales that quarter' },
-                  { range: '25 – 49',  bonus: '+10% on new sales + "Silver Partner" badge' },
-                  { range: '50+',      bonus: '+15% on new sales + "Gold Partner" badge + priority support' },
+                  { range: '10 – 24',  bonus: '+5% on every new sale, permanently' },
+                  { range: '25 – 49',  bonus: '+10% on every new sale + "Silver Partner" badge, permanently' },
+                  { range: '50+',      bonus: '+15% on every new sale + "Gold Partner" badge + priority support, permanently' },
                 ].map((row, i) => (
                   <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-amber-50'}>
                     <td className="px-4 py-3 text-gray-700 font-semibold">{row.range}</td>
@@ -297,7 +297,7 @@ export default function LandingPartnersPage() {
           </div>
 
           <div className="bg-primary-50 border border-primary-200 rounded-2xl p-5 text-sm text-primary-800 mb-10">
-            <strong>Example:</strong> You sign up a poultry farm on the Pro Annual plan in Month 1. You earn <strong>${(FIRST_YEAR_ANNUAL * 0.2).toFixed(0)} upfront</strong>. When they renew next year at the standard price, you earn <strong>${(PRO.annual * 0.1).toFixed(0)}</strong> (10%) — every year after that, too. Sign up 25 farms in the quarter and all new sales earn an extra <strong>10%</strong>.
+            <strong>Example:</strong> You sign up a poultry farm on the Pro Annual plan in Month 1. You earn <strong>${(FIRST_YEAR_ANNUAL * 0.2).toFixed(0)} upfront</strong>. When they renew next year at the standard price, you earn <strong>${(PRO.annual * 0.1).toFixed(0)}</strong> (10%) — every year after that, too. Once you've referred 25 active Pro subscribers in total, every new sale from then on earns an extra <strong>10%</strong> — permanently, even if that count later changes.
           </div>
 
           <PartnerEarningsCalculator />

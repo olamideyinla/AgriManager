@@ -257,8 +257,6 @@ Deno.serve(async (req: Request) => {
 
         for (const referral of partnerReferrals ?? []) {
           const commissionType = referral.status === 'signup' ? 'initial' : 'renewal'
-          const rate = commissionType === 'initial' ? 0.20 : 0.10
-          const commissionAmount = Math.round(paidAmount * rate * 100) / 100
 
           if (referral.status === 'signup') {
             await admin
@@ -272,6 +270,17 @@ Deno.serve(async (req: Request) => {
               })
               .eq('id', referral.id)
           }
+
+          // Volume bonus (migration 065): partner_bonus_rate() counts
+          // already-converted referrals, so this must run AFTER the status
+          // update above — by now this referral's own conversion (if any)
+          // is already persisted and correctly included in the count.
+          let rate = 0.10
+          if (commissionType === 'initial') {
+            const { data: bonusRate } = await admin.rpc('partner_bonus_rate', { p_partner_id: referral.partner_id })
+            rate = 0.20 + (bonusRate ?? 0)
+          }
+          const commissionAmount = Math.round(paidAmount * rate * 100) / 100
 
           await admin
             .from('partner_commissions')

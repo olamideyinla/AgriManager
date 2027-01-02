@@ -18,6 +18,8 @@ const AdminUserReferralsPage      = lazy(() => import('../features/admin/AdminUs
 const AdminPartnerDetailPage      = lazy(() => import('../features/admin/AdminPartnerDetailPage'))
 const AdminPartnerPerformancePage = lazy(() => import('../features/admin/AdminPartnerPerformancePage'))
 const AdminPartnerEnquiriesPage   = lazy(() => import('../features/admin/AdminPartnerEnquiriesPage'))
+const AdminPartnerAgreementsPage      = lazy(() => import('../features/admin/AdminPartnerAgreementsPage'))
+const AdminPartnerAgreementDetailPage = lazy(() => import('../features/admin/AdminPartnerAgreementDetailPage'))
 
 // Partner pages (public + portal)
 const LandingPartnersPage       = lazy(() => import('../features/partners/LandingPartnersPage'))
@@ -238,6 +240,9 @@ export function AppRoutes() {
           <Route path="/admin/performance"        element={<AdminRoute><AdminPartnerPerformancePage /></AdminRoute>} />
           <Route path="/admin/user-referrals"     element={<AdminRoute><AdminUserReferralsPage /></AdminRoute>} />
           <Route path="/admin/partner-enquiries"  element={<AdminRoute><AdminPartnerEnquiriesPage /></AdminRoute>} />
+          <Route path="/admin/partner-agreements"       element={<AdminRoute><AdminPartnerAgreementsPage /></AdminRoute>} />
+          <Route path="/admin/partner-agreements/new"   element={<AdminRoute><AdminPartnerAgreementDetailPage /></AdminRoute>} />
+          <Route path="/admin/partner-agreements/:id"   element={<AdminRoute><AdminPartnerAgreementDetailPage /></AdminRoute>} />
 
           {/* Landing & public pages */}
           <Route path="/" element={<GuestRoute><HomePage /></GuestRoute>} />
