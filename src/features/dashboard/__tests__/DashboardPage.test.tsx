@@ -15,6 +15,17 @@ import DashboardPage from '../DashboardPage'
 
 // ── Mock external deps ────────────────────────────────────────────────────────
 
+// Chainable query-builder stub — SponsorshipConsentBanner (mounted on
+// DashboardPage) queries sponsored_entitlements directly via supabase.from().
+const supabaseQueryStub = {
+  select: vi.fn().mockReturnThis(),
+  eq: vi.fn().mockReturnThis(),
+  gt: vi.fn().mockReturnThis(),
+  order: vi.fn().mockReturnThis(),
+  limit: vi.fn().mockReturnThis(),
+  maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+}
+
 vi.mock('../../../core/config/supabase', () => ({
   supabase: {
     auth: {
@@ -23,6 +34,7 @@ vi.mock('../../../core/config/supabase', () => ({
         data: { subscription: { unsubscribe: vi.fn() } },
       }),
     },
+    from: vi.fn(() => supabaseQueryStub),
   },
 }))
 

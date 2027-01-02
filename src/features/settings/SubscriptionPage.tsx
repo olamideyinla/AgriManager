@@ -9,6 +9,7 @@ import { getCurrencyConfig, getCurrencyConfigByCode, formatPrice, CURRENCY_MAP, 
 import { useAuthStore } from '@/stores/auth-store'
 import { db } from '@/core/database/db'
 import { format } from 'date-fns'
+import { SponsorshipConsentBanner } from '@/shared/components/SponsorshipConsentBanner'
 
 // ── Tier badge ────────────────────────────────────────────────────────────────
 
@@ -127,6 +128,8 @@ export default function SubscriptionPage() {
       </div>
 
       <div className="px-4 py-4 space-y-4">
+        <SponsorshipConsentBanner />
+
         {/* Current plan card */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
           <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Current Plan</p>

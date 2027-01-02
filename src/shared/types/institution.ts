@@ -2,7 +2,7 @@ export type InstitutionVerificationStatus = 'pending' | 'verified' | 'rejected'
 export type InstitutionAccountStatus = 'active' | 'suspended'
 export type InstitutionUserRole = 'owner' | 'staff'
 export type EntitlementTier = 'pro' | 'x'
-export type EntitlementStatus = 'active' | 'expired' | 'cancelled' | 'suspended'
+export type EntitlementStatus = 'pending_consent' | 'active' | 'expired' | 'cancelled' | 'suspended' | 'declined'
 
 export interface Institution {
   id: string
@@ -53,4 +53,8 @@ export interface SponsoredEntitlement {
   createdAt: string
   updatedAt: string
   organizationName?: string | null
+  institutionName?: string | null
+  invitedAt?: string | null
+  inviteExpiresAt?: string | null
+  respondedAt?: string | null
 }

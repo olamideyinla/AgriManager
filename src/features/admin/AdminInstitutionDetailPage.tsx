@@ -51,10 +51,16 @@ function mapEntitlementRow(row: Record<string, unknown>): SponsoredEntitlement {
 }
 
 const ENTITLEMENT_BADGE: Record<string, string> = {
-  active:    'bg-green-100 text-green-700',
-  expired:   'bg-gray-100 text-gray-600',
-  cancelled: 'bg-gray-100 text-gray-600',
-  suspended: 'bg-amber-100 text-amber-700',
+  pending_consent: 'bg-blue-100 text-blue-700',
+  active:          'bg-green-100 text-green-700',
+  expired:         'bg-gray-100 text-gray-600',
+  cancelled:       'bg-gray-100 text-gray-600',
+  suspended:       'bg-amber-100 text-amber-700',
+  declined:        'bg-red-100 text-red-700',
+}
+
+const ENTITLEMENT_LABEL: Record<string, string> = {
+  pending_consent: 'Awaiting farmer',
 }
 
 export default function AdminInstitutionDetailPage() {
@@ -282,8 +288,8 @@ export default function AdminInstitutionDetailPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${ENTITLEMENT_BADGE[e.status]}`}>{e.status}</span>
-                    {e.status === 'active' && (
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${ENTITLEMENT_BADGE[e.status]}`}>{ENTITLEMENT_LABEL[e.status] ?? e.status}</span>
+                    {(e.status === 'active' || e.status === 'pending_consent') && (
                       <button onClick={() => void cancelEntitlement(e.id)} disabled={updating} className="text-xs text-red-600 hover:underline disabled:opacity-50">Cancel</button>
                     )}
                   </div>
@@ -318,6 +324,7 @@ function AddEntitlementPanel({ institutionId, onClose, onCreated }: {
   const [tier, setTier]           = useState<EntitlementTier>('pro')
   const [expiresAt, setExpiresAt] = useState('')
   const [notes, setNotes]         = useState('')
+  const [forceActive, setForceActive] = useState(false)
   const [creating, setCreating]   = useState(false)
   const [err, setErr]             = useState<string | null>(null)
 
@@ -336,17 +343,14 @@ function AddEntitlementPanel({ institutionId, onClose, onCreated }: {
     if (!orgId) return
     setCreating(true)
     setErr(null)
-    const { data, error } = await supabase
-      .from('sponsored_entitlements')
-      .insert({
-        institution_id: institutionId,
-        organization_id: orgId,
-        tier,
-        expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
-        notes: notes.trim() || null,
-      })
-      .select('id')
-      .single()
+    const { data, error } = await supabase.rpc('request_sponsored_entitlement', {
+      p_institution_id: institutionId,
+      p_organization_id: orgId,
+      p_tier: tier,
+      p_expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
+      p_notes: notes.trim() || null,
+      p_force_active: forceActive,
+    })
 
     if (error || !data) {
       setErr(error?.message ?? 'Failed to create entitlement')
@@ -354,7 +358,14 @@ function AddEntitlementPanel({ institutionId, onClose, onCreated }: {
       return
     }
 
-    await logAdminAction('sponsored_entitlements', (data as { id: string }).id, 'create', `Sponsored ${email.trim()}'s organization (${tier})`)
+    await logAdminAction(
+      'sponsored_entitlements',
+      data as string,
+      'create',
+      forceActive
+        ? `Force-activated sponsorship for ${email.trim()}'s organization (${tier}, no consent)`
+        : `Requested sponsorship consent from ${email.trim()}'s organization (${tier})`
+    )
     onCreated()
   }
 
@@ -434,6 +445,13 @@ function AddEntitlementPanel({ institutionId, onClose, onCreated }: {
                 <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" />
               </div>
 
+              <label className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl cursor-pointer">
+                <input type="checkbox" checked={forceActive} onChange={e => setForceActive(e.target.checked)} className="mt-0.5" />
+                <span className="text-xs text-amber-800">
+                  <span className="font-semibold">Force-activate without farmer consent.</span> Skips the accept/decline step — use only for support cases. Normally the farmer must accept from their own app first.
+                </span>
+              </label>
+
               {err && <p className="text-xs rounded-lg px-3 py-2 bg-red-50 text-red-700">{err}</p>}
 
               <button
@@ -441,10 +459,12 @@ function AddEntitlementPanel({ institutionId, onClose, onCreated }: {
                 disabled={creating}
                 className="w-full bg-primary-600 text-white font-bold py-3 rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-60 flex items-center justify-center gap-2 text-sm"
               >
-                {creating ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />Sponsoring…</> : 'Activate Sponsorship'}
+                {creating ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />Sponsoring…</> : forceActive ? 'Force-Activate Sponsorship' : 'Send Sponsorship Request'}
               </button>
               <p className="text-xs text-gray-400 text-center pb-2">
-                The farmer's subscription upgrades to {tier.toUpperCase()} immediately.
+                {forceActive
+                  ? `The farmer's subscription upgrades to ${tier.toUpperCase()} immediately.`
+                  : "The farmer will see a request to accept or decline in their own app. Nothing activates until they accept."}
               </p>
             </>
           )}
